@@ -52,7 +52,7 @@ func (r *Repo) Remotes(ctx context.Context) ([]Remote, error) {
 }
 
 func (r *Repo) requireRemote(ctx context.Context, name string) error {
-	if !r.validRemoteName(ctx, name) {
+	if !r.ValidRefName(ctx, name) {
 		return errors.New("gitx: invalid remote name")
 	}
 	remotes, err := r.Remotes(ctx)

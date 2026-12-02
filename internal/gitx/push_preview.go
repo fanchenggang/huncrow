@@ -11,10 +11,11 @@ import (
 )
 
 type PushPreview struct {
-	Remotes                         []string
-	Branch, Upstream, DefaultRemote string
-	Detached, Truncated             bool
-	Commits                         []LogCommit
+	Remotes                                  []string
+	Branch, Upstream, DefaultRemote          string
+	UpstreamRemote, UpstreamBranch, Revision string
+	Detached, Truncated                      bool
+	Commits                                  []LogCommit
 }
 type PushRequest struct {
 	Remote, Branch, Revision, ExpectedRemoteSHA string
@@ -133,27 +134,11 @@ func (r *Repo) PushPreview(ctx context.Context, revision string) (PushPreview, e
 	if err != nil {
 		return preview, err
 	}
-	list, err := r.Remotes(ctx)
+	tracking, err := r.fillRemoteForm(ctx, &preview)
 	if err != nil {
 		return preview, err
 	}
-	for _, remote := range list {
-		preview.Remotes = append(preview.Remotes, remote.Name)
-	}
-	tracking, err := r.currentTracking(ctx)
-	if err != nil {
-		return preview, err
-	}
-	preview.Branch, preview.Upstream = tracking.Branch, tracking.Short
-	preview.Detached = preview.Branch == ""
-	switch {
-	case slices.Contains(preview.Remotes, tracking.Remote):
-		preview.DefaultRemote = tracking.Remote
-	case slices.Contains(preview.Remotes, "origin"):
-		preview.DefaultRemote = "origin"
-	case len(preview.Remotes) > 0:
-		preview.DefaultRemote = preview.Remotes[0]
-	}
+	preview.Revision = revision
 	if _, err = r.run(ctx, "rev-parse", "--verify", "--quiet", "HEAD"); hasExitCode(err, 1) {
 		return preview, nil
 	} else if err != nil {
@@ -178,6 +163,34 @@ func (r *Repo) PushPreview(ctx context.Context, revision string) (PushPreview, e
 		preview.Truncated = true
 	}
 	return preview, err
+}
+
+func (r *Repo) fillRemoteForm(ctx context.Context, preview *PushPreview) (branchTracking, error) {
+	list, err := r.Remotes(ctx)
+	if err != nil {
+		return branchTracking{}, err
+	}
+	for _, remote := range list {
+		preview.Remotes = append(preview.Remotes, remote.Name)
+	}
+	tracking, err := r.currentTracking(ctx)
+	if err != nil {
+		return branchTracking{}, err
+	}
+	preview.Branch, preview.Upstream = tracking.Branch, tracking.Short
+	if remoteBranch, ok := strings.CutPrefix(tracking.RemoteRef, localBranchPrefix); ok && slices.Contains(preview.Remotes, tracking.Remote) {
+		preview.UpstreamRemote, preview.UpstreamBranch = tracking.Remote, remoteBranch
+	}
+	preview.Detached = preview.Branch == ""
+	switch {
+	case slices.Contains(preview.Remotes, tracking.Remote):
+		preview.DefaultRemote = tracking.Remote
+	case slices.Contains(preview.Remotes, "origin"):
+		preview.DefaultRemote = "origin"
+	case len(preview.Remotes) > 0:
+		preview.DefaultRemote = preview.Remotes[0]
+	}
+	return tracking, nil
 }
 
 func classifyPushRejection(summary, stderr string) string {
