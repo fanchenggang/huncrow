@@ -22,12 +22,15 @@ type PushRequest struct {
 
 // PushRejected carries the observed remote tip to pin a user-approved retry.
 type PushRejected struct {
-	Reason, Remote, Branch, Summary, RemoteSHA string
-	RemoteCommits                              []LogCommit
+	Reason, Remote, Branch, Ref, Summary, RemoteSHA string
+	RemoteCommits                                   []LogCommit
+	Results                                         []PushRefResult
 }
 
+type PushRefResult struct{ Flag, From, To, Summary string }
+
 func (e *PushRejected) Error() string {
-	return fmt.Sprintf("gitx: push to %s/%s rejected (%s): %s", e.Remote, e.Branch, e.Reason, e.Summary)
+	return fmt.Sprintf("gitx: push to %s %s rejected (%s): %s", e.Remote, e.Ref, e.Reason, e.Summary)
 }
 
 const pushPreviewLimit = 100
@@ -165,33 +168,47 @@ func (r *Repo) PushTo(ctx context.Context, o PushRequest) (bool, error) {
 			args = append(args, "--follow-tags")
 		}
 		out, pushErr := r.run(ctx, append(args, "--", o.Remote, source+":"+ref)...)
+		var results []PushRefResult
+		var rejected *PushRejected
 		for line := range strings.Lines(string(out)) {
 			fields := strings.SplitN(strings.TrimSuffix(line, "\n"), "\t", 3)
 			if len(fields) != 3 || len(fields[0]) != 1 {
 				continue
 			}
-			if fields[0] == "!" {
+			from, to, ok := strings.Cut(fields[1], ":")
+			if !ok {
+				continue
+			}
+			row := PushRefResult{fields[0], from, to, redactRemote(fields[2])}
+			results = append(results, row)
+			if row.Flag == "!" && (rejected == nil || to == ref) {
 				stderr := ""
 				if pushErr != nil {
 					stderr = pushErr.Error()
 				}
 				reason := classifyPushRejection(strings.ToLower(fields[2]), strings.ToLower(stderr))
-				rejected := &PushRejected{Reason: reason, Remote: o.Remote, Branch: o.Branch, Summary: redactRemote(fields[2])}
-				switch reason {
+				rejected = &PushRejected{Reason: reason, Remote: o.Remote, Ref: to, Summary: row.Summary}
+			}
+			if row.Flag != "!" && row.Flag != "=" {
+				updated = true
+			}
+		}
+		if rejected != nil {
+			rejected.Results = results
+			if rejected.Ref == ref {
+				rejected.Branch = o.Branch
+				switch rejected.Reason {
 				case "stale-lease", "fetch-first", "non-fast-forward":
 					rejected.RemoteSHA, _ = r.fetchRemoteBranch(ctx, o.Remote, o.Branch)
 					if rejected.RemoteSHA != "" {
 						rejected.RemoteCommits, _ = r.outgoingLog(ctx, pushPreviewLimit, rejected.RemoteSHA, "--not", "HEAD")
 					}
 				}
-				if err := ctx.Err(); err != nil {
-					return err
-				}
-				return rejected
 			}
-			if fields[0] != "=" {
-				updated = true
+			if err := ctx.Err(); err != nil {
+				return err
 			}
+			return rejected
 		}
 		return remoteFailure(pushErr)
 	})

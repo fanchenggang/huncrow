@@ -2,6 +2,7 @@ package gitx
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -87,6 +88,26 @@ func TestRemoteManagementAndTags(t *testing.T) {
 	}
 	if got := repoGit(t, r, "ls-remote", "--refs", "origin", "refs/heads/topic"); len(got) != 0 {
 		t.Fatalf("remote branch remains: %s", got)
+	}
+}
+
+func TestPushFollowTagsPartialSuccess(t *testing.T) {
+	left, right := clonePair(t)
+	ctx := t.Context()
+	server := strings.TrimSpace(string(repoGit(t, left, "remote", "get-url", "origin")))
+	hook := filepath.Join(server, "hooks", "update")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ncase \"$1\" in refs/tags/*) exit 1;; esac\nexit 0\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	tip := commitEmptyBranchTest(t, left, "new release")
+	repoGit(t, left, "tag", "-a", "v3", "-m", "release")
+	updated, err := left.PushTo(ctx, PushRequest{Remote: "origin", Branch: "main", Tags: true})
+	var rejected *PushRejected
+	if !updated || !errors.As(err, &rejected) || rejected.Ref != "refs/tags/v3" || rejected.Branch != "" || rejected.Reason != "hook-declined" || rejected.RemoteSHA != "" || len(rejected.Results) != 2 {
+		t.Fatalf("partial push updated=%t rejection=%+v err=%v", updated, rejected, err)
+	}
+	if actual := repoGit(t, right, "ls-remote", "--refs", "origin", "refs/heads/main", "refs/tags/v3"); string(actual) != tip+"\trefs/heads/main\n" {
+		t.Fatalf("partial push on server: %s", actual)
 	}
 }
 
