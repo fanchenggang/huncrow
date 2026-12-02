@@ -39,7 +39,9 @@ var (
 // fields as immutable while its methods are in use.
 type Git struct {
 	Path, Version string
-	Env           []string
+	// RawVersion retains the vendor suffix. Source is "setting" or "path".
+	RawVersion, Source string
+	Env                []string
 	// Commands optionally records completed invocations for the workbench console.
 	Commands   *CommandLog
 	executable fs.FileInfo
@@ -53,7 +55,9 @@ func Detect(env []string, path string) (Git, error) {
 // DetectContext finds Git and checks its version within ctx.
 func DetectContext(ctx context.Context, env []string, path string) (Git, error) {
 	var err error
+	source := "setting"
 	if path == "" {
+		source = "path"
 		path, err = shellenv.LookPath(env, "git")
 		if err != nil {
 			return Git{}, fmt.Errorf("%w: %w", ErrGitMissing, err)
@@ -61,18 +65,21 @@ func DetectContext(ctx context.Context, env []string, path string) (Git, error) 
 	} else if path, err = fsutil.Abs(path); err != nil {
 		return Git{}, err
 	}
-	return (Git{Path: path, Env: slices.Clone(env)}).probe(ctx, "")
+	return (Git{Path: path, Source: source, Env: slices.Clone(env)}).probe(ctx, "")
 }
 
 func (git Git) probe(ctx context.Context, dir string) (Git, error) {
-	out, err := git.run(ctx, dir, commandOptions{}, "--version")
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, err := git.run(ctx, dir, commandOptions{outputLimit: 4096}, "--version")
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, exec.ErrNotFound) {
 		return Git{}, fmt.Errorf("%w: %w", ErrGitMissing, err)
 	}
 	if err != nil {
 		return git, err
 	}
-	git.Version, err = parseVersion(string(out))
+	git.RawVersion = strings.TrimSpace(string(out))
+	git.Version, err = parseVersion(git.RawVersion)
 	return git, err
 }
 
