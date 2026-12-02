@@ -5,6 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/Licoy/huncrow/internal/fsutil"
+	"io"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -90,12 +94,55 @@ type PatchPreview struct {
 
 var mailboxSeparator = regexp.MustCompile("(?m)^From (?:[0-9a-f]{40}|[0-9a-f]{64}) Mon Sep 17 00:00:00 2001(?:\\r)?$")
 
+// PatchMaxBytes is the maximum input size for the native patch form.
+const PatchMaxBytes = 8 << 20
+
+var ErrPatchTooLarge = errors.New("gitx: patch exceeds 8 MiB")
+
+// ReadPatchFile reads the original bytes of a path chosen in the file picker.
+func ReadPatchFile(ctx context.Context, path string) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(filepath.Dir(resolved))
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	file, info, err := fsutil.OpenRegular(root, filepath.Base(resolved))
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	if info.Size() > PatchMaxBytes {
+		return nil, ErrPatchTooLarge
+	}
+	data, err := io.ReadAll(io.LimitReader(file, PatchMaxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if len(data) > PatchMaxBytes {
+		return nil, ErrPatchTooLarge
+	}
+	return data, nil
+}
+
 // ApplyPatch previews or applies a patch. Mailboxes create commits with original
 // messages and authors; plain diffs update the index and working tree.
 func (r *Repo) ApplyPatch(ctx context.Context, patch []byte, check bool) (PatchPreview, error) {
 	var preview PatchPreview
-	if len(patch) > 8<<20 || len(bytes.TrimSpace(patch)) == 0 {
-		return preview, errors.New("gitx: patch must be nonempty and at most 8 MiB")
+	if len(patch) > PatchMaxBytes {
+		return preview, ErrPatchTooLarge
+	}
+	if len(bytes.TrimSpace(patch)) == 0 {
+		return preview, errors.New("gitx: patch must be nonempty")
 	}
 	err := r.write(ctx, func() error {
 		if err := r.checkNoGitOperation(ctx); err != nil {
