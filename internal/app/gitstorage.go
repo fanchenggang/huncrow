@@ -175,18 +175,37 @@ func (w *Workbench) savePatch(patch []byte) {
 	}()
 }
 func (w *Workbench) patchForm() {
-	title := locales.GitImportPatch()
-	w.askGitForm(gitForm{title: title, accept: locales.GitPreviewPatch(), fields: []gitField{{label: locales.GitPatchText(), multiline: true}}, submit: func(a []string) {
-		data := []byte(a[0])
-		gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.PatchPreview, error) {
-			return r.ApplyPatch(ctx, data, true)
-		}, func(p gitx.PatchPreview) {
-			w.confirmGit(title, strings.Join(p.Files, "\n"), false, func() {
-				w.gitMutation("apply", func(ctx context.Context, r *gitx.Repo) error { _, err := r.ApplyPatch(ctx, data, false); return err })
-			})
+	label := locales.GitImportPatch()
+	w.askGitForm(gitForm{title: label, accept: locales.GitPreviewPatch(), fields: []gitField{{label: locales.GitPatchText(), multiline: true, optional: true}}, hint: locales.GitChoosePatchHint(), submit: func(a []string) {
+		if strings.TrimSpace(a[0]) != "" {
+			w.previewPatch([]byte(a[0]))
+			return
+		}
+		opts := mygo.OpenDialogOptions{Parent: w.win, Title: label}
+		gitReadUI(w, func(ctx context.Context, r *gitx.Repo) ([]byte, error) {
+			paths, err := mygo.Dialog.Open(opts)
+			if err != nil || len(paths) == 0 {
+				return nil, err
+			}
+			return gitx.ReadPatchFile(ctx, paths[0])
+		}, func(data []byte) {
+			if len(data) > 0 {
+				w.previewPatch(data)
+			}
 		})
 	}})
 }
+func (w *Workbench) previewPatch(data []byte) {
+	title := locales.GitImportPatch()
+	gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.PatchPreview, error) {
+		return r.ApplyPatch(ctx, data, true)
+	}, func(p gitx.PatchPreview) {
+		w.confirmGit(title, strings.Join(p.Files, "\n"), false, func() {
+			w.gitMutation("apply", func(ctx context.Context, r *gitx.Repo) error { _, err := r.ApplyPatch(ctx, data, false); return err })
+		})
+	})
+}
+
 func (w *Workbench) stashForm(paths []string) {
 	label := locales.GitStashAll()
 	if len(paths) > 0 {

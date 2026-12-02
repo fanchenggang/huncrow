@@ -118,6 +118,7 @@ func (w *Workbench) gitView(c *ui.Context, p *theme.Palette) {
 	}
 	ui.Column(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 		w.branchCard(c, p)
+		w.operationBanner(c, p)
 		w.gitSummary(c, p)
 		w.gitSections(c, p)
 		w.commitBox(c, p)
@@ -596,6 +597,10 @@ func (w *Workbench) gitFileRow(row ui.ListRow, p *theme.Palette, f gitx.FileStat
 }
 
 func (w *Workbench) openGitFileDiff(f gitx.FileStatus) {
+	if f.Conflict {
+		w.openMergeFile(f.Path)
+		return
+	}
 	mode := diffWorking
 	if checkOf(f) == ui.CheckOn {
 		mode = diffStaged

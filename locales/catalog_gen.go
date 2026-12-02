@@ -7210,6 +7210,520 @@ func (msgs Messages) GitRefAbort() string {
 	return Catalog.Format(msgs.locale, "gitRefAbort", nil)
 }
 
+// GitConflictTitle says "Merge Conflicts"
+// in the language the app shows.
+//
+// Git workbench action or field: Merge Conflicts.
+func GitConflictTitle() string { return In(i18n.Locale()).GitConflictTitle() }
+
+// GitConflictTitle says "Merge Conflicts"
+// in the language of msgs.
+//
+// Git workbench action or field: Merge Conflicts.
+func (msgs Messages) GitConflictTitle() string {
+	return Catalog.Format(msgs.locale, "gitConflictTitle", nil)
+}
+
+// GitOperationActions says "Git operation actions"
+// in the language the app shows.
+//
+// Git workbench action or field: Git operation actions.
+func GitOperationActions() string { return In(i18n.Locale()).GitOperationActions() }
+
+// GitOperationActions says "Git operation actions"
+// in the language of msgs.
+//
+// Git workbench action or field: Git operation actions.
+func (msgs Messages) GitOperationActions() string {
+	return Catalog.Format(msgs.locale, "gitOperationActions", nil)
+}
+
+// GitConcludeMerge says "Commit Merge"
+// in the language the app shows.
+//
+// Git workbench action or field: Commit Merge.
+func GitConcludeMerge() string { return In(i18n.Locale()).GitConcludeMerge() }
+
+// GitConcludeMerge says "Commit Merge"
+// in the language of msgs.
+//
+// Git workbench action or field: Commit Merge.
+func (msgs Messages) GitConcludeMerge() string {
+	return Catalog.Format(msgs.locale, "gitConcludeMerge", nil)
+}
+
+// GitSkipStep says "Skip Current Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Skip Current Commit.
+func GitSkipStep() string { return In(i18n.Locale()).GitSkipStep() }
+
+// GitSkipStep says "Skip Current Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Skip Current Commit.
+func (msgs Messages) GitSkipStep() string {
+	return Catalog.Format(msgs.locale, "gitSkipStep", nil)
+}
+
+// GitResolveSimple says "Resolve Simple Conflicts"
+// in the language the app shows.
+//
+// Git workbench action or field: Resolve Simple Conflicts.
+func GitResolveSimple() string { return In(i18n.Locale()).GitResolveSimple() }
+
+// GitResolveSimple says "Resolve Simple Conflicts"
+// in the language of msgs.
+//
+// Git workbench action or field: Resolve Simple Conflicts.
+func (msgs Messages) GitResolveSimple() string {
+	return Catalog.Format(msgs.locale, "gitResolveSimple", nil)
+}
+
+// GitResolvedPaths says "Resolved files"
+// in the language the app shows.
+//
+// Git workbench action or field: Resolved files.
+func GitResolvedPaths() string { return In(i18n.Locale()).GitResolvedPaths() }
+
+// GitResolvedPaths says "Resolved files"
+// in the language of msgs.
+//
+// Git workbench action or field: Resolved files.
+func (msgs Messages) GitResolvedPaths() string {
+	return Catalog.Format(msgs.locale, "gitResolvedPaths", nil)
+}
+
+// GitUnresolvedPaths says "Unresolved files"
+// in the language the app shows.
+//
+// Git workbench action or field: Unresolved files.
+func GitUnresolvedPaths() string { return In(i18n.Locale()).GitUnresolvedPaths() }
+
+// GitUnresolvedPaths says "Unresolved files"
+// in the language of msgs.
+//
+// Git workbench action or field: Unresolved files.
+func (msgs Messages) GitUnresolvedPaths() string {
+	return Catalog.Format(msgs.locale, "gitUnresolvedPaths", nil)
+}
+
+// GitChoosePatchHint says "Paste a patch, or leave the field empty to choose a file."
+// in the language the app shows.
+//
+// Git workbench action or field: Paste a patch, or leave the field empty to
+// choose a file..
+func GitChoosePatchHint() string { return In(i18n.Locale()).GitChoosePatchHint() }
+
+// GitChoosePatchHint says "Paste a patch, or leave the field empty to choose a file."
+// in the language of msgs.
+//
+// Git workbench action or field: Paste a patch, or leave the field empty to
+// choose a file..
+func (msgs Messages) GitChoosePatchHint() string {
+	return Catalog.Format(msgs.locale, "gitChoosePatchHint", nil)
+}
+
+// GitMergeOurs says "Ours"
+// in the language the app shows.
+//
+// Git workbench action or field: Ours.
+func GitMergeOurs() string { return In(i18n.Locale()).GitMergeOurs() }
+
+// GitMergeOurs says "Ours"
+// in the language of msgs.
+//
+// Git workbench action or field: Ours.
+func (msgs Messages) GitMergeOurs() string {
+	return Catalog.Format(msgs.locale, "gitMergeOurs", nil)
+}
+
+// GitMergeTheirs says "Theirs"
+// in the language the app shows.
+//
+// Git workbench action or field: Theirs.
+func GitMergeTheirs() string { return In(i18n.Locale()).GitMergeTheirs() }
+
+// GitMergeTheirs says "Theirs"
+// in the language of msgs.
+//
+// Git workbench action or field: Theirs.
+func (msgs Messages) GitMergeTheirs() string {
+	return Catalog.Format(msgs.locale, "gitMergeTheirs", nil)
+}
+
+// GitMergeBase says "Base"
+// in the language the app shows.
+//
+// Git workbench action or field: Base.
+func GitMergeBase() string { return In(i18n.Locale()).GitMergeBase() }
+
+// GitMergeBase says "Base"
+// in the language of msgs.
+//
+// Git workbench action or field: Base.
+func (msgs Messages) GitMergeBase() string {
+	return Catalog.Format(msgs.locale, "gitMergeBase", nil)
+}
+
+// GitMergeResult says "Merge result"
+// in the language the app shows.
+//
+// Git workbench action or field: Merge result.
+func GitMergeResult() string { return In(i18n.Locale()).GitMergeResult() }
+
+// GitMergeResult says "Merge result"
+// in the language of msgs.
+//
+// Git workbench action or field: Merge result.
+func (msgs Messages) GitMergeResult() string {
+	return Catalog.Format(msgs.locale, "gitMergeResult", nil)
+}
+
+// GitMergeDraft says "Save Merge Draft"
+// in the language the app shows.
+//
+// Git workbench action or field: Save Merge Draft.
+func GitMergeDraft() string { return In(i18n.Locale()).GitMergeDraft() }
+
+// GitMergeDraft says "Save Merge Draft"
+// in the language of msgs.
+//
+// Git workbench action or field: Save Merge Draft.
+func (msgs Messages) GitMergeDraft() string {
+	return Catalog.Format(msgs.locale, "gitMergeDraft", nil)
+}
+
+// GitMergeApply says "Apply Result and Stage"
+// in the language the app shows.
+//
+// Git workbench action or field: Apply Result and Stage.
+func GitMergeApply() string { return In(i18n.Locale()).GitMergeApply() }
+
+// GitMergeApply says "Apply Result and Stage"
+// in the language of msgs.
+//
+// Git workbench action or field: Apply Result and Stage.
+func (msgs Messages) GitMergeApply() string {
+	return Catalog.Format(msgs.locale, "gitMergeApply", nil)
+}
+
+// GitMergeMark says "Mark Working Copy Resolved"
+// in the language the app shows.
+//
+// Git workbench action or field: Mark Working Copy Resolved.
+func GitMergeMark() string { return In(i18n.Locale()).GitMergeMark() }
+
+// GitMergeMark says "Mark Working Copy Resolved"
+// in the language of msgs.
+//
+// Git workbench action or field: Mark Working Copy Resolved.
+func (msgs Messages) GitMergeMark() string {
+	return Catalog.Format(msgs.locale, "gitMergeMark", nil)
+}
+
+// GitMergeMarkers says "Stage with Conflict Markers"
+// in the language the app shows.
+//
+// Git workbench action or field: Stage with Conflict Markers.
+func GitMergeMarkers() string { return In(i18n.Locale()).GitMergeMarkers() }
+
+// GitMergeMarkers says "Stage with Conflict Markers"
+// in the language of msgs.
+//
+// Git workbench action or field: Stage with Conflict Markers.
+func (msgs Messages) GitMergeMarkers() string {
+	return Catalog.Format(msgs.locale, "gitMergeMarkers", nil)
+}
+
+// GitMergeReopen says "Reopen Conflict"
+// in the language the app shows.
+//
+// Git workbench action or field: Reopen Conflict.
+func GitMergeReopen() string { return In(i18n.Locale()).GitMergeReopen() }
+
+// GitMergeReopen says "Reopen Conflict"
+// in the language of msgs.
+//
+// Git workbench action or field: Reopen Conflict.
+func (msgs Messages) GitMergeReopen() string {
+	return Catalog.Format(msgs.locale, "gitMergeReopen", nil)
+}
+
+// GitMergeDelete says "Resolve by Deleting File"
+// in the language the app shows.
+//
+// Git workbench action or field: Resolve by Deleting File.
+func GitMergeDelete() string { return In(i18n.Locale()).GitMergeDelete() }
+
+// GitMergeDelete says "Resolve by Deleting File"
+// in the language of msgs.
+//
+// Git workbench action or field: Resolve by Deleting File.
+func (msgs Messages) GitMergeDelete() string {
+	return Catalog.Format(msgs.locale, "gitMergeDelete", nil)
+}
+
+// GitMergeWholeOurs says "Use Our Entire File"
+// in the language the app shows.
+//
+// Git workbench action or field: Use Our Entire File.
+func GitMergeWholeOurs() string { return In(i18n.Locale()).GitMergeWholeOurs() }
+
+// GitMergeWholeOurs says "Use Our Entire File"
+// in the language of msgs.
+//
+// Git workbench action or field: Use Our Entire File.
+func (msgs Messages) GitMergeWholeOurs() string {
+	return Catalog.Format(msgs.locale, "gitMergeWholeOurs", nil)
+}
+
+// GitMergeWholeTheirs says "Use Their Entire File"
+// in the language the app shows.
+//
+// Git workbench action or field: Use Their Entire File.
+func GitMergeWholeTheirs() string { return In(i18n.Locale()).GitMergeWholeTheirs() }
+
+// GitMergeWholeTheirs says "Use Their Entire File"
+// in the language of msgs.
+//
+// Git workbench action or field: Use Their Entire File.
+func (msgs Messages) GitMergeWholeTheirs() string {
+	return Catalog.Format(msgs.locale, "gitMergeWholeTheirs", nil)
+}
+
+// GitMergeNext says "Next Unresolved Change"
+// in the language the app shows.
+//
+// Git workbench action or field: Next Unresolved Change.
+func GitMergeNext() string { return In(i18n.Locale()).GitMergeNext() }
+
+// GitMergeNext says "Next Unresolved Change"
+// in the language of msgs.
+//
+// Git workbench action or field: Next Unresolved Change.
+func (msgs Messages) GitMergeNext() string {
+	return Catalog.Format(msgs.locale, "gitMergeNext", nil)
+}
+
+// GitMergePrev says "Previous Unresolved Change"
+// in the language the app shows.
+//
+// Git workbench action or field: Previous Unresolved Change.
+func GitMergePrev() string { return In(i18n.Locale()).GitMergePrev() }
+
+// GitMergePrev says "Previous Unresolved Change"
+// in the language of msgs.
+//
+// Git workbench action or field: Previous Unresolved Change.
+func (msgs Messages) GitMergePrev() string {
+	return Catalog.Format(msgs.locale, "gitMergePrev", nil)
+}
+
+// GitMergeBothOurs says "Both, Ours First"
+// in the language the app shows.
+//
+// Git workbench action or field: Both, Ours First.
+func GitMergeBothOurs() string { return In(i18n.Locale()).GitMergeBothOurs() }
+
+// GitMergeBothOurs says "Both, Ours First"
+// in the language of msgs.
+//
+// Git workbench action or field: Both, Ours First.
+func (msgs Messages) GitMergeBothOurs() string {
+	return Catalog.Format(msgs.locale, "gitMergeBothOurs", nil)
+}
+
+// GitMergeBothTheirs says "Both, Theirs First"
+// in the language the app shows.
+//
+// Git workbench action or field: Both, Theirs First.
+func GitMergeBothTheirs() string { return In(i18n.Locale()).GitMergeBothTheirs() }
+
+// GitMergeBothTheirs says "Both, Theirs First"
+// in the language of msgs.
+//
+// Git workbench action or field: Both, Theirs First.
+func (msgs Messages) GitMergeBothTheirs() string {
+	return Catalog.Format(msgs.locale, "gitMergeBothTheirs", nil)
+}
+
+// GitMergeIgnoreOurs says "Ignore Our Change"
+// in the language the app shows.
+//
+// Git workbench action or field: Ignore Our Change.
+func GitMergeIgnoreOurs() string { return In(i18n.Locale()).GitMergeIgnoreOurs() }
+
+// GitMergeIgnoreOurs says "Ignore Our Change"
+// in the language of msgs.
+//
+// Git workbench action or field: Ignore Our Change.
+func (msgs Messages) GitMergeIgnoreOurs() string {
+	return Catalog.Format(msgs.locale, "gitMergeIgnoreOurs", nil)
+}
+
+// GitMergeIgnoreTheirs says "Ignore Their Change"
+// in the language the app shows.
+//
+// Git workbench action or field: Ignore Their Change.
+func GitMergeIgnoreTheirs() string { return In(i18n.Locale()).GitMergeIgnoreTheirs() }
+
+// GitMergeIgnoreTheirs says "Ignore Their Change"
+// in the language of msgs.
+//
+// Git workbench action or field: Ignore Their Change.
+func (msgs Messages) GitMergeIgnoreTheirs() string {
+	return Catalog.Format(msgs.locale, "gitMergeIgnoreTheirs", nil)
+}
+
+// GitMergeRevert says "Reset Merge Result"
+// in the language the app shows.
+//
+// Git workbench action or field: Reset Merge Result.
+func GitMergeRevert() string { return In(i18n.Locale()).GitMergeRevert() }
+
+// GitMergeRevert says "Reset Merge Result"
+// in the language of msgs.
+//
+// Git workbench action or field: Reset Merge Result.
+func (msgs Messages) GitMergeRevert() string {
+	return Catalog.Format(msgs.locale, "gitMergeRevert", nil)
+}
+
+// GitMergeClean says "Apply Nonconflicting Changes"
+// in the language the app shows.
+//
+// Git workbench action or field: Apply Nonconflicting Changes.
+func GitMergeClean() string { return In(i18n.Locale()).GitMergeClean() }
+
+// GitMergeClean says "Apply Nonconflicting Changes"
+// in the language of msgs.
+//
+// Git workbench action or field: Apply Nonconflicting Changes.
+func (msgs Messages) GitMergeClean() string {
+	return Catalog.Format(msgs.locale, "gitMergeClean", nil)
+}
+
+// GitMergeStale says "The saved draft belongs to an earlier conflict."
+// in the language the app shows.
+//
+// Git workbench action or field: The saved draft belongs to an earlier
+// conflict..
+func GitMergeStale() string { return In(i18n.Locale()).GitMergeStale() }
+
+// GitMergeStale says "The saved draft belongs to an earlier conflict."
+// in the language of msgs.
+//
+// Git workbench action or field: The saved draft belongs to an earlier
+// conflict..
+func (msgs Messages) GitMergeStale() string {
+	return Catalog.Format(msgs.locale, "gitMergeStale", nil)
+}
+
+// GitMergePending says "The result still has unresolved changes. Apply anyway?"
+// in the language the app shows.
+//
+// Git workbench action or field: The result still has unresolved changes.
+// Apply anyway?.
+func GitMergePending() string { return In(i18n.Locale()).GitMergePending() }
+
+// GitMergePending says "The result still has unresolved changes. Apply anyway?"
+// in the language of msgs.
+//
+// Git workbench action or field: The result still has unresolved changes.
+// Apply anyway?.
+func (msgs Messages) GitMergePending() string {
+	return Catalog.Format(msgs.locale, "gitMergePending", nil)
+}
+
+// GitMergeDiscardDraft says "Reload from Git and discard current edits?"
+// in the language the app shows.
+//
+// Git workbench action or field: Reload from Git and discard current
+// edits?.
+func GitMergeDiscardDraft() string { return In(i18n.Locale()).GitMergeDiscardDraft() }
+
+// GitMergeDiscardDraft says "Reload from Git and discard current edits?"
+// in the language of msgs.
+//
+// Git workbench action or field: Reload from Git and discard current
+// edits?.
+func (msgs Messages) GitMergeDiscardDraft() string {
+	return Catalog.Format(msgs.locale, "gitMergeDiscardDraft", nil)
+}
+
+// GitMergeUnavailable says "This conflict requires a file-level resolution."
+// in the language the app shows.
+//
+// Git workbench action or field: This conflict requires a file-level
+// resolution..
+func GitMergeUnavailable() string { return In(i18n.Locale()).GitMergeUnavailable() }
+
+// GitMergeUnavailable says "This conflict requires a file-level resolution."
+// in the language of msgs.
+//
+// Git workbench action or field: This conflict requires a file-level
+// resolution..
+func (msgs Messages) GitMergeUnavailable() string {
+	return Catalog.Format(msgs.locale, "gitMergeUnavailable", nil)
+}
+
+// GitMergeCycle says "Go to Next Change"
+// in the language the app shows.
+//
+// Git workbench action or field: Go to Next Change.
+func GitMergeCycle() string { return In(i18n.Locale()).GitMergeCycle() }
+
+// GitMergeCycle says "Go to Next Change"
+// in the language of msgs.
+//
+// Git workbench action or field: Go to Next Change.
+func (msgs Messages) GitMergeCycle() string {
+	return Catalog.Format(msgs.locale, "gitMergeCycle", nil)
+}
+
+// GitMergeRedo says "Redo Merge Edit"
+// in the language the app shows.
+//
+// Git workbench action or field: Redo Merge Edit.
+func GitMergeRedo() string { return In(i18n.Locale()).GitMergeRedo() }
+
+// GitMergeRedo says "Redo Merge Edit"
+// in the language of msgs.
+//
+// Git workbench action or field: Redo Merge Edit.
+func (msgs Messages) GitMergeRedo() string {
+	return Catalog.Format(msgs.locale, "gitMergeRedo", nil)
+}
+
+// GitMergeChunkOurs says "Replace Chunk with Ours"
+// in the language the app shows.
+//
+// Git workbench action or field: Replace Chunk with Ours.
+func GitMergeChunkOurs() string { return In(i18n.Locale()).GitMergeChunkOurs() }
+
+// GitMergeChunkOurs says "Replace Chunk with Ours"
+// in the language of msgs.
+//
+// Git workbench action or field: Replace Chunk with Ours.
+func (msgs Messages) GitMergeChunkOurs() string {
+	return Catalog.Format(msgs.locale, "gitMergeChunkOurs", nil)
+}
+
+// GitMergeChunkTheirs says "Replace Chunk with Theirs"
+// in the language the app shows.
+//
+// Git workbench action or field: Replace Chunk with Theirs.
+func GitMergeChunkTheirs() string { return In(i18n.Locale()).GitMergeChunkTheirs() }
+
+// GitMergeChunkTheirs says "Replace Chunk with Theirs"
+// in the language of msgs.
+//
+// Git workbench action or field: Replace Chunk with Theirs.
+func (msgs Messages) GitMergeChunkTheirs() string {
+	return Catalog.Format(msgs.locale, "gitMergeChunkTheirs", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

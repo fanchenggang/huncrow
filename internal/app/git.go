@@ -561,7 +561,11 @@ func (w *Workbench) applyStatus(res statusResult) {
 	}
 	g.readErr = ""
 	g.status, g.loaded = res.st, true
+	firstConflict := len(g.operation.Conflicts) == 0 && len(res.operation.Conflicts) > 0
 	g.operation, g.stashCount = res.operation, res.stashCount
+	if firstConflict && w.set.GitAutoOpenConflicts {
+		w.openConflictList()
+	}
 	g.last, g.hasLast = res.last, res.lastErr == nil
 	w.indexStatus()
 	w.git.changelists.rebuildGroups(w.git.status.Files)

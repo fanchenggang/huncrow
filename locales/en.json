@@ -2409,6 +2409,150 @@
   "@gitRefAbort": {
     "description": "Git workbench action or field: Abort Operation."
   },
+  "gitConflictTitle": "Merge Conflicts",
+  "@gitConflictTitle": {
+    "description": "Git workbench action or field: Merge Conflicts."
+  },
+  "gitOperationActions": "Git operation actions",
+  "@gitOperationActions": {
+    "description": "Git workbench action or field: Git operation actions."
+  },
+  "gitConcludeMerge": "Commit Merge",
+  "@gitConcludeMerge": {
+    "description": "Git workbench action or field: Commit Merge."
+  },
+  "gitSkipStep": "Skip Current Commit",
+  "@gitSkipStep": {
+    "description": "Git workbench action or field: Skip Current Commit."
+  },
+  "gitResolveSimple": "Resolve Simple Conflicts",
+  "@gitResolveSimple": {
+    "description": "Git workbench action or field: Resolve Simple Conflicts."
+  },
+  "gitResolvedPaths": "Resolved files",
+  "@gitResolvedPaths": {
+    "description": "Git workbench action or field: Resolved files."
+  },
+  "gitUnresolvedPaths": "Unresolved files",
+  "@gitUnresolvedPaths": {
+    "description": "Git workbench action or field: Unresolved files."
+  },
+  "gitChoosePatchHint": "Paste a patch, or leave the field empty to choose a file.",
+  "@gitChoosePatchHint": {
+    "description": "Git workbench action or field: Paste a patch, or leave the field empty to choose a file.."
+  },
+  "gitMergeOurs": "Ours",
+  "@gitMergeOurs": {
+    "description": "Git workbench action or field: Ours."
+  },
+  "gitMergeTheirs": "Theirs",
+  "@gitMergeTheirs": {
+    "description": "Git workbench action or field: Theirs."
+  },
+  "gitMergeBase": "Base",
+  "@gitMergeBase": {
+    "description": "Git workbench action or field: Base."
+  },
+  "gitMergeResult": "Merge result",
+  "@gitMergeResult": {
+    "description": "Git workbench action or field: Merge result."
+  },
+  "gitMergeDraft": "Save Merge Draft",
+  "@gitMergeDraft": {
+    "description": "Git workbench action or field: Save Merge Draft."
+  },
+  "gitMergeApply": "Apply Result and Stage",
+  "@gitMergeApply": {
+    "description": "Git workbench action or field: Apply Result and Stage."
+  },
+  "gitMergeMark": "Mark Working Copy Resolved",
+  "@gitMergeMark": {
+    "description": "Git workbench action or field: Mark Working Copy Resolved."
+  },
+  "gitMergeMarkers": "Stage with Conflict Markers",
+  "@gitMergeMarkers": {
+    "description": "Git workbench action or field: Stage with Conflict Markers."
+  },
+  "gitMergeReopen": "Reopen Conflict",
+  "@gitMergeReopen": {
+    "description": "Git workbench action or field: Reopen Conflict."
+  },
+  "gitMergeDelete": "Resolve by Deleting File",
+  "@gitMergeDelete": {
+    "description": "Git workbench action or field: Resolve by Deleting File."
+  },
+  "gitMergeWholeOurs": "Use Our Entire File",
+  "@gitMergeWholeOurs": {
+    "description": "Git workbench action or field: Use Our Entire File."
+  },
+  "gitMergeWholeTheirs": "Use Their Entire File",
+  "@gitMergeWholeTheirs": {
+    "description": "Git workbench action or field: Use Their Entire File."
+  },
+  "gitMergeNext": "Next Unresolved Change",
+  "@gitMergeNext": {
+    "description": "Git workbench action or field: Next Unresolved Change."
+  },
+  "gitMergePrev": "Previous Unresolved Change",
+  "@gitMergePrev": {
+    "description": "Git workbench action or field: Previous Unresolved Change."
+  },
+  "gitMergeBothOurs": "Both, Ours First",
+  "@gitMergeBothOurs": {
+    "description": "Git workbench action or field: Both, Ours First."
+  },
+  "gitMergeBothTheirs": "Both, Theirs First",
+  "@gitMergeBothTheirs": {
+    "description": "Git workbench action or field: Both, Theirs First."
+  },
+  "gitMergeIgnoreOurs": "Ignore Our Change",
+  "@gitMergeIgnoreOurs": {
+    "description": "Git workbench action or field: Ignore Our Change."
+  },
+  "gitMergeIgnoreTheirs": "Ignore Their Change",
+  "@gitMergeIgnoreTheirs": {
+    "description": "Git workbench action or field: Ignore Their Change."
+  },
+  "gitMergeRevert": "Reset Merge Result",
+  "@gitMergeRevert": {
+    "description": "Git workbench action or field: Reset Merge Result."
+  },
+  "gitMergeClean": "Apply Nonconflicting Changes",
+  "@gitMergeClean": {
+    "description": "Git workbench action or field: Apply Nonconflicting Changes."
+  },
+  "gitMergeStale": "The saved draft belongs to an earlier conflict.",
+  "@gitMergeStale": {
+    "description": "Git workbench action or field: The saved draft belongs to an earlier conflict.."
+  },
+  "gitMergePending": "The result still has unresolved changes. Apply anyway?",
+  "@gitMergePending": {
+    "description": "Git workbench action or field: The result still has unresolved changes. Apply anyway?."
+  },
+  "gitMergeDiscardDraft": "Reload from Git and discard current edits?",
+  "@gitMergeDiscardDraft": {
+    "description": "Git workbench action or field: Reload from Git and discard current edits?."
+  },
+  "gitMergeUnavailable": "This conflict requires a file-level resolution.",
+  "@gitMergeUnavailable": {
+    "description": "Git workbench action or field: This conflict requires a file-level resolution.."
+  },
+  "gitMergeCycle": "Go to Next Change",
+  "@gitMergeCycle": {
+    "description": "Git workbench action or field: Go to Next Change."
+  },
+  "gitMergeRedo": "Redo Merge Edit",
+  "@gitMergeRedo": {
+    "description": "Git workbench action or field: Redo Merge Edit."
+  },
+  "gitMergeChunkOurs": "Replace Chunk with Ours",
+  "@gitMergeChunkOurs": {
+    "description": "Git workbench action or field: Replace Chunk with Ours."
+  },
+  "gitMergeChunkTheirs": "Replace Chunk with Theirs",
+  "@gitMergeChunkTheirs": {
+    "description": "Git workbench action or field: Replace Chunk with Theirs."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."
