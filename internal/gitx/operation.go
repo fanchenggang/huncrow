@@ -223,6 +223,18 @@ func (r *Repo) finishOperation(ctx context.Context, expected OperationState, act
 		if stateErr == nil && after.identity != s.identity {
 			r.pruneMergeDrafts(ctx, after)
 		}
-		return err
+		if err != nil || stateErr != nil {
+			return errors.Join(err, stateErr)
+		}
+		if after.Kind == "" {
+			pending, err := r.pendingStash(ctx)
+			if err != nil {
+				return err
+			}
+			if pending.Hash != "" && pending.Operation == s.Kind {
+				return r.restorePendingIntegrationStash(ctx)
+			}
+		}
+		return nil
 	})
 }
