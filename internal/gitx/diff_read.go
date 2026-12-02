@@ -285,33 +285,71 @@ func (r *Repo) DiffBuffers(ctx context.Context, old, newText string, ignoreWhite
 	if old == newText {
 		return d, nil
 	}
+	return r.diffSnapshotFiles(ctx, d, newText, ignoreWhitespace, fullContext, func(file *os.File) error { return writeDiffText(ctx, file, old) })
+}
+
+// DiffBlobBuffer compares a revision's blob (or stage zero for an empty
+// revision) to the editor's unsaved text. Git writes the old object straight
+// to a private temporary file, so even a large base never enters the Go heap.
+func (r *Repo) DiffBlobBuffer(ctx context.Context, rev, path, newText string, ignoreWhitespace, fullContext bool) (DiffFile, error) {
+	d := DiffFile{NewPath: path, NewSize: int64(len(newText))}
+	if err := ctx.Err(); err != nil {
+		return d, err
+	}
+	if err := validateDiffPath(r, path); err != nil {
+		return d, err
+	}
+	oid, err := r.showOID(ctx, rev, path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return d, err
+	}
+	if oid != "" {
+		d.OldSize, err = r.blobSize(ctx, oid)
+		if err != nil {
+			return d, err
+		}
+		d.OldPath, d.OldOID = path, oid
+	}
+	return r.diffSnapshotFiles(ctx, d, newText, ignoreWhitespace, fullContext, func(file *os.File) error {
+		if oid == "" {
+			return nil
+		}
+		_, err := r.runWith(ctx, commandOptions{stdoutFile: file, outputLimit: DiffResponseMaxBytes}, "cat-file", "blob", oid)
+		return err
+	})
+}
+
+func writeDiffText(ctx context.Context, file *os.File, text string) error {
+	for len(text) > 0 {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		n := min(len(text), 64<<10)
+		if _, err := io.WriteString(file, text[:n]); err != nil {
+			return err
+		}
+		text = text[n:]
+	}
+	return nil
+}
+
+func (r *Repo) diffSnapshotFiles(ctx context.Context, d DiffFile, newText string, ignoreWhitespace, fullContext bool, oldContent func(*os.File) error) (DiffFile, error) {
 	dir, err := os.MkdirTemp("", "huncrow-diff-")
 	if err != nil {
 		return d, err
 	}
 	defer os.RemoveAll(dir)
-	write := func(name, text string) error {
+	write := func(name string, content func(*os.File) error) error {
 		f, err := os.OpenFile(filepath.Join(dir, name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 		if err != nil {
 			return err
 		}
-		for len(text) > 0 {
-			if err = ctx.Err(); err != nil {
-				break
-			}
-			n := min(len(text), 64<<10)
-			_, err = io.WriteString(f, text[:n])
-			if err != nil {
-				break
-			}
-			text = text[n:]
-		}
-		return errors.Join(err, f.Close())
+		return errors.Join(content(f), f.Close())
 	}
-	if err = write("old", old); err != nil {
+	if err = write("old", oldContent); err != nil {
 		return d, err
 	}
-	if err = write("new", newText); err != nil {
+	if err = write("new", func(file *os.File) error { return writeDiffText(ctx, file, newText) }); err != nil {
 		return d, err
 	}
 	args := diffArguments("diff", ignoreWhitespace, fullContext)

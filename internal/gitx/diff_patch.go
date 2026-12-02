@@ -58,6 +58,7 @@ type DiffPatchLine struct {
 	Kind             byte
 	Text             string
 	OldLine, NewLine int
+	NoNewline        bool // Git marked the content line as missing its final line terminator.
 }
 
 func parseDiffPatch(ctx context.Context, data []byte, diff *DiffFile) error {
@@ -69,6 +70,12 @@ func parseDiffPatch(ctx context.Context, data []byte, diff *DiffFile) error {
 		}
 		row, rest, _ := bytes.Cut(data, []byte{'\n'})
 		data = rest
+		if bytes.Equal(row, []byte("\\ No newline at end of file")) {
+			if h != nil && len(h.Lines) > 0 {
+				h.Lines[len(h.Lines)-1].NoNewline = true
+			}
+			continue
+		}
 		if oldLeft == 0 && newLeft == 0 {
 			if bytes.HasPrefix(row, []byte("Binary files ")) || bytes.Equal(row, []byte("GIT binary patch")) {
 				diff.Binary = true

@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -206,6 +208,7 @@ func (r *Repo) write(ctx context.Context, fn func() error) error {
 
 type commandOptions struct {
 	stdin       io.Reader
+	stdoutFile  *os.File // Optional empty file receiving stdout directly from the child.
 	progress    func(string)
 	env         []string
 	outputLimit int // Optional stdout and stderr byte limits. Abort the child on overflow.
@@ -245,11 +248,17 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 	var stdout bytes.Buffer
 	stderr := progressWriter{progress: opts.progress}
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if opts.stdoutFile != nil {
+		cmd.Stdout = opts.stdoutFile
+	}
 	var boundedOut, boundedErr *boundedCommandOutput
 	if opts.outputLimit > 0 {
-		boundedOut = &boundedCommandOutput{writer: &stdout, remaining: opts.outputLimit, cancel: cancel}
+		if opts.stdoutFile == nil {
+			boundedOut = &boundedCommandOutput{writer: &stdout, remaining: opts.outputLimit, cancel: cancel}
+			cmd.Stdout = boundedOut
+		}
 		boundedErr = &boundedCommandOutput{writer: &stderr, remaining: opts.outputLimit, cancel: cancel}
-		cmd.Stdout, cmd.Stderr = boundedOut, boundedErr
+		cmd.Stderr = boundedErr
 	}
 	started := time.Now()
 	err := cmd.Run()
@@ -259,6 +268,11 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 			code = cmd.ProcessState.ExitCode()
 		}
 		record := CommandRecord{At: started, Dir: dir, Args: cmd.Args[1:], Duration: time.Since(started), ExitCode: code, StdoutBytes: stdout.Len(), StderrBytes: stderr.buffer.Len()}
+		if opts.stdoutFile != nil {
+			if info, e := opts.stdoutFile.Stat(); e == nil {
+				record.StdoutBytes = int(min(info.Size(), int64(math.MaxInt)))
+			}
+		}
 		if err != nil {
 			record.Canceled = errors.Is(ctx.Err(), context.Canceled)
 			record.TimedOut = errors.Is(ctx.Err(), context.DeadlineExceeded)
@@ -267,7 +281,7 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 		g.Commands.record(record)
 	}
 	stderr.emit()
-	if boundedOut != nil && (boundedOut.overflow || boundedErr.overflow) {
+	if (boundedOut != nil && boundedOut.overflow) || (boundedErr != nil && boundedErr.overflow) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}

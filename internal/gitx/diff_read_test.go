@@ -9,7 +9,91 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestDiffBlobBufferUnsavedLargeBase(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := t.Context()
+	// The only edit occurs after four MiB of common context. Disk, index,
+	// committed text and the active editor deliberately end differently.
+	line := strings.Repeat("常", 100) + "\r\n"
+	const commonLines = 15500
+	common := strings.Repeat(line, commonLines)
+	old := common + "old tail\n"
+	rev := commitGitFile(t, r, "sparse.txt", old)
+	putGitFile(t, r, "sparse.txt", common+"index tail\n")
+	repoGit(t, r, "add", "sparse.txt")
+	putGitFile(t, r, "sparse.txt", common+"disk tail\n")
+	snapshot := common + "editor tail"
+	for _, source := range []struct{ rev, want string }{{rev, "old tail"}, {"", "index tail"}} {
+		diff, err := r.DiffBlobBuffer(ctx, source.rev, "sparse.txt", snapshot, false, false)
+		if err != nil || !validObjectID(diff.OldOID) || diff.TruncatedReason != "" || len(diff.Hunks) != 1 || diff.OldSize <= DiffResponseMaxBytes || diff.NewSize != int64(len(snapshot)) {
+			t.Fatalf("sparse base: reason=%s hunks=%d err=%v", diff.TruncatedReason, len(diff.Hunks), err)
+		}
+		h := diff.Hunks[0]
+		n := len(h.Lines)
+		if n < 2 {
+			t.Fatal("missing changes")
+		}
+		removed, added := h.Lines[n-2], h.Lines[n-1]
+		if removed.Kind != '-' || removed.Text != source.want || removed.OldLine != commonLines+1 || removed.NoNewline || added.Kind != '+' || added.Text != "editor tail" || added.NewLine != commonLines+1 || !added.NoNewline {
+			t.Fatalf("wrong sources or line endings: %+v %+v", removed, added)
+		}
+	}
+	plain, err := r.DiffBlobBuffer(ctx, rev, "sparse.txt", common+"  old tail\n", true, false)
+	if err != nil || len(plain.Hunks) != 0 {
+		t.Fatalf("ignored whitespace: %d %v", len(plain.Hunks), err)
+	}
+	whole, err := r.DiffBlobBuffer(ctx, rev, "sparse.txt", snapshot, false, true)
+	if err != nil || whole.TruncatedReason != "bytes" || len(whole.Hunks) != 0 {
+		t.Fatalf("4MiB whole response reason=%q hunks=%d %v", whole.TruncatedReason, len(whole.Hunks), err)
+	}
+	add, err := r.DiffBlobBuffer(ctx, rev, "missing.txt", strings.Repeat("n\n", 5001), false, false)
+	if err != nil || add.TruncatedReason != "lines" || len(add.Hunks) != 1 || len(add.Hunks[0].Lines) != 5000 {
+		t.Fatalf("missing base line cap %q %v", add.TruncatedReason, err)
+	}
+}
+
+func TestDiffBlobBufferCancellationCleansTemporaryFiles(t *testing.T) {
+	r := newTestRepo(t)
+	rev := commitGitFile(t, r, "base", strings.Repeat("base\n", 1<<20))
+	parent := t.TempDir()
+	for _, key := range []string{"TMP", "TEMP", "TMPDIR"} {
+		t.Setenv(key, parent)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { _, err := r.DiffBlobBuffer(ctx, rev, "base", "new", false, true); done <- err }()
+	timeout := time.After(5 * time.Second)
+	tick := time.NewTicker(time.Millisecond)
+	defer tick.Stop()
+	waiting := true
+	for waiting {
+		select {
+		case err := <-done:
+			t.Fatalf("finished before temporary file was observed: %v", err)
+		case <-timeout:
+			t.Fatal("no temporary file")
+		case <-tick.C:
+			paths, err := filepath.Glob(filepath.Join(parent, "huncrow-diff-*", "old"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(paths) > 0 {
+				cancel()
+				waiting = false
+			}
+		}
+	}
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancel result: %v", err)
+	}
+	if entries, err := os.ReadDir(parent); err != nil || len(entries) != 0 {
+		t.Fatalf("temporary files retained: %v %v", entries, err)
+	}
+}
 
 func TestBoundedDiffSelectors(t *testing.T) {
 	r := newTestRepo(t)
