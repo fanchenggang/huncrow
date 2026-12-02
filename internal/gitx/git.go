@@ -244,7 +244,13 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 		if cmd.ProcessState != nil {
 			code = cmd.ProcessState.ExitCode()
 		}
-		g.Commands.record(CommandRecord{At: started, Dir: dir, Args: cmd.Args[1:], Duration: time.Since(started), ExitCode: code, StdoutBytes: stdout.Len(), StderrBytes: stderr.buffer.Len()})
+		record := CommandRecord{At: started, Dir: dir, Args: cmd.Args[1:], Duration: time.Since(started), ExitCode: code, StdoutBytes: stdout.Len(), StderrBytes: stderr.buffer.Len()}
+		if err != nil {
+			record.Canceled = errors.Is(ctx.Err(), context.Canceled)
+			record.TimedOut = errors.Is(ctx.Err(), context.DeadlineExceeded)
+		}
+		record.summarize(args, stdout.Bytes(), stderr.buffer.Bytes(), opts.stdin != nil)
+		g.Commands.record(record)
 	}
 	stderr.emit()
 	if err != nil {
@@ -254,6 +260,7 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 }
 
 func commandFailure(ctx context.Context, err error, stderr string) error {
+	stderr = redactGitText(stderr)
 	if exit, ok := err.(*exec.ExitError); ok {
 		exit.Stderr = []byte(stderr)
 	}

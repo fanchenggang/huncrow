@@ -9,15 +9,19 @@ import (
 
 // CommandRecord describes a completed command. Snapshot returns caller-owned argv slices.
 type CommandRecord struct {
-	At                       time.Time
-	Dir                      string
-	Args                     []string
-	Duration                 time.Duration
-	ExitCode                 int // -1 if Git could not start or was killed.
-	StdoutBytes, StderrBytes int
+	At                               time.Time
+	Dir                              string
+	Args                             []string
+	Duration                         time.Duration
+	ExitCode                         int // -1 if Git could not start or was killed.
+	StdoutBytes, StderrBytes         int
+	Stdout, Stderr                   string
+	StdoutTruncated, StderrTruncated bool
+	StdoutHidden, StderrHidden       bool
+	Canceled, TimedOut               bool
 }
 
-// CommandLog is a concurrent, bounded, in-memory log. It stores no input or output bodies.
+// CommandLog is a concurrent, bounded, in-memory log of commands and short diagnostic summaries.
 type CommandLog struct {
 	mu         sync.Mutex
 	ring       []CommandRecord

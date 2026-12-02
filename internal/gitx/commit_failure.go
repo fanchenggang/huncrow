@@ -7,10 +7,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
+
 	"runtime"
 	"strings"
-	"unicode/utf8"
 )
 
 // CommitHookError summarizes a rejected commit when an installed blocking hook is present.
@@ -21,29 +20,6 @@ type CommitHookError struct {
 
 func (e *CommitHookError) Error() string {
 	return fmt.Sprintf("gitx: commit hook failed (exit %d): %s", e.ExitCode, e.Summary)
-}
-
-var (
-	urlUserInfo = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^\s/@]+@`)
-	urlQuery    = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://[^\s?#]+)\?[^\s#]*`)
-	secretField = regexp.MustCompile(`(?i)(\b(?:authorization|proxy-authorization|password|passwd|access[_-]?token|refresh[_-]?token|api[_-]?key|client[_-]?secret|token)\s*[:=]\s*)(?:bearer\s+|basic\s+)?[^\s&,;]+`)
-)
-
-func redactGitText(s string) string {
-	s = urlUserInfo.ReplaceAllString(s, "${1}***@")
-	s = urlQuery.ReplaceAllString(s, "${1}?***")
-	return secretField.ReplaceAllString(s, "${1}***")
-}
-
-func limitedText(s string, limit int) string {
-	if len(s) <= limit {
-		return s
-	}
-	end := limit - len("…")
-	for end > 0 && !utf8.RuneStart(s[end]) {
-		end--
-	}
-	return s[:end] + "…"
 }
 
 func (r *Repo) commitFailure(ctx context.Context, stdout []byte, err error) error {
