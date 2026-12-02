@@ -114,6 +114,45 @@ func TestPushFollowTagsPartialSuccess(t *testing.T) {
 	}
 }
 
+func TestTagWorkflowPreservesLocalOnRejection(t *testing.T) {
+	r, _ := clonePair(t)
+	ctx := t.Context()
+	repoGit(t, r, "tag", "-a", "release", "-m", "release")
+	if err := r.PushTag(ctx, "origin", "release", false); err != nil {
+		t.Fatal(err)
+	}
+	server := strings.TrimSpace(string(repoGit(t, r, "remote", "get-url", "origin")))
+	hook := filepath.Join(server, "hooks", "update")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho 'tag protected https://user:private@example.test/repo?token=private' >&2\nexit 1\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	result, err := r.DeleteTagWithRemote(ctx, "release", "origin")
+	var rejected *PushRejected
+	if result.LocalDeleted || result.RemoteDeleted || !errors.As(err, &rejected) || rejected.Ref != "refs/tags/release" || !strings.Contains(rejected.RemoteMessage, "tag protected") || strings.Contains(rejected.RemoteMessage, "private") {
+		t.Fatalf("rejected result %+v, %+v, %v", result, rejected, err)
+	}
+	if ok, err := r.branchExists(ctx, "refs/tags/release"); !ok || err != nil {
+		t.Fatalf("lost local tag: %v", err)
+	}
+	repoGit(t, r, "tag", "pending")
+	if err := r.PushTag(ctx, "origin", "pending", false); !errors.As(err, &rejected) || rejected.Ref != "refs/tags/pending" || strings.Contains(rejected.RemoteMessage, "private") {
+		t.Fatalf("tag push rejection %+v %v", rejected, err)
+	}
+	if err = os.Remove(hook); err != nil {
+		t.Fatal(err)
+	}
+	result, err = r.DeleteTagWithRemote(ctx, "release", "origin")
+	if err != nil || !result.LocalDeleted || !result.RemoteDeleted {
+		t.Fatalf("deletion %+v %v", result, err)
+	}
+	if actual := repoGit(t, r, "ls-remote", "--refs", "origin", "refs/tags/release"); len(actual) > 0 {
+		t.Fatalf("server retained tag: %s", actual)
+	}
+	if ok, err := r.branchExists(ctx, "refs/tags/release"); ok || err != nil {
+		t.Fatalf("local tag retained: %v", err)
+	}
+}
+
 func TestPushPreviewUntilAndPinnedLease(t *testing.T) {
 	left, right := clonePair(t)
 	ctx := t.Context()

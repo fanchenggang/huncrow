@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,6 +26,7 @@ type PushRejected struct {
 	Reason, Remote, Branch, Ref, Summary, RemoteSHA string
 	RemoteCommits                                   []LogCommit
 	Results                                         []PushRefResult
+	RemoteMessage                                   string // Up to five short, redacted lines reported by the server.
 }
 
 type PushRefResult struct{ Flag, From, To, Summary string }
@@ -168,33 +170,9 @@ func (r *Repo) PushTo(ctx context.Context, o PushRequest) (bool, error) {
 			args = append(args, "--follow-tags")
 		}
 		out, pushErr := r.run(ctx, append(args, "--", o.Remote, source+":"+ref)...)
-		var results []PushRefResult
 		var rejected *PushRejected
-		for line := range strings.Lines(string(out)) {
-			fields := strings.SplitN(strings.TrimSuffix(line, "\n"), "\t", 3)
-			if len(fields) != 3 || len(fields[0]) != 1 {
-				continue
-			}
-			from, to, ok := strings.Cut(fields[1], ":")
-			if !ok {
-				continue
-			}
-			row := PushRefResult{fields[0], from, to, redactRemote(fields[2])}
-			results = append(results, row)
-			if row.Flag == "!" && (rejected == nil || to == ref) {
-				stderr := ""
-				if pushErr != nil {
-					stderr = pushErr.Error()
-				}
-				reason := classifyPushRejection(strings.ToLower(fields[2]), strings.ToLower(stderr))
-				rejected = &PushRejected{Reason: reason, Remote: o.Remote, Ref: to, Summary: row.Summary}
-			}
-			if row.Flag != "!" && row.Flag != "=" {
-				updated = true
-			}
-		}
+		updated, rejected = parsePushResponse(o.Remote, ref, out, pushErr)
 		if rejected != nil {
-			rejected.Results = results
 			if rejected.Ref == ref {
 				rejected.Branch = o.Branch
 				switch rejected.Reason {
@@ -213,4 +191,52 @@ func (r *Repo) PushTo(ctx context.Context, o PushRequest) (bool, error) {
 		return remoteFailure(pushErr)
 	})
 	return updated, err
+}
+
+func parsePushResponse(remote, ref string, out []byte, pushErr error) (updated bool, rejected *PushRejected) {
+	var results []PushRefResult
+	for line := range strings.Lines(string(out)) {
+		fields := strings.SplitN(strings.TrimSuffix(line, "\n"), "\t", 3)
+		if len(fields) != 3 || len(fields[0]) != 1 {
+			continue
+		}
+		from, to, ok := strings.Cut(fields[1], ":")
+		if !ok {
+			continue
+		}
+		row := PushRefResult{fields[0], from, to, redactGitText(fields[2])}
+		results = append(results, row)
+		if row.Flag == "!" && (rejected == nil || to == ref) {
+			stderr := ""
+			if pushErr != nil {
+				stderr = pushErr.Error()
+			}
+			reason := classifyPushRejection(strings.ToLower(fields[2]), strings.ToLower(stderr))
+			rejected = &PushRejected{Reason: reason, Remote: remote, Ref: to, Summary: row.Summary}
+		}
+		if row.Flag != "!" && row.Flag != "=" {
+			updated = true
+		}
+	}
+	if rejected != nil {
+		rejected.Results = results
+		var exit *exec.ExitError
+		if errors.As(pushErr, &exit) {
+			var lines []string
+			for line := range strings.Lines(string(exit.Stderr)) {
+				if value, ok := strings.CutPrefix(line, "remote:"); ok {
+					value = strings.TrimSpace(value)
+					if value == "" {
+						continue
+					}
+					lines = append(lines, limitedText(redactGitText(value), 200))
+					if len(lines) == 5 {
+						break
+					}
+				}
+			}
+			rejected.RemoteMessage = strings.Join(lines, "\n")
+		}
+	}
+	return updated, rejected
 }

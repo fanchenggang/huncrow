@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -13,18 +12,12 @@ import (
 type Remote struct{ Name, FetchURL, PushURL string }
 type RemoteEdit struct{ Action, Name, URL, NewName string }
 
-var remoteCredential = regexp.MustCompile("(?i)([a-z][a-z0-9+.-]*://)[^\\s/?#]*@")
-var remoteQuery = regexp.MustCompile("(?i)([a-z][a-z0-9+.-]*://[^\\s?#]+)\\?[^\\s'\"]+")
 var ErrRemoteRefMissing = errors.New("gitx: remote ref no longer exists")
-
-func redactRemote(text string) string {
-	return remoteQuery.ReplaceAllString(remoteCredential.ReplaceAllString(text, "\x24{1}***@"), "\x24{1}?***")
-}
 
 // remoteCommandFailure preserves machine-readable Git errors and hides URL credentials from displays.
 type remoteCommandFailure struct{ cause error }
 
-func (e remoteCommandFailure) Error() string { return redactRemote(e.cause.Error()) }
+func (e remoteCommandFailure) Error() string { return redactGitText(e.cause.Error()) }
 func (e remoteCommandFailure) Unwrap() error { return e.cause }
 func remoteFailure(err error) error {
 	if err != nil {
@@ -49,10 +42,10 @@ func (r *Repo) Remotes(ctx context.Context) ([]Remote, error) {
 		}
 		remote := &remotes[len(remotes)-1]
 		if value, ok := strings.CutSuffix(address, " (fetch)"); ok {
-			remote.FetchURL = redactRemote(value)
+			remote.FetchURL = redactGitText(value)
 		}
 		if value, ok := strings.CutSuffix(address, " (push)"); ok {
-			remote.PushURL = redactRemote(value)
+			remote.PushURL = redactGitText(value)
 		}
 	}
 	return remotes, nil
@@ -120,48 +113,58 @@ func (r *Repo) remoteRefTip(ctx context.Context, remote, ref string) (string, er
 }
 func (r *Repo) changeRemoteRef(ctx context.Context, remote, prefix, name string, remove, force bool) error {
 	return r.write(ctx, func() error {
-		if err := r.requireRemote(ctx, remote); err != nil {
-			return err
-		}
-		if err := validateRefArgument(name); err != nil {
-			return err
-		}
-		ref := prefix + name
-		if _, err := r.run(ctx, "check-ref-format", ref); err != nil {
-			return err
-		}
-		tracking := "refs/remotes/" + remote + "/" + name
-		cleanTracking := func() error {
-			if prefix != localBranchPrefix {
-				return nil
-			}
-			_, err := r.run(ctx, "update-ref", "--no-deref", "-d", tracking)
-			return err
-		}
-		args := []string{"push", "--porcelain"}
-		source := ref
-		if remove || force {
-			tip, err := r.remoteRefTip(ctx, remote, ref)
-			if err != nil {
-				return err
-			}
-			if remove && tip == "" {
-				return errors.Join(ErrRemoteRefMissing, cleanTracking())
-			}
-			args = append(args, "--force-with-lease="+ref+":"+tip)
-		}
-		if remove {
-			source = ""
-		}
-		_, err := r.run(ctx, append(args, "--", remote, source+":"+ref)...)
-		if err != nil {
-			return remoteFailure(err)
-		}
-		if remove {
-			return cleanTracking()
-		}
-		return nil
+		return r.updateRemoteRef(ctx, remote, prefix, name, remove, force)
 	})
+}
+
+func (r *Repo) updateRemoteRef(ctx context.Context, remote, prefix, name string, remove, force bool) error {
+	if err := r.requireRemote(ctx, remote); err != nil {
+		return err
+	}
+	if err := validateRefArgument(name); err != nil {
+		return err
+	}
+	ref := prefix + name
+	if _, err := r.run(ctx, "check-ref-format", ref); err != nil {
+		return err
+	}
+	tracking := "refs/remotes/" + remote + "/" + name
+	cleanTracking := func() error {
+		if prefix != localBranchPrefix {
+			return nil
+		}
+		_, err := r.run(ctx, "update-ref", "--no-deref", "-d", tracking)
+		return err
+	}
+	args := []string{"push", "--porcelain"}
+	source := ref
+	if remove || force {
+		tip, err := r.remoteRefTip(ctx, remote, ref)
+		if err != nil {
+			return err
+		}
+		if remove && tip == "" {
+			return errors.Join(ErrRemoteRefMissing, cleanTracking())
+		}
+		args = append(args, "--force-with-lease="+ref+":"+tip)
+	}
+	if remove {
+		source = ""
+	}
+	out, err := r.run(ctx, append(args, "--", remote, source+":"+ref)...)
+	if !errors.Is(err, ErrAuthRequired) {
+		_, rejected := parsePushResponse(remote, ref, out, err)
+		if rejected != nil {
+			return rejected
+		}
+	}
+	if err != nil {
+		return remoteFailure(err)
+	}
+	if remove {
+		return cleanTracking()
+	}
+	return nil
 }
 
 func (r *Repo) PushTag(ctx context.Context, remote, tag string, force bool) error {

@@ -109,13 +109,40 @@ func (r *Repo) CreateTag(ctx context.Context, name, rev, message string) error {
 
 // DeleteTag deletes the local tag with the given name.
 func (r *Repo) DeleteTag(ctx context.Context, name string) error {
+	_, err := r.DeleteTagWithRemote(ctx, name, "")
+	return err
+}
+
+type TagDeleteResult struct{ LocalDeleted, RemoteDeleted bool }
+
+// DeleteTagWithRemote first deletes the optional remote copy, then deletes
+// the same local tag object inspected at the start of the operation. A failed
+// remote deletion preserves the local copy for retry.
+func (r *Repo) DeleteTagWithRemote(ctx context.Context, name, remote string) (TagDeleteResult, error) {
+	var result TagDeleteResult
 	if err := validateRefArgument(name); err != nil {
-		return err
+		return result, err
 	}
-	return r.write(ctx, func() error {
-		_, err := r.run(ctx, "tag", "-d", "--", name)
+	ref := tagPrefix + name
+	err := r.write(ctx, func() error {
+		if _, err := r.run(ctx, "check-ref-format", ref); err != nil {
+			return err
+		}
+		object, err := r.resolveRevision(ctx, ref, "")
+		if err != nil {
+			return err
+		}
+		if remote != "" {
+			if err = r.updateRemoteRef(ctx, remote, tagPrefix, name, true, false); err != nil {
+				return err
+			}
+			result.RemoteDeleted = true
+		}
+		_, err = r.run(ctx, "update-ref", "--no-deref", "-d", ref, object)
+		result.LocalDeleted = err == nil
 		return err
 	})
+	return result, err
 }
 
 // ValidRefName reports whether Git accepts name as a literal new branch name.
