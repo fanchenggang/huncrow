@@ -789,6 +789,8 @@ func (w *Workbench) gitMenuEntries() []menuEntry {
 		}
 	}
 	return []menuEntry{
+		{Icon: icons.Repo, Label: locales.GitWorktreePage(), Disabled: !ok, Do: w.openWorktrees},
+		{Icon: icons.Remote, Label: locales.GitRemotePage(), Disabled: !ok, Do: w.openRemotes},
 		{Icon: icons.Branch, Label: locales.GitRefsTitle(), Disabled: !ok, Do: w.openRefBrowser},
 		{Icon: icons.Files, Label: locales.GitShelves(), Disabled: !ok, Do: w.openShelves},
 		{Icon: icons.Recent, Label: w.stashLabel(), Disabled: !ok, Do: w.openStashes},
@@ -804,7 +806,7 @@ func (w *Workbench) gitMenuEntries() []menuEntry {
 		{
 			Icon:     icons.Pull,
 			Label:    locales.GitPull(),
-			Disabled: !remote || g.status.Upstream == "",
+			Disabled: !remote,
 			Do:       func() { w.runRemote(remotePull) },
 		},
 		{

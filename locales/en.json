@@ -2749,6 +2749,78 @@
   "@gitPushedMarker": {
     "description": "Git workbench action or field: Pushed."
   },
+  "gitWorktreePage": "Worktrees",
+  "@gitWorktreePage": {
+    "description": "Git workbench action or field: Worktrees."
+  },
+  "gitNewWorktree": "Add Worktree",
+  "@gitNewWorktree": {
+    "description": "Git workbench action or field: Add Worktree."
+  },
+  "gitPruneTrees": "Prune Stale Worktrees",
+  "@gitPruneTrees": {
+    "description": "Git workbench action or field: Prune Stale Worktrees."
+  },
+  "gitRemoveTree": "Remove Worktree",
+  "@gitRemoveTree": {
+    "description": "Git workbench action or field: Remove Worktree."
+  },
+  "gitForceRemoveTree": "Discard Local Changes and Remove Worktree",
+  "@gitForceRemoveTree": {
+    "description": "Git workbench action or field: Discard Local Changes and Remove Worktree."
+  },
+  "gitTreeMain": "Main worktree",
+  "@gitTreeMain": {
+    "description": "Git workbench action or field: Main worktree."
+  },
+  "gitTreeCurrent": "Current worktree",
+  "@gitTreeCurrent": {
+    "description": "Git workbench action or field: Current worktree."
+  },
+  "gitTreeLocked": "Locked worktree",
+  "@gitTreeLocked": {
+    "description": "Git workbench action or field: Locked worktree."
+  },
+  "gitCreateWorktreeBranch": "Create a new local branch",
+  "@gitCreateWorktreeBranch": {
+    "description": "Git workbench action or field: Create a new local branch."
+  },
+  "gitRemotePage": "Remotes",
+  "@gitRemotePage": {
+    "description": "Git workbench action or field: Remotes."
+  },
+  "gitRemoteAdd": "Add Remote",
+  "@gitRemoteAdd": {
+    "description": "Git workbench action or field: Add Remote."
+  },
+  "gitRemoteURL": "Remote URL",
+  "@gitRemoteURL": {
+    "description": "Git workbench action or field: Remote URL."
+  },
+  "gitRemoteRename": "Rename Remote",
+  "@gitRemoteRename": {
+    "description": "Git workbench action or field: Rename Remote."
+  },
+  "gitRemoteRemove": "Remove Remote",
+  "@gitRemoteRemove": {
+    "description": "Git workbench action or field: Remove Remote."
+  },
+  "gitRemoteCopy": "Copy Push URL",
+  "@gitRemoteCopy": {
+    "description": "Git workbench action or field: Copy Push URL."
+  },
+  "gitFetchTarget": "Remote (empty for all)",
+  "@gitFetchTarget": {
+    "description": "Git workbench action or field: Remote (empty for all)."
+  },
+  "gitFetchPrune": "Prune stale remote-tracking refs",
+  "@gitFetchPrune": {
+    "description": "Git workbench action or field: Prune stale remote-tracking refs."
+  },
+  "gitCopyCommand": "Copy Git Command",
+  "@gitCopyCommand": {
+    "description": "Git workbench action or field: Copy Git Command."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

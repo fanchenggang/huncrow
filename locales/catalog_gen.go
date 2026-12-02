@@ -8424,6 +8424,258 @@ func (msgs Messages) GitPushedMarker() string {
 	return Catalog.Format(msgs.locale, "gitPushedMarker", nil)
 }
 
+// GitWorktreePage says "Worktrees"
+// in the language the app shows.
+//
+// Git workbench action or field: Worktrees.
+func GitWorktreePage() string { return In(i18n.Locale()).GitWorktreePage() }
+
+// GitWorktreePage says "Worktrees"
+// in the language of msgs.
+//
+// Git workbench action or field: Worktrees.
+func (msgs Messages) GitWorktreePage() string {
+	return Catalog.Format(msgs.locale, "gitWorktreePage", nil)
+}
+
+// GitNewWorktree says "Add Worktree"
+// in the language the app shows.
+//
+// Git workbench action or field: Add Worktree.
+func GitNewWorktree() string { return In(i18n.Locale()).GitNewWorktree() }
+
+// GitNewWorktree says "Add Worktree"
+// in the language of msgs.
+//
+// Git workbench action or field: Add Worktree.
+func (msgs Messages) GitNewWorktree() string {
+	return Catalog.Format(msgs.locale, "gitNewWorktree", nil)
+}
+
+// GitPruneTrees says "Prune Stale Worktrees"
+// in the language the app shows.
+//
+// Git workbench action or field: Prune Stale Worktrees.
+func GitPruneTrees() string { return In(i18n.Locale()).GitPruneTrees() }
+
+// GitPruneTrees says "Prune Stale Worktrees"
+// in the language of msgs.
+//
+// Git workbench action or field: Prune Stale Worktrees.
+func (msgs Messages) GitPruneTrees() string {
+	return Catalog.Format(msgs.locale, "gitPruneTrees", nil)
+}
+
+// GitRemoveTree says "Remove Worktree"
+// in the language the app shows.
+//
+// Git workbench action or field: Remove Worktree.
+func GitRemoveTree() string { return In(i18n.Locale()).GitRemoveTree() }
+
+// GitRemoveTree says "Remove Worktree"
+// in the language of msgs.
+//
+// Git workbench action or field: Remove Worktree.
+func (msgs Messages) GitRemoveTree() string {
+	return Catalog.Format(msgs.locale, "gitRemoveTree", nil)
+}
+
+// GitForceRemoveTree says "Discard Local Changes and Remove Worktree"
+// in the language the app shows.
+//
+// Git workbench action or field: Discard Local Changes and Remove Worktree.
+func GitForceRemoveTree() string { return In(i18n.Locale()).GitForceRemoveTree() }
+
+// GitForceRemoveTree says "Discard Local Changes and Remove Worktree"
+// in the language of msgs.
+//
+// Git workbench action or field: Discard Local Changes and Remove Worktree.
+func (msgs Messages) GitForceRemoveTree() string {
+	return Catalog.Format(msgs.locale, "gitForceRemoveTree", nil)
+}
+
+// GitTreeMain says "Main worktree"
+// in the language the app shows.
+//
+// Git workbench action or field: Main worktree.
+func GitTreeMain() string { return In(i18n.Locale()).GitTreeMain() }
+
+// GitTreeMain says "Main worktree"
+// in the language of msgs.
+//
+// Git workbench action or field: Main worktree.
+func (msgs Messages) GitTreeMain() string {
+	return Catalog.Format(msgs.locale, "gitTreeMain", nil)
+}
+
+// GitTreeCurrent says "Current worktree"
+// in the language the app shows.
+//
+// Git workbench action or field: Current worktree.
+func GitTreeCurrent() string { return In(i18n.Locale()).GitTreeCurrent() }
+
+// GitTreeCurrent says "Current worktree"
+// in the language of msgs.
+//
+// Git workbench action or field: Current worktree.
+func (msgs Messages) GitTreeCurrent() string {
+	return Catalog.Format(msgs.locale, "gitTreeCurrent", nil)
+}
+
+// GitTreeLocked says "Locked worktree"
+// in the language the app shows.
+//
+// Git workbench action or field: Locked worktree.
+func GitTreeLocked() string { return In(i18n.Locale()).GitTreeLocked() }
+
+// GitTreeLocked says "Locked worktree"
+// in the language of msgs.
+//
+// Git workbench action or field: Locked worktree.
+func (msgs Messages) GitTreeLocked() string {
+	return Catalog.Format(msgs.locale, "gitTreeLocked", nil)
+}
+
+// GitCreateWorktreeBranch says "Create a new local branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Create a new local branch.
+func GitCreateWorktreeBranch() string { return In(i18n.Locale()).GitCreateWorktreeBranch() }
+
+// GitCreateWorktreeBranch says "Create a new local branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Create a new local branch.
+func (msgs Messages) GitCreateWorktreeBranch() string {
+	return Catalog.Format(msgs.locale, "gitCreateWorktreeBranch", nil)
+}
+
+// GitRemotePage says "Remotes"
+// in the language the app shows.
+//
+// Git workbench action or field: Remotes.
+func GitRemotePage() string { return In(i18n.Locale()).GitRemotePage() }
+
+// GitRemotePage says "Remotes"
+// in the language of msgs.
+//
+// Git workbench action or field: Remotes.
+func (msgs Messages) GitRemotePage() string {
+	return Catalog.Format(msgs.locale, "gitRemotePage", nil)
+}
+
+// GitRemoteAdd says "Add Remote"
+// in the language the app shows.
+//
+// Git workbench action or field: Add Remote.
+func GitRemoteAdd() string { return In(i18n.Locale()).GitRemoteAdd() }
+
+// GitRemoteAdd says "Add Remote"
+// in the language of msgs.
+//
+// Git workbench action or field: Add Remote.
+func (msgs Messages) GitRemoteAdd() string {
+	return Catalog.Format(msgs.locale, "gitRemoteAdd", nil)
+}
+
+// GitRemoteURL says "Remote URL"
+// in the language the app shows.
+//
+// Git workbench action or field: Remote URL.
+func GitRemoteURL() string { return In(i18n.Locale()).GitRemoteURL() }
+
+// GitRemoteURL says "Remote URL"
+// in the language of msgs.
+//
+// Git workbench action or field: Remote URL.
+func (msgs Messages) GitRemoteURL() string {
+	return Catalog.Format(msgs.locale, "gitRemoteURL", nil)
+}
+
+// GitRemoteRename says "Rename Remote"
+// in the language the app shows.
+//
+// Git workbench action or field: Rename Remote.
+func GitRemoteRename() string { return In(i18n.Locale()).GitRemoteRename() }
+
+// GitRemoteRename says "Rename Remote"
+// in the language of msgs.
+//
+// Git workbench action or field: Rename Remote.
+func (msgs Messages) GitRemoteRename() string {
+	return Catalog.Format(msgs.locale, "gitRemoteRename", nil)
+}
+
+// GitRemoteRemove says "Remove Remote"
+// in the language the app shows.
+//
+// Git workbench action or field: Remove Remote.
+func GitRemoteRemove() string { return In(i18n.Locale()).GitRemoteRemove() }
+
+// GitRemoteRemove says "Remove Remote"
+// in the language of msgs.
+//
+// Git workbench action or field: Remove Remote.
+func (msgs Messages) GitRemoteRemove() string {
+	return Catalog.Format(msgs.locale, "gitRemoteRemove", nil)
+}
+
+// GitRemoteCopy says "Copy Push URL"
+// in the language the app shows.
+//
+// Git workbench action or field: Copy Push URL.
+func GitRemoteCopy() string { return In(i18n.Locale()).GitRemoteCopy() }
+
+// GitRemoteCopy says "Copy Push URL"
+// in the language of msgs.
+//
+// Git workbench action or field: Copy Push URL.
+func (msgs Messages) GitRemoteCopy() string {
+	return Catalog.Format(msgs.locale, "gitRemoteCopy", nil)
+}
+
+// GitFetchTarget says "Remote (empty for all)"
+// in the language the app shows.
+//
+// Git workbench action or field: Remote (empty for all).
+func GitFetchTarget() string { return In(i18n.Locale()).GitFetchTarget() }
+
+// GitFetchTarget says "Remote (empty for all)"
+// in the language of msgs.
+//
+// Git workbench action or field: Remote (empty for all).
+func (msgs Messages) GitFetchTarget() string {
+	return Catalog.Format(msgs.locale, "gitFetchTarget", nil)
+}
+
+// GitFetchPrune says "Prune stale remote-tracking refs"
+// in the language the app shows.
+//
+// Git workbench action or field: Prune stale remote-tracking refs.
+func GitFetchPrune() string { return In(i18n.Locale()).GitFetchPrune() }
+
+// GitFetchPrune says "Prune stale remote-tracking refs"
+// in the language of msgs.
+//
+// Git workbench action or field: Prune stale remote-tracking refs.
+func (msgs Messages) GitFetchPrune() string {
+	return Catalog.Format(msgs.locale, "gitFetchPrune", nil)
+}
+
+// GitCopyCommand says "Copy Git Command"
+// in the language the app shows.
+//
+// Git workbench action or field: Copy Git Command.
+func GitCopyCommand() string { return In(i18n.Locale()).GitCopyCommand() }
+
+// GitCopyCommand says "Copy Git Command"
+// in the language of msgs.
+//
+// Git workbench action or field: Copy Git Command.
+func (msgs Messages) GitCopyCommand() string {
+	return Catalog.Format(msgs.locale, "gitCopyCommand", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

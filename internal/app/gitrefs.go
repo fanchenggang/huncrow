@@ -297,12 +297,8 @@ func (w *Workbench) refAction(id string, f browserRef, op gitx.OperationState) {
 			w.gitMutation("push", func(ctx context.Context, r *gitx.Repo) error { return r.PushTag(ctx, s, f.Name, false) })
 		})
 	case "checkoutInWorktree":
-		w.oneGitField(label, locales.GitRefDirectory(), "", func(dir string) {
-			w.gitMutation("worktree", func(ctx context.Context, r *gitx.Repo) error {
-				_, err := r.AddWorktree(ctx, gitx.WorktreeAddOptions{Path: dir, Branch: f.Name})
-				return err
-			})
-		})
+		w.worktreeForm(f.Name)
+
 	}
 }
 func (w *Workbench) oneGitField(title, label, value string, action func(string)) {

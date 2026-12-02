@@ -932,7 +932,7 @@ func (w *Workbench) gitFailed(err error, op string) {
 	case errors.Is(err, gitx.ErrLocked):
 		w.toast(locales.GitLocked())
 	case errors.Is(err, gitx.ErrAuthRequired) && (op == "push" || op == "pull" || op == "fetch"):
-		w.authNeeded(op)
+		w.authNeeded(err)
 	case errors.Is(err, gitx.ErrPushed):
 		w.toast(locales.GitUndoPushed())
 	default:
@@ -943,27 +943,32 @@ func (w *Workbench) gitFailed(err error, op string) {
 // authNeeded offers to run a remote command needing credentials in an
 // integrated terminal: writes the command without pressing Enter so the
 // user can inspect and confirm it.
-func (w *Workbench) authNeeded(op string) {
-	repo := w.git.repo
-	if repo == nil {
+func (w *Workbench) authNeeded(err error) {
+	if w.git.repo == nil {
 		return
 	}
-	gen, dir, goos := w.git.gen, repo.Root(), w.goos
-	go func() {
-		line := shellLine(repo.CommandLine(op, gitx.RemoteOptions{}), goos)
-		w.update(func() {
-			if gen != w.git.gen {
-				return
+	dir := w.git.repo.Root()
+	win, unix := gitx.AuthRetryCommand(err, true), gitx.AuthRetryCommand(err, false)
+	if win == "" && unix == "" {
+		w.toast(locales.GitAuthRequired())
+		return
+	}
+	w.toastAction(locales.GitAuthRequired(), locales.GitRunInTerminal(), func() {
+		// Format for the interpreter actually started by the terminal service.
+		s := w.newTerminal(dir)
+		s.gitRetry = func(shell string) {
+			name := strings.TrimSuffix(strings.ToLower(filepath.Base(shell)), ".exe")
+			switch name {
+			case "pwsh", "powershell":
+				s.term.Send([]byte(win))
+			case "sh", "bash", "zsh", "dash", "ash", "ksh":
+				s.term.Send([]byte(unix))
+			default:
+				w.confirmGit(locales.GitCopyCommand(), unix, false, func() { w.services.WriteClipboard(unix) })
 			}
-			if line == "" {
-				w.toast(locales.GitAuthRequired())
-				return
-			}
-			w.toastAction(locales.GitAuthRequired(), locales.GitRunInTerminal(), func() {
-				w.runInTerminal(dir, line)
-			})
-		})
-	}()
+		}
+		w.bottomOpen, w.section, w.term.focus, w.term.active = true, sectionTerminal, true, s.id
+	})
 }
 
 // shellLine is argv as a line of a shell of goos, quoted where needed.
@@ -1244,6 +1249,10 @@ func (w *Workbench) undoCommit() {
 // runRemote pushes, pulls, fetches or syncs in the background, showing
 // its progress in the branch card until it is done or canceled.
 func (w *Workbench) runRemote(kind remoteKind) {
+	if kind == remoteFetch {
+		w.fetchForm("")
+		return
+	}
 	if kind == remotePush {
 		w.openPushForm("")
 		return

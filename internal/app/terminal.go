@@ -27,7 +27,8 @@ import (
 // termSession is a terminal session of the bottom panel: a shell, and its
 // capsule beside the panel's sections.
 type termSession struct {
-	id int
+	gitRetry func(string)
+	id       int
 	// term is the terminal, nil while it starts.
 	term *terminal.Terminal
 	// theme is the palette theme last applied to term so SetTheme runs only on change.
@@ -281,6 +282,11 @@ func (w *Workbench) startTerminal(s *termSession, check func() error) {
 			if cur := w.terminalTheme(w.currentPalette()); cur != s.theme {
 				s.theme = cur
 				term.SetTheme(cur, cur)
+			}
+			if s.gitRetry != nil {
+				retry := s.gitRetry
+				s.gitRetry = nil
+				retry(shell.Path)
 			}
 			if len(s.send) > 0 {
 				term.Send(s.send)
