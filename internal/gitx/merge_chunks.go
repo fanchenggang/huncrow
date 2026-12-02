@@ -99,7 +99,7 @@ func splitMergeLines(text string) []string {
 
 // Ask the installed Git for exact edit coordinates. The slices used for
 // reconstruction come from the input itself, including the last terminator.
-func (r *Repo) mergeEdits(ctx context.Context, base, ours, theirs string) ([]mergeEdit, error) {
+func (r *Repo) bufferEdits(ctx context.Context, base string, sides []string, ignoreWhitespace bool) ([]mergeEdit, error) {
 	dir, err := os.MkdirTemp("", "huncrow-merge-")
 	if err != nil {
 		return nil, err
@@ -110,14 +110,18 @@ func (r *Repo) mergeEdits(ctx context.Context, base, ours, theirs string) ([]mer
 		return nil, err
 	}
 	var edits []mergeEdit
-	for i, side := range []string{ours, theirs} {
+	for i, side := range sides {
 		if side == base {
 			continue
 		}
 		if err = os.WriteFile(file("side"), []byte(side), 0600); err != nil {
 			return nil, err
 		}
-		out, err := r.run(ctx, "-c", "core.autocrlf=false", "diff", "--no-index", "--no-ext-diff", "--no-textconv", "--no-color", "--no-indent-heuristic", "--diff-algorithm=myers", "--unified=0", "--inter-hunk-context=0", "--", file("base"), file("side"))
+		args := []string{"-c", "core.autocrlf=false", "diff", "--no-index", "--text", "--no-ext-diff", "--no-textconv", "--no-color", "--no-indent-heuristic", "--diff-algorithm=myers", "--unified=0", "--inter-hunk-context=0"}
+		if ignoreWhitespace {
+			args = append(args, "--ignore-all-space")
+		}
+		out, err := r.run(ctx, append(args, "--", file("base"), file("side"))...)
 		if err != nil && !hasExitCode(err, 1) {
 			return nil, err
 		}
@@ -150,7 +154,7 @@ func (r *Repo) mergeEdits(ctx context.Context, base, ours, theirs string) ([]mer
 }
 
 func (r *Repo) mergeChunks(ctx context.Context, base, ours, theirs string) ([]MergeChunk, error) {
-	edits, err := r.mergeEdits(ctx, base, ours, theirs)
+	edits, err := r.bufferEdits(ctx, base, []string{ours, theirs}, false)
 	if err != nil {
 		return nil, err
 	}
@@ -278,7 +282,7 @@ func (r *Repo) SimpleMergeChunk(ctx context.Context, c MergeChunk) (result strin
 		}
 		encoded[i] = b.String()
 	}
-	edits, err := r.mergeEdits(ctx, encoded[0], encoded[1], encoded[2])
+	edits, err := r.bufferEdits(ctx, encoded[0], []string{encoded[1], encoded[2]}, false)
 	if err != nil {
 		return "", false, err
 	}
