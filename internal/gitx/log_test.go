@@ -122,6 +122,20 @@ func TestLogAndCommitDetails(t *testing.T) {
 		t.Fatalf("mergeDetail = %+v; want 2 parents and 2 changed files", mergeDetail)
 	}
 
+	if !slices.Contains(rootDetail.Refs, CommitRef{Name: "v0.1.0", Kind: RefTag}) || len(rootDetail.ParentGroups) != 1 || rootDetail.ParentGroups[0].Parent.Hash != "" || rootDetail.ParentGroups[0].Files[0].Additions != 1 {
+		t.Fatalf("root metadata: %+v", rootDetail)
+	}
+	groups := mergeDetail.ParentGroups
+	if len(groups) != 2 || groups[0].Parent.Subject != "chore: main change" || groups[1].Parent.Hash != featCommit.Hash || groups[1].Parent.Short != featCommit.Short || groups[1].Files[0].Path != "main.txt" || groups[0].Files[1].OrigPath != "a.txt" {
+		t.Fatalf("merge groups: %+v", groups)
+	}
+	if mergeDetail.Committer != "Gitx Author" || mergeDetail.CommitterEmail != "gitx@example.test" || mergeDetail.CommittedAt.IsZero() {
+		t.Fatalf("committer: %+v", mergeDetail)
+	}
+	limited, err := repo.CommitDetailsLimit(ctx, mergeCommit.Hash, 1)
+	if err != nil || !limited.Truncated || len(limited.Files) != 1 || len(limited.ParentGroups[0].Files) != 1 {
+		t.Fatalf("limited: %+v %v", limited, err)
+	}
 	// Invalid revision is rejected.
 	if _, err := repo.CommitDetails(ctx, "--bad"); err == nil {
 		t.Error("CommitDetails accepted flag-like revision")

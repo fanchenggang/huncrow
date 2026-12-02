@@ -73,15 +73,29 @@ type CommitFile struct {
 
 // CommitDetail holds the full message and changed files of one commit.
 type CommitDetail struct {
-	Hash    string
-	Short   string
-	Parents []string
-	Subject string
-	Body    string
-	Author  string
-	Email   string
-	When    time.Time
-	Files   []CommitFile
+	Hash                      string
+	Short                     string
+	Parents                   []string
+	Subject                   string
+	Body                      string
+	Author                    string
+	Email                     string
+	When                      time.Time
+	Files                     []CommitFile
+	Committer, CommitterEmail string
+	CommittedAt               time.Time
+	Refs                      []CommitRef
+	ParentGroups              []CommitParentGroup
+	Truncated                 bool
+}
+
+// CommitParent identifies a parent for navigation. A root commit has an empty parent.
+type CommitParent struct{ Hash, Short, Subject string }
+
+// CommitParentGroup is the set of changes relative to one parent, in commit-parent order.
+type CommitParentGroup struct {
+	Parent CommitParent
+	Files  []FileChange
 }
 
 const defaultLogLimit = 100
@@ -171,57 +185,86 @@ func parseDecorations(raw string) ([]CommitRef, bool) {
 	return refs, isHead
 }
 
-// CommitDetails reads the full metadata and changed file list of rev.
-// For merge commits, files reflect the diff against the first parent.
+// CommitDetails returns all files for existing callers; Files remains relative to the first parent.
 func (r *Repo) CommitDetails(ctx context.Context, rev string) (CommitDetail, error) {
-	if rev == "" || strings.HasPrefix(rev, "-") || strings.IndexByte(rev, 0) != -1 {
-		return CommitDetail{}, fmt.Errorf("gitx: invalid revision %q", rev)
-	}
-	metaOut, err := r.run(ctx, "log", "-1", "--no-show-signature",
-		"--format=format:%H%x1f%h%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b", rev, "--")
-	if err != nil {
-		return CommitDetail{}, err
-	}
-	fields := strings.SplitN(string(metaOut), "\x1f", 8)
-	if len(fields) != 8 {
-		return CommitDetail{}, fmt.Errorf("gitx: unexpected commit detail output %q", metaOut)
-	}
-	when, err := time.Parse(time.RFC3339, fields[5])
-	if err != nil {
-		return CommitDetail{}, fmt.Errorf("gitx: parse commit author date: %w", err)
-	}
-	var parents []string
-	if fields[2] != "" {
-		parents = strings.Fields(fields[2])
-	}
+	return r.CommitDetailsLimit(ctx, rev, 0)
+}
 
-	var diffArgs []string
-	if len(parents) > 1 {
-		diffArgs = []string{"diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "-z", parents[0], fields[0]}
-	} else {
-		diffArgs = []string{"diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "-z", "--root", fields[0]}
-	}
-	diffOut, err := r.run(ctx, diffArgs...)
+// CommitDetailsLimit returns up to limit files per parent and identifies truncated results.
+// A nonpositive limit requests all changes. The root commit is compared with the empty tree.
+func (r *Repo) CommitDetailsLimit(ctx context.Context, rev string, limit int) (d CommitDetail, err error) {
+	head, err := r.resolveRevision(ctx, rev, "^{commit}")
 	if err != nil {
-		return CommitDetail{}, err
+		return d, err
 	}
-	files, err := parseDiffTreeNameStatus(diffOut)
+	raw, err := r.run(ctx, "show", "-s", "--no-show-signature", "--decorate=full", "--format=format:%H%x00%h%x00%P%x00%an%x00%ae%x00%aI%x00%cn%x00%ce%x00%cI%x00%D%x00%s%x00%b", head, "--")
 	if err != nil {
-		return CommitDetail{}, err
+		return d, err
 	}
-	slices.SortFunc(files, func(a, b CommitFile) int { return strings.Compare(a.Path, b.Path) })
-
-	return CommitDetail{
-		Hash:    fields[0],
-		Short:   fields[1],
-		Parents: parents,
-		Author:  fields[3],
-		Email:   fields[4],
-		When:    when,
-		Subject: fields[6],
-		Body:    strings.TrimSpace(fields[7]),
-		Files:   files,
-	}, nil
+	fields := strings.SplitN(string(raw), "\x00", 12)
+	if len(fields) != 12 {
+		return d, fmt.Errorf("gitx: malformed commit %s", head)
+	}
+	d.Hash, d.Short, d.Parents = fields[0], fields[1], strings.Fields(fields[2])
+	d.Author, d.Email = fields[3], fields[4]
+	d.When, err = time.Parse(time.RFC3339, fields[5])
+	if err != nil {
+		return d, err
+	}
+	d.Committer, d.CommitterEmail = fields[6], fields[7]
+	d.CommittedAt, err = time.Parse(time.RFC3339, fields[8])
+	if err != nil {
+		return d, err
+	}
+	d.Refs, _ = parseDecorations(fields[9])
+	d.Subject, d.Body = fields[10], strings.TrimRight(fields[11], "\n")
+	parents := map[string]CommitParent{}
+	if len(d.Parents) > 0 {
+		args := []string{"show", "-s", "--no-show-signature", "-z", "--format=%H%x00%h%x00%s"}
+		records, err := r.run(ctx, append(append(args, d.Parents...), "--")...)
+		if err != nil {
+			return d, err
+		}
+		parts := strings.Split(strings.TrimSuffix(string(records), "\x00"), "\x00")
+		if len(parts)%3 != 0 {
+			return d, fmt.Errorf("gitx: malformed parents of %s", head)
+		}
+		for i := 0; i < len(parts); i += 3 {
+			parents[parts[i]] = CommitParent{parts[i], parts[i+1], parts[i+2]}
+		}
+	}
+	bases := d.Parents
+	if len(bases) == 0 {
+		bases = []string{""}
+	}
+	for i, base := range bases {
+		args := []string{"diff-tree", "--no-commit-id", "--no-ext-diff", "--no-textconv", "--raw", "--numstat", "-r", "-M", "-z"}
+		if base == "" {
+			args = append(args, "--root")
+		} else {
+			args = append(args, base)
+		}
+		out, err := r.run(ctx, append(args, head, "--")...)
+		if err != nil {
+			return d, err
+		}
+		files, _, err := readDiffStats(out)
+		if err != nil {
+			return d, err
+		}
+		slices.SortFunc(files, func(a, b FileChange) int { return strings.Compare(a.Path, b.Path) })
+		if limit > 0 && len(files) > limit {
+			d.Truncated = true
+			files = files[:limit]
+		}
+		d.ParentGroups = append(d.ParentGroups, CommitParentGroup{parents[base], files})
+		if i == 0 {
+			for _, f := range files {
+				d.Files = append(d.Files, f.CommitFile)
+			}
+		}
+	}
+	return d, nil
 }
 
 func parseDiffTreeNameStatus(out []byte) ([]CommitFile, error) {
