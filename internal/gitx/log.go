@@ -238,25 +238,11 @@ func (r *Repo) CommitDetailsLimit(ctx context.Context, rev string, limit int) (d
 		bases = []string{""}
 	}
 	for i, base := range bases {
-		args := []string{"diff-tree", "--no-commit-id", "--no-ext-diff", "--no-textconv", "--raw", "--numstat", "-r", "-M", "-z"}
-		if base == "" {
-			args = append(args, "--root")
-		} else {
-			args = append(args, base)
-		}
-		out, err := r.run(ctx, append(args, head, "--")...)
+		files, truncated, err := r.changedFiles(ctx, base, head, limit)
 		if err != nil {
 			return d, err
 		}
-		files, _, err := readDiffStats(out)
-		if err != nil {
-			return d, err
-		}
-		slices.SortFunc(files, func(a, b FileChange) int { return strings.Compare(a.Path, b.Path) })
-		if limit > 0 && len(files) > limit {
-			d.Truncated = true
-			files = files[:limit]
-		}
+		d.Truncated = d.Truncated || truncated
 		d.ParentGroups = append(d.ParentGroups, CommitParentGroup{parents[base], files})
 		if i == 0 {
 			for _, f := range files {
@@ -265,6 +251,28 @@ func (r *Repo) CommitDetailsLimit(ctx context.Context, rev string, limit int) (d
 		}
 	}
 	return d, nil
+}
+
+func (r *Repo) changedFiles(ctx context.Context, base, head string, limit int) ([]FileChange, bool, error) {
+	args := []string{"diff-tree", "--no-commit-id", "--no-ext-diff", "--no-textconv", "--raw", "--numstat", "-r", "-M", "-z"}
+	if base == "" {
+		args = append(args, "--root")
+	} else {
+		args = append(args, base)
+	}
+	out, err := r.run(ctx, append(args, head, "--")...)
+	if err != nil {
+		return nil, false, err
+	}
+	files, _, err := readDiffStats(out)
+	if err != nil {
+		return nil, false, err
+	}
+	slices.SortFunc(files, func(a, b FileChange) int { return strings.Compare(a.Path, b.Path) })
+	if limit > 0 && len(files) > limit {
+		return files[:limit], true, nil
+	}
+	return files, false, nil
 }
 
 func parseDiffTreeNameStatus(out []byte) ([]CommitFile, error) {

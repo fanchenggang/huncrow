@@ -20,6 +20,13 @@ func (r *Repo) stashSnapshot(ctx context.Context, index int) (stashSnapshot, err
 	if err != nil {
 		return stashSnapshot{}, err
 	}
+	return r.stashSnapshotByHash(ctx, hash)
+}
+
+func (r *Repo) stashSnapshotByHash(ctx context.Context, hash string) (stashSnapshot, error) {
+	if !validObjectID(hash) {
+		return stashSnapshot{}, errors.New("gitx: invalid stash object ID")
+	}
 	out, err := r.run(ctx, "log", "-1", "--no-show-signature", "--format=format:%P", hash, "--")
 	if err != nil {
 		return stashSnapshot{}, err

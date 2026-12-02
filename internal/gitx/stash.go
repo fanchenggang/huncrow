@@ -20,11 +20,12 @@ var (
 // Stash describes an entry in the stash reflog. Its fields can be shared as
 // immutable values. Index is the entry's position at the time of listing.
 type Stash struct {
-	Index   int
-	Hash    string
-	Branch  string
-	Message string
-	When    time.Time
+	Index     int
+	FileCount int // -1 when counts were omitted for a large list or a non-stash entry.
+	Hash      string
+	Branch    string
+	Message   string
+	When      time.Time
 }
 
 // StashOptions controls StashPush. Paths restrict the operation to the given
@@ -38,16 +39,17 @@ type StashOptions struct {
 
 // Stashes lists stash entries newest first.
 func (r *Repo) Stashes(ctx context.Context) ([]Stash, error) {
-	out, err := r.run(ctx, "stash", "list", "-z", "--no-show-signature", "--format=%H%x00%cI%x00%gs%x00%B")
+	out, err := r.run(ctx, "stash", "list", "-z", "--no-show-signature", "--format=%H%x00%cI%x00%gs%x00%B%x00%P")
 	if err != nil || len(out) == 0 {
 		return nil, err
 	}
 	fields := strings.Split(string(out), "\x00")
-	if len(fields)%4 != 1 || fields[len(fields)-1] != "" {
+	if len(fields)%5 != 1 || fields[len(fields)-1] != "" {
 		return nil, errors.New("gitx: invalid stash list output")
 	}
 	var stashes []Stash
-	for i := 0; i < len(fields)-1; i += 4 {
+	parents := make(map[string][]string)
+	for i := 0; i < len(fields)-1; i += 5 {
 		if !validObjectID(fields[i]) {
 			return nil, fmt.Errorf("gitx: invalid stash object ID %q", fields[i])
 		}
@@ -56,9 +58,10 @@ func (r *Repo) Stashes(ctx context.Context) ([]Stash, error) {
 			return nil, fmt.Errorf("gitx: parse stash date: %w", err)
 		}
 		branch, message := stashMessage(fields[i+2], fields[i+3])
-		stashes = append(stashes, Stash{Index: len(stashes), Hash: fields[i], Branch: branch, Message: message, When: when})
+		stashes = append(stashes, Stash{Index: len(stashes), FileCount: -1, Hash: fields[i], Branch: branch, Message: message, When: when})
+		parents[fields[i]] = strings.Fields(fields[i+4])
 	}
-	return stashes, nil
+	return stashes, r.stashFileCounts(ctx, stashes, parents)
 }
 
 func stashMessage(reflog, raw string) (branch, message string) {
@@ -261,11 +264,37 @@ func (r *Repo) StashBranch(ctx context.Context, index int, branch string) error 
 		if err != nil {
 			return err
 		}
-		if _, err := r.run(ctx, "switch", "-c", branch, "--", snapshot.base); err != nil {
-			return localChangesError(err)
-		}
-		return r.stashRestore(ctx, index, snapshot.hash, true, true)
+		return r.branchFromStash(ctx, branch, snapshot)
 	})
+}
+
+// BranchFromStashID creates a branch from the exact selection in the stash
+// list and drops that entry only after restoring its working tree and index.
+func (r *Repo) BranchFromStashID(ctx context.Context, hash, branch string) error {
+	if err := validateBranchArgument(branch); err != nil {
+		return err
+	}
+	return r.write(ctx, func() error {
+		if _, err := r.stashIndexByID(ctx, hash); err != nil {
+			return err
+		}
+		snapshot, err := r.stashSnapshotByHash(ctx, hash)
+		if err != nil {
+			return err
+		}
+		return r.branchFromStash(ctx, branch, snapshot)
+	})
+}
+
+func (r *Repo) branchFromStash(ctx context.Context, branch string, snapshot stashSnapshot) error {
+	if _, err := r.run(ctx, "switch", "-c", branch, "--", snapshot.base); err != nil {
+		return localChangesError(err)
+	}
+	index, err := r.stashIndexByID(ctx, snapshot.hash)
+	if err != nil {
+		return err
+	}
+	return r.stashRestore(ctx, index, snapshot.hash, true, true)
 }
 
 func stashRef(index int) (string, error) {
