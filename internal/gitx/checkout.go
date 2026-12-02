@@ -94,10 +94,10 @@ func overwriteEntry(line string) string {
 // CheckoutRemote checks out name as a local branch tracking remoteBranch.
 // An existing branch with that name must already track the same remote ref.
 func (r *Repo) CheckoutRemote(ctx context.Context, remoteBranch, name string) error {
-	return r.write(ctx, func() error { return r.checkoutRemote(ctx, remoteBranch, name) })
+	return r.write(ctx, func() error { return r.checkoutRemote(ctx, remoteBranch, name, false) })
 }
 
-func (r *Repo) checkoutRemote(ctx context.Context, remoteBranch, name string) error {
+func (r *Repo) checkoutRemote(ctx context.Context, remoteBranch, name string, force bool) error {
 	if err := validateBranchArgument(name); err != nil {
 		return err
 	}
@@ -126,10 +126,9 @@ func (r *Repo) checkoutRemote(ctx context.Context, remoteBranch, name string) er
 		if upstream != remoteRef {
 			return fmt.Errorf("gitx: branch %q does not track %q", name, remoteBranch)
 		}
-		return r.switchLocal(ctx, name)
+		return r.runSwitch(ctx, force, "--no-guess", "--", name)
 	}
-	_, err = r.run(ctx, "switch", "--track", "-c", name, "--", remoteRef)
-	return localChangesError(err)
+	return r.runSwitch(ctx, force, "--track", "-c", name, "--", remoteRef)
 }
 
 func (r *Repo) switchLocal(ctx context.Context, name string) error {
@@ -158,26 +157,74 @@ func (r *Repo) switchDetached(ctx context.Context, rev string) error {
 type CheckoutTarget struct {
 	Branch       string // Local branch to switch to or create.
 	RemoteBranch string // When set, the local branch must track this remote ref.
+	Revision     string // Mutually exclusive with branch fields. A tag or commit detaches HEAD.
 }
 
 // SmartCheckout saves tracked and untracked changes, switches branches, and
 // restores the changes unstaged. A conflicting stash is kept for recovery.
 func (r *Repo) SmartCheckout(ctx context.Context, t CheckoutTarget) error {
+	return r.smartCheckout(ctx, t, false)
+}
+
+// CheckoutMode is an immutable choice for handling local changes on switch.
+type CheckoutMode uint8
+
+const (
+	CheckoutNormal CheckoutMode = iota
+	CheckoutStash
+	CheckoutForce
+)
+
+// SwitchTo supports local, tracking and detached targets. CheckoutStash first
+// restores the saved index; CheckoutForce allows Git to discard local changes.
+func (r *Repo) SwitchTo(ctx context.Context, t CheckoutTarget, mode CheckoutMode) error {
+	if mode == CheckoutStash {
+		return r.smartCheckout(ctx, t, true)
+	}
+	if mode != CheckoutNormal && mode != CheckoutForce {
+		return errors.New("gitx: invalid checkout mode")
+	}
+	if err := t.validate(); err != nil {
+		return err
+	}
+	return r.write(ctx, func() error {
+		if err := r.checkNoGitOperation(ctx); err != nil {
+			return err
+		}
+		return r.switchTarget(ctx, t, mode == CheckoutForce)
+	})
+}
+
+func (t CheckoutTarget) validate() error {
+	if t.Revision != "" {
+		if t.Branch != "" || t.RemoteBranch != "" {
+			return errors.New("gitx: ambiguous checkout target")
+		}
+		return validateRefArgument(t.Revision)
+	}
 	if err := validateBranchArgument(t.Branch); err != nil {
 		return err
 	}
 	if t.RemoteBranch != "" {
-		if err := validateRefArgument(t.RemoteBranch); err != nil {
-			return err
-		}
+		return validateRefArgument(t.RemoteBranch)
+	}
+	return nil
+}
+
+func (r *Repo) smartCheckout(ctx context.Context, t CheckoutTarget, restoreIndex bool) error {
+	if err := t.validate(); err != nil {
+		return err
 	}
 	return r.write(ctx, func() error {
+		if err := r.checkNoGitOperation(ctx); err != nil {
+			return err
+		}
 		out, err := r.run(ctx, "status", "--porcelain=v1", "-z", "--untracked-files=all")
 		if err != nil {
 			return err
 		}
 		if len(out) == 0 {
-			return r.switchTarget(ctx, t)
+			return r.switchTarget(ctx, t, false)
 		}
 		before, err := r.checkoutHead(ctx)
 		if err != nil {
@@ -195,7 +242,7 @@ func (r *Repo) SmartCheckout(ctx context.Context, t CheckoutTarget) error {
 		}
 		// Git may reuse the top entry when the new commit has the same hash.
 		saved := checkoutStash{hash: hash, created: hash != previous}
-		err = r.switchTarget(ctx, t)
+		err = r.switchTarget(ctx, t, false)
 
 		// Once the worktree has been stashed, cancellation must still allow
 		// bounded restoration, including when Git was interrupted mid-switch.
@@ -207,13 +254,41 @@ func (r *Repo) SmartCheckout(ctx context.Context, t CheckoutTarget) error {
 			}
 			return err
 		}
+		if restoreIndex {
+			if err := r.stashRestore(restoreCtx, 0, saved.hash, saved.created, true); err == nil {
+				return nil
+			} else {
+				// A failed index application can be retried content-only when Git
+				// has not left conflicts or modified any files.
+				out, inspectErr := r.run(restoreCtx, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+				if inspectErr != nil || len(out) != 0 {
+					return errors.Join(err, inspectErr)
+				}
+			}
+		}
 		return r.restoreSmartCheckout(restoreCtx, saved)
 	})
 }
 
-func (r *Repo) switchTarget(ctx context.Context, t CheckoutTarget) error {
+func (r *Repo) runSwitch(ctx context.Context, force bool, args ...string) error {
+	cmd := []string{"switch"}
+	if force {
+		cmd = append(cmd, "--discard-changes")
+	}
+	_, err := r.run(ctx, append(cmd, args...)...)
+	return localChangesError(err)
+}
+
+func (r *Repo) switchTarget(ctx context.Context, t CheckoutTarget, force bool) error {
+	if t.Revision != "" {
+		id, err := r.resolveRevision(ctx, t.Revision, "^{commit}")
+		if err != nil {
+			return err
+		}
+		return r.runSwitch(ctx, force, "--detach", "--", id)
+	}
 	if t.RemoteBranch != "" {
-		return r.checkoutRemote(ctx, t.RemoteBranch, t.Branch)
+		return r.checkoutRemote(ctx, t.RemoteBranch, t.Branch, force)
 	}
 	exists, err := r.branchExists(ctx, localBranchPrefix+t.Branch)
 	if err != nil {
@@ -222,7 +297,7 @@ func (r *Repo) switchTarget(ctx context.Context, t CheckoutTarget) error {
 	if !exists {
 		return fmt.Errorf("gitx: branch %q: %w", t.Branch, fs.ErrNotExist)
 	}
-	return r.switchLocal(ctx, t.Branch)
+	return r.runSwitch(ctx, force, "--no-guess", "--", t.Branch)
 }
 
 type checkoutStash struct {

@@ -130,7 +130,9 @@ func (r *Repo) logHeads(ctx context.Context, scope LogScope, branches []string) 
 			heads = []string{head}
 		}
 	default:
-		out, err := r.run(ctx, "rev-parse", "--all")
+		// Worktree-private refs (shelves, conflict drafts) are not user history.
+		// rev-list peels tags to commits and omits legitimate blob/tree tags.
+		out, err := r.run(ctx, "rev-list", "--no-walk=unsorted", "--branches", "--tags", "--remotes", "--")
 		if err != nil {
 			return "", nil, err
 		}
