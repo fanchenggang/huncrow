@@ -192,6 +192,17 @@ func (w *Workbench) gitGraphList(c *ui.Context, p *theme.Palette) {
 			g.focusHistory = false
 			g.historyList.Focus(c)
 		}
+		if list.Focused() && w.gitShortcut("git.logReword", list.Shortcut) && *selected >= 0 && *selected < len(rows) {
+			row := rows[*selected]
+			if row.kind == graphRowCommit && row.commitIdx >= 0 && row.commitIdx < len(g.history) {
+				for _, a := range w.commitContextMenuEntries(g.history[row.commitIdx]) {
+					if a.Label == locales.GitHistoryReword() && !a.Disabled {
+						a.Do()
+						break
+					}
+				}
+			}
+		}
 		if list.Focused() && list.Shortcut(0, ui.KeyEnter) && *selected >= 0 && *selected < len(rows) {
 			w.activateGitGraphRow(rows[*selected])
 		}

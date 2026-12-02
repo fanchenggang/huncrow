@@ -63,7 +63,11 @@ func (w *Workbench) commitContextMenuEntries(cm gitx.LogCommit) []menuEntry {
 		case "resetTo", "drop", "undoCommit":
 			icon = icons.Discard
 		}
-		entries = append(entries, menuEntry{Icon: icon, Label: historyActionName(item.ID), Disabled: item.DisabledReason != "", Note: historyReason(item.DisabledReason), Danger: item.Danger, Do: func() { w.historyAction(item.ID, cm, st, ids) }})
+		shortcut := ""
+		if item.ID == "reword" {
+			shortcut = w.shortcut("git.logReword").Text
+		}
+		entries = append(entries, menuEntry{Icon: icon, Shortcut: shortcut, Label: historyActionName(item.ID), Disabled: item.DisabledReason != "", Note: historyReason(item.DisabledReason), Danger: item.Danger, Do: func() { w.historyAction(item.ID, cm, st, ids) }})
 	}
 	return entries
 }
@@ -195,7 +199,7 @@ func (w *Workbench) historyAction(id string, cm gitx.LogCommit, s gitx.CommitAct
 		}
 		w.openRebase(base, preset)
 	case "undoCommit":
-		w.undoCommit()
+		w.askUndoCommit(cm.Hash, cm.Subject, cm.Parents)
 	case "pushUpTo":
 		w.openPushForm(cm.Hash)
 	case "createTag":
@@ -219,7 +223,7 @@ func (w *Workbench) historyAction(id string, cm gitx.LogCommit, s gitx.CommitAct
 			})
 		}})
 	case "createPatch":
-		gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.CommitPatch, error) { return r.FormatPatch(ctx, ids) }, func(p gitx.CommitPatch) { w.saveNamedPatch(p.Name, p.Data) })
+		gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.CommitPatch, error) { return r.FormatPatch(ctx, ids) }, func(p gitx.CommitPatch) { w.openPatchPreview(p.Name, p.Data) })
 	}
 }
 func (w *Workbench) resetToForm(cm gitx.LogCommit) {

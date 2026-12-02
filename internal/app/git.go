@@ -175,6 +175,7 @@ type gitState struct {
 	// Git tracks (which committing all takes), conflicts those
 	// conflicting.
 	staged, tracked, conflicts int
+	revealChange               string
 	selectedFiles              map[string]bool
 	changelists                changelistPanel
 	// headRead tells that the gutters' bases are of the HEAD of the
@@ -426,6 +427,7 @@ func (w *Workbench) closeRepo() {
 	g.repo, g.opening, g.loaded, g.hasLast = nil, false, false, false
 	g.operation, g.stashCount = gitx.OperationState{}, -1
 	g.status, g.last, g.readErr = gitx.Status{}, gitx.Commit{}, ""
+	g.revealChange = ""
 	g.marks, g.dirs, g.byRel, g.rows = nil, nil, nil, nil
 	g.conflictFiles, g.trackedFiles, g.untrackedFiles = nil, nil, nil
 	g.staged, g.tracked, g.conflicts = 0, 0, 0
@@ -1200,6 +1202,27 @@ func (w *Workbench) commit(scope commitScope, mode commitMode) {
 		w.toast(locales.GitNothingToCommit())
 		return
 	}
+	repo := g.repo
+	submit := func(o gitx.CommitOptions) {
+		if w.git.repo == repo && !w.git.busy {
+			w.submitCommit(scope, mode, msg, paths, o)
+		}
+	}
+	if o.Amend {
+		gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.AmendPreview, error) { return r.PreviewAmend(ctx) }, func(p gitx.AmendPreview) {
+			o.AmendHead, o.AllowPushed = p.Head, p.Pushed
+			if p.Pushed {
+				w.confirmGit(locales.GitAmend(), p.Head+"\n"+locales.GitAmendPublished(), true, func() { submit(o) })
+				return
+			}
+			submit(o)
+		})
+		return
+	}
+	submit(o)
+}
+func (w *Workbench) submitCommit(scope commitScope, mode commitMode, msg string, paths []string, o gitx.CommitOptions) {
+	g := &w.git
 	g.busy = true
 	w.logf(outputGit, false, locales.OutputGitCommand("commit"))
 	w.gitWrite(func(ctx context.Context, r *gitx.Repo) error {
@@ -1223,7 +1246,7 @@ func (w *Workbench) commit(scope commitScope, mode commitMode) {
 		subject, _, _ := strings.Cut(strings.TrimSpace(msg), "\n")
 		w.toast(locales.GitCommitDone(subject))
 		if mode == commitAndPush {
-			w.runRemote(remotePush)
+			w.pushAfterCommit()
 		}
 	})
 }
@@ -1235,11 +1258,30 @@ func (w *Workbench) undoCommit() {
 	if g.repo == nil || g.busy || !g.hasLast {
 		return
 	}
-	subject := g.last.Subject
+	last := g.last
+	gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.CommitDetail, error) {
+		return r.CommitDetailsLimit(ctx, last.Hash, 1)
+	}, func(d gitx.CommitDetail) {
+		w.askUndoCommit(d.Hash, d.Subject, d.Parents)
+	})
+}
+func (w *Workbench) askUndoCommit(hash, subject string, parents []string) {
+	if len(parents) == 0 {
+		return
+	}
+	repo := w.git.repo
+	w.confirmGit(locales.GitUndoCommitLabel(), subject+"\n"+hash+" → "+parents[0], true, func() {
+		if w.git.repo == repo && !w.git.busy {
+			w.undoCommitAt(hash, subject)
+		}
+	})
+}
+func (w *Workbench) undoCommitAt(hash, subject string) {
+	g := &w.git
 	g.busy = true
 	w.logf(outputGit, false, locales.OutputGitCommand("reset --soft HEAD~1"))
 	w.gitWrite(func(ctx context.Context, r *gitx.Repo) error {
-		return r.UndoLastCommit(ctx)
+		return r.UndoLastCommitAt(ctx, hash)
 	}, func(err error) {
 		w.git.busy = false
 		if err != nil {

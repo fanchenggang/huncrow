@@ -81,6 +81,7 @@ type docTab struct {
 	access documentAccess
 	// preview is the tab a single click opens, which the next one
 	// replaces, until it is edited or double-clicked.
+	previewBlame bool
 	preview      bool
 	kind         tabKind
 	err          error

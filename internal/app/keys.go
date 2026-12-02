@@ -369,3 +369,20 @@ func (w *Workbench) pressTree(k keymap.Key) {
 		w.run(action)
 	}
 }
+
+// gitShortcut resolves a single-key contextual action only at its owning view.
+func (w *Workbench) gitShortcut(action string, pressed func(ui.Modifiers, ui.Key) bool) bool {
+	if w.keys == nil {
+		return false
+	}
+	for _, chord := range w.keys.KeysFor(action) {
+		if len(chord) != 1 {
+			continue
+		}
+		m, k, ok := uiKey(chord[0])
+		if ok && pressed(m, k) {
+			return true
+		}
+	}
+	return false
+}

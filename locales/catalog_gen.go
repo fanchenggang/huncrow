@@ -9020,6 +9020,148 @@ func (msgs Messages) GitMergeOverwriteWorking() string {
 	return Catalog.Format(msgs.locale, "gitMergeOverwriteWorking", nil)
 }
 
+// GitCopyPatch says "Copy patch"
+// in the language the app shows.
+//
+// Git workbench action or field: Copy patch.
+func GitCopyPatch() string { return In(i18n.Locale()).GitCopyPatch() }
+
+// GitCopyPatch says "Copy patch"
+// in the language of msgs.
+//
+// Git workbench action or field: Copy patch.
+func (msgs Messages) GitCopyPatch() string {
+	return Catalog.Format(msgs.locale, "gitCopyPatch", nil)
+}
+
+// GitPatchDiffEffect says "Plain diff · apply to the working tree and index"
+// in the language the app shows.
+//
+// Git workbench action or field: Plain diff · apply to the working tree
+// and index.
+func GitPatchDiffEffect() string { return In(i18n.Locale()).GitPatchDiffEffect() }
+
+// GitPatchDiffEffect says "Plain diff · apply to the working tree and index"
+// in the language of msgs.
+//
+// Git workbench action or field: Plain diff · apply to the working tree
+// and index.
+func (msgs Messages) GitPatchDiffEffect() string {
+	return Catalog.Format(msgs.locale, "gitPatchDiffEffect", nil)
+}
+
+// GitPatchMboxEffect says "Mailbox patch · commits to create"
+// in the language the app shows.
+//
+// Git workbench action or field: Mailbox patch · commits to create.
+func GitPatchMboxEffect() string { return In(i18n.Locale()).GitPatchMboxEffect() }
+
+// GitPatchMboxEffect says "Mailbox patch · commits to create"
+// in the language of msgs.
+//
+// Git workbench action or field: Mailbox patch · commits to create.
+func (msgs Messages) GitPatchMboxEffect() string {
+	return Catalog.Format(msgs.locale, "gitPatchMboxEffect", nil)
+}
+
+// GitBlameDetails says "Detailed annotations"
+// in the language the app shows.
+//
+// Git workbench action or field: Detailed annotations.
+func GitBlameDetails() string { return In(i18n.Locale()).GitBlameDetails() }
+
+// GitBlameDetails says "Detailed annotations"
+// in the language of msgs.
+//
+// Git workbench action or field: Detailed annotations.
+func (msgs Messages) GitBlameDetails() string {
+	return Catalog.Format(msgs.locale, "gitBlameDetails", nil)
+}
+
+// GitPlanPick says "Pick commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Pick commit.
+func GitPlanPick() string { return In(i18n.Locale()).GitPlanPick() }
+
+// GitPlanPick says "Pick commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Pick commit.
+func (msgs Messages) GitPlanPick() string {
+	return Catalog.Format(msgs.locale, "gitPlanPick", nil)
+}
+
+// GitPlanReword says "Reword commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Reword commit.
+func GitPlanReword() string { return In(i18n.Locale()).GitPlanReword() }
+
+// GitPlanReword says "Reword commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Reword commit.
+func (msgs Messages) GitPlanReword() string {
+	return Catalog.Format(msgs.locale, "gitPlanReword", nil)
+}
+
+// GitPlanEdit says "Edit commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Edit commit.
+func GitPlanEdit() string { return In(i18n.Locale()).GitPlanEdit() }
+
+// GitPlanEdit says "Edit commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Edit commit.
+func (msgs Messages) GitPlanEdit() string {
+	return Catalog.Format(msgs.locale, "gitPlanEdit", nil)
+}
+
+// GitPlanSquash says "Squash commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Squash commit.
+func GitPlanSquash() string { return In(i18n.Locale()).GitPlanSquash() }
+
+// GitPlanSquash says "Squash commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Squash commit.
+func (msgs Messages) GitPlanSquash() string {
+	return Catalog.Format(msgs.locale, "gitPlanSquash", nil)
+}
+
+// GitPlanFixup says "Fix up previous commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Fix up previous commit.
+func GitPlanFixup() string { return In(i18n.Locale()).GitPlanFixup() }
+
+// GitPlanFixup says "Fix up previous commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Fix up previous commit.
+func (msgs Messages) GitPlanFixup() string {
+	return Catalog.Format(msgs.locale, "gitPlanFixup", nil)
+}
+
+// GitPlanDrop says "Drop commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Drop commit.
+func GitPlanDrop() string { return In(i18n.Locale()).GitPlanDrop() }
+
+// GitPlanDrop says "Drop commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Drop commit.
+func (msgs Messages) GitPlanDrop() string {
+	return Catalog.Format(msgs.locale, "gitPlanDrop", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

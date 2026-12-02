@@ -447,7 +447,7 @@ func (w *Workbench) treeRow(c *ui.Context, p *theme.Palette, path string) {
 				t.state.Open.Add(path)
 			}
 		} else {
-			w.openFile(path, true)
+			w.previewGitFile(path)
 		}
 	}
 	itemPath := path

@@ -7,15 +7,20 @@ import (
 	"github.com/Licoy/huncrow/internal/theme"
 	"github.com/Licoy/huncrow/locales"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"strconv"
 )
 
 type reviewRow struct {
-	title, note string
-	open        func()
-	menu        []menuEntry
+	title, note         string
+	annotation, verbose string
+	code                bool
+	open                func()
+	menu                []menuEntry
 }
 type reviewResult struct {
+	plain   *editor.State
+	blame   bool
 	rebase  *rebaseWorkspace
 	merge   *mergeWorkspace
 	rows    []reviewRow
@@ -37,6 +42,7 @@ type gitReview struct {
 	retry      reviewSource
 	retryReset bool
 	mutable    bool
+	detailed   bool
 }
 
 func (w *Workbench) showGitReview(key, title string, source reviewSource) {
@@ -99,6 +105,9 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	}
 	ui.Row(c).Padding(theme.Space4, theme.Space8).Gap(theme.Space6).Children(func() {
 		ui.Text(c, d.title).FontSize(theme.FontTitle).FontWeight(theme.WeightSemibold).TextColor(p.Text).SingleLine().Grow(1).MinWidth(0)
+		if d.result.blame {
+			IconButton{Icon: icons.Blame, Label: locales.GitBlameDetails(), On: d.detailed}.Build(c.Key("blame-details")).OnClick(func() { d.detailed = !d.detailed })
+		}
 		for i, a := range d.result.actions {
 			if a.Sep || a.Do == nil {
 				continue
@@ -116,6 +125,11 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		})
 		return
 	}
+	if st := d.result.plain; st != nil {
+		st.Theme, st.Font = w.editorTheme(p), w.codeFont()
+		editor.View(c.Key("git-review-code-"+strconv.Itoa(t.id)), st).Grow(1).MinHeight(0)
+		return
+	}
 	if len(d.result.rows) == 0 {
 		title := locales.GitReviewEmpty()
 		if d.busy {
@@ -125,7 +139,7 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	} else {
 		rows := d.result.rows
 		selected := keyboardRows(&d.list)
-		d.list.Label = func(i int) string { return rows[i].title }
+		d.list.Label = func(i int) string { return rows[i].annotation + " " + rows[i].title }
 		listTheme(c, p).Children(func() {
 			list := ui.List(c.Key("review-list"), &d.list, len(rows)).Grow(1).MinHeight(0).Label(d.title)
 			if list.Focused() && list.Shortcut(0, ui.KeyEnter) && *selected >= 0 && *selected < len(rows) && rows[*selected].open != nil {
@@ -148,7 +162,17 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 					color = p.AccentText
 				}
 				e.Children(func() {
-					ui.Text(rc, item.title).Grow(1).MinWidth(0).SingleLine().TextColor(color).FontSize(theme.FontUI).Tooltip(item.title)
+					if item.code {
+						label, width := item.annotation, theme.TabTitleMax
+						if d.detailed {
+							label, width = item.verbose, theme.MenuMaxWidth
+						}
+						ui.Text(rc, label).Width(width).Shrink(0).SingleLine().FontSize(theme.FontCaption).TextColor(p.Text2).Tooltip(item.verbose)
+					}
+					title := ui.Text(rc, item.title).Grow(1).MinWidth(0).SingleLine().TextColor(color).FontSize(theme.FontUI).Tooltip(item.title)
+					if item.code {
+						title.Font(theme.CodeFont)
+					}
 					if item.note != "" {
 						ui.Text(rc, item.note).SingleLine().MaxWidth(theme.MenuMaxWidth).FontSize(theme.FontCaption).TextColor(p.Text2).Tooltip(item.note)
 					}

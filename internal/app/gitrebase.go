@@ -23,6 +23,19 @@ type rebaseDrag struct {
 	owner *rebaseWorkspace
 }
 
+var rebaseActions = []string{"pick", "reword", "edit", "squash", "fixup", "drop"}
+
+func (w *Workbench) setRebaseAction(v *rebaseWorkspace, action string) {
+	if err := v.edit.SetAction(action); err != nil {
+		w.gitFailed(err, "rebase")
+	}
+	v.changed()
+}
+func (v *rebaseWorkspace) step(d int) {
+	v.edit.StepSelection(d)
+	v.changed()
+	v.list.ScrollTo(v.edit.FocusedIndex(), ui.Start)
+}
 func (v *rebaseWorkspace) changed() { v.rows = v.edit.Rows(); v.draft = v.edit.Draft() }
 func (w *Workbench) openRebase(base string, preset gitx.RebasePreset) {
 	r := w.git.repo
@@ -51,18 +64,17 @@ func (w *Workbench) rebaseWorkspaceView(c *ui.Context, p *theme.Palette, t *docT
 			if d > 0 {
 				icon, label = icons.ArrowRight, locales.GitRebaseLater()
 			}
-			IconButton{Icon: icon, Label: label, Disabled: disabled || len(rows) == 0}.Build(c.Key(label)).OnClick(func() { e.StepSelection(d); v.changed(); v.list.ScrollTo(e.FocusedIndex(), ui.Start) })
+			action := "git.rebaseEarlier"
+			if d > 0 {
+				action = "git.rebaseLater"
+			}
+			IconButton{Icon: icon, Label: label, Keys: w.shortcut(action), Disabled: disabled || len(rows) == 0}.Build(c.Key(label)).OnClick(func() { v.step(d) })
 		}
 		b := IconButton{Icon: icons.Edit, Label: locales.GitRebaseAction(), Disabled: disabled || len(rows) == 0}.Build(c.Key("actions"))
 		w.popupMenu(c, p, b, popupMenuOptions{ID: "rebase-actions", At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd}, func() []menuEntry {
 			var out []menuEntry
-			for _, act := range []string{"pick", "reword", "edit", "squash", "fixup", "drop"} {
-				out = append(out, menuEntry{Icon: icons.Commit, Label: act, Do: func() {
-					if err := e.SetAction(act); err != nil {
-						w.gitFailed(err, "rebase")
-					}
-					v.changed()
-				}})
+			for _, act := range rebaseActions {
+				out = append(out, menuEntry{Icon: icons.Commit, Label: actionNames["git.rebase."+act](), Shortcut: w.shortcut("git.rebase." + act).Text, Do: func() { w.setRebaseAction(v, act) }})
 			}
 			return out
 		})
@@ -85,7 +97,22 @@ func (w *Workbench) rebaseWorkspaceView(c *ui.Context, p *theme.Palette, t *docT
 		return rebaseDrag{rows[index[0]].Hash, v}
 	}
 	listTheme(c, p).Children(func() {
-		ui.List(c.Key("rebase-rows"), &v.list, len(rows)).Grow(1).MinHeight(0).Label(locales.GitHistoryRebase()).Rows(func(row ui.ListRow) {
+		list := ui.List(c.Key("rebase-rows"), &v.list, len(rows)).Grow(1).MinHeight(0).Label(locales.GitHistoryRebase())
+		if list.Focused() && !disabled && len(rows) > 0 {
+			if w.gitShortcut("git.rebaseEarlier", list.Shortcut) {
+				v.step(-1)
+			}
+			if w.gitShortcut("git.rebaseLater", list.Shortcut) {
+				v.step(1)
+			}
+			for _, act := range rebaseActions {
+				if w.gitShortcut("git.rebase."+act, list.Shortcut) {
+					w.setRebaseAction(v, act)
+					break
+				}
+			}
+		}
+		list.Rows(func(row ui.ListRow) {
 			i := row.Index
 			r := rows[i]
 			rc := row.Context

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -12,9 +14,11 @@ import (
 )
 
 type historyFilterDialog struct {
-	open              bool
-	filter            gitx.LogFilter
-	branches, authors string
+	open                         bool
+	filter                       gitx.LogFilter
+	branches, authors            string
+	branchChoices, authorChoices []string
+	generation                   uint64
 }
 
 func historyRowsFiltered(f gitx.LogFilter) bool {
@@ -27,8 +31,21 @@ func historyFilterActive(f gitx.LogFilter) bool {
 
 func (w *Workbench) openHistoryFilters() {
 	f := w.git.historyFilter
-	w.git.filterDialog = historyFilterDialog{open: true, filter: f,
+	d := &w.git.filterDialog
+	gen := d.generation + 1
+	*d = historyFilterDialog{open: true, filter: f, generation: gen,
 		branches: strings.Join(f.Branches, "\n"), authors: strings.Join(f.Authors, "\n")}
+	for _, cm := range w.git.history {
+		d.authorChoices = append(d.authorChoices, cm.Author)
+	}
+	gitReadUI(w, func(ctx context.Context, r *gitx.Repo) ([]gitx.Branch, error) { return r.Branches(ctx) }, func(branches []gitx.Branch) {
+		if !d.open || d.generation != gen {
+			return
+		}
+		for _, b := range branches {
+			d.branchChoices = append(d.branchChoices, b.Name)
+		}
+	})
 }
 
 func historyFilterLines(value string) []string {
@@ -85,11 +102,36 @@ func (w *Workbench) historyFiltersDialog(c *ui.Context, p *theme.Palette) {
 			for _, field := range []struct {
 				key, label string
 				value      *string
+				choices    []string
 			}{
-				{"branches", locales.GitHistoryBranchLines(), &d.branches},
-				{"authors", locales.GitHistoryAuthorLines(), &d.authors},
+				{"branches", locales.GitHistoryBranchLines(), &d.branches, d.branchChoices},
+				{"authors", locales.GitHistoryAuthorLines(), &d.authors, d.authorChoices},
 			} {
-				ui.Text(c, field.label).FontSize(theme.FontCaption).TextColor(p.Text2)
+				ui.Row(c).Gap(theme.Space4).Children(func() {
+					ui.Text(c, field.label).Grow(1).FontSize(theme.FontCaption).TextColor(p.Text2)
+					b := IconButton{Icon: icons.More, Label: field.label}.Build(c.Key(field.key + "-choices"))
+					w.popupMenu(c, p, b, popupMenuOptions{ID: "filter-choices-" + field.key, At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd}, func() []menuEntry {
+						selected := historyFilterLines(*field.value)
+						choices := slices.Concat(selected, field.choices)
+						slices.Sort(choices)
+						var entries []menuEntry
+						for _, choice := range slices.Compact(choices) {
+							if choice == "" {
+								continue
+							}
+							entries = append(entries, menuEntry{Label: choice, Checked: slices.Contains(selected, choice), Do: func() {
+								values := historyFilterLines(*field.value)
+								if slices.Contains(values, choice) {
+									values = slices.DeleteFunc(values, func(v string) bool { return v == choice })
+								} else {
+									values = append(values, choice)
+								}
+								*field.value = strings.Join(values, "\n")
+							}})
+						}
+						return entries
+					})
+				})
 				in := ui.TextAreaBase(c.Key(field.key), field.value)
 				styleHistoryField(in, p, field.label)
 				in.Height(theme.CommitBoxMin)

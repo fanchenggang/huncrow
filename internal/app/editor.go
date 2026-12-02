@@ -209,6 +209,7 @@ func (w *Workbench) finishReload(t *docTab, before reloadSnapshot, result loadRe
 		}
 	}
 	w.loaded(t, result.doc, result.err, result.long, result.preview, keep)
+	w.finishBlamePreview(t)
 }
 
 func (w *Workbench) markDiskDeleted(t *docTab, deleted bool) {
@@ -1008,6 +1009,25 @@ func (w *Workbench) pathBarFor(c *ui.Context, p *theme.Palette, gi int) {
 				w.toggleMarkdownPreview(tab)
 			})
 			separator(c, p)
+		}
+		if text && w.git.repo != nil {
+			if rel, ok := w.git.relPath(t.path); ok {
+				if f, ok := w.git.byRel[rel]; ok {
+					mark := markOf(f)
+					label := markName(mark) + " · " + locales.ViewGit()
+					badge := ui.ButtonBase(c.Key("editor-git-status-"+gs)).Padding(0, theme.Space4).Cursor(ui.CursorPointer).Label(label).Tooltip(label)
+					badge.Children(func() { ui.Text(c, mark.letter).Font(theme.CodeFont).TextColor(markColor(p, mark.kind)) })
+					badge.OnClick(func() { w.locateGitFile(f) })
+				}
+				IconButton{Icon: icons.Blame, Label: locales.GitFileBlame()}.Build(c.Key("editor-blame-" + gs)).OnClick(func() { w.setActiveGroup(gi); w.openBlame(rel, "") })
+				if t.editorBounds.W >= theme.LeftPanelWidth*2 {
+					IconButton{Icon: icons.Recent, Label: locales.GitFileHistory()}.Build(c.Key("editor-history-" + gs)).OnClick(func() { w.setActiveGroup(gi); w.openFileHistory(rel, "") })
+					f, changed := w.git.byRel[rel]
+					IconButton{Icon: icons.Diff, Label: locales.GitOpenChanges(), Disabled: !changed}.Build(c.Key("editor-changes-" + gs)).OnClick(func() { w.setActiveGroup(gi); w.openGitFileDiff(f) })
+				}
+				gitTools := IconButton{Icon: icons.Git, Label: locales.ViewGit()}.Build(c.Key("editor-git-" + gs))
+				w.popupMenu(c, p, gitTools, popupMenuOptions{ID: "editor-git-" + gs, At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd}, func() []menuEntry { return w.fileGitActions(t.path) })
+			}
 		}
 		editorVisible := text && t.mdMode != mdModePreview
 		IconButton{Icon: icons.Search, Label: locales.ActionFind(), Keys: w.shortcut("editor.find"), Disabled: !editorVisible}.

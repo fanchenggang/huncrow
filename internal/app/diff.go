@@ -141,6 +141,9 @@ func (w *Workbench) openCommitDiff(detail gitx.CommitDetail, file gitx.CommitFil
 	w.openRevisionDiff(diffCommit, parent, detail.Hash, detail.Short, file)
 }
 func (w *Workbench) openRevisionDiff(mode diffMode, from, to, caption string, file gitx.CommitFile) {
+	w.openRevisionDiffAt(mode, from, to, caption, file, 0)
+}
+func (w *Workbench) openRevisionDiffAt(mode diffMode, from, to, caption string, file gitx.CommitFile, line int) {
 	abs := w.git.absPath(file.Path)
 	d := &diffDoc{
 		mode:        mode,
@@ -151,7 +154,7 @@ func (w *Workbench) openRevisionDiff(mode diffMode, from, to, caption string, fi
 		relPath:     file.Path,
 		origPath:    file.OrigPath,
 		fileStatus:  file.Status,
-		goLine:      0,
+		goLine:      line,
 	}
 	w.openDiffDoc(commitDiffPath(from+"\x00"+to, file.Path), d)
 }

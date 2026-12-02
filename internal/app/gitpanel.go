@@ -512,6 +512,17 @@ func (w *Workbench) gitFileList(c *ui.Context, p *theme.Palette, files []gitx.Fi
 		el := ui.List(c, list, len(files)).Grow(1).MinHeight(0).
 			Padding(0, theme.ScrollbarGutter, theme.Space4, theme.Space6).
 			Label(label)
+		if w.git.revealChange != "" {
+			for i, f := range files {
+				if f.Path == w.git.revealChange {
+					list.Choose(i)
+					list.ScrollTo(i, ui.Start)
+					list.Focus(c)
+					w.git.revealChange = ""
+					break
+				}
+			}
+		}
 		if el.Focused() && el.Shortcut(0, ui.KeyEnter) && *selected >= 0 && *selected < len(files) {
 			w.openGitFileDiff(files[*selected])
 		}

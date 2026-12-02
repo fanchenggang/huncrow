@@ -15,12 +15,20 @@ type pushDialogData struct {
 }
 
 func (w *Workbench) openPushForm(rev string) {
+	w.reviewPush(rev, false)
+}
+func (w *Workbench) pushAfterCommit() { w.reviewPush("", true) }
+func (w *Workbench) reviewPush(rev string, configured bool) {
 	dir := w.stateDir()
 	gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (pushDialogData, error) {
 		p, f, err := r.OpenPushForm(ctx, dir, rev)
 		return pushDialogData{p, f}, err
 	}, func(d pushDialogData) {
 		p, f := d.preview, d.form
+		if configured && p.UpstreamRemote != "" && f.BlockReason(p) == "" {
+			w.submitReviewedPush(p, f, nil, "", nil)
+			return
+		}
 		label := locales.GitPush()
 		if len(p.Remotes) == 0 {
 			w.ask = &askRequest{open: true, title: label, body: locales.GitPushNoRemote()}
@@ -70,16 +78,16 @@ func (w *Workbench) submitReviewedPush(p gitx.PushPreview, f gitx.PushForm, reje
 			w.pushRejection(p, f, result.Rejection, rejected == nil)
 			return
 		}
+		if result.Integration.Open {
+			w.openConflictList()
+			return
+		}
 		if err != nil {
 			w.gitFailed(err, "push")
 			return
 		}
 		if result.MemoryError != nil {
 			w.gitFailed(result.MemoryError, "")
-		}
-		if result.Integration.Open {
-			w.openConflictList()
-			return
 		}
 		w.toast(locales.GitPushDone())
 	})

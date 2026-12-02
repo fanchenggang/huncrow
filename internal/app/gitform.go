@@ -22,7 +22,16 @@ type gitForm struct {
 	submit              func([]string)
 }
 
-func (w *Workbench) askGitForm(f gitForm) { f.open = true; w.gitForm = &f }
+func (w *Workbench) askGitForm(f gitForm) {
+	repo, gen, submit := w.git.repo, w.git.gen, f.submit
+	f.submit = func(values []string) {
+		if w.git.repo == repo && w.git.gen == gen {
+			submit(values)
+		}
+	}
+	f.open = true
+	w.gitForm = &f
+}
 func (w *Workbench) gitFormView(c *ui.Context, p *theme.Palette) {
 	f := w.gitForm
 	if f == nil || !f.open {

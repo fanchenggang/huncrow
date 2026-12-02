@@ -94,7 +94,7 @@ func (w *Workbench) changedFileMenu(f gitx.FileStatus) []menuEntry {
 		moves = append(moves, menuEntry{Label: g.changelists.nameOf(list.ID), Checked: current, Disabled: current, Do: func() { w.moveGroupFiles([]string{f.Path}, list.ID) }})
 	}
 	return append(append([]menuEntry{
-		{Icon: icons.Diff, Label: locales.GitOpenChanges(), Do: func() { w.openGitFileDiff(f) }},
+
 		{Icon: icons.FolderOpen, Label: locales.GitMoveToChangelist(), Disabled: g.changelists.busy || len(moves) < 2, Sub: moves},
 	}, w.changeActions([]string{f.Path})...), w.fileGitActions(g.absPath(f.Path))...)
 }
@@ -148,6 +148,17 @@ func (w *Workbench) groupedChanges(c *ui.Context, p *theme.Palette) {
 	listTheme(c, p).Children(func() {
 		list := ui.List(c.Key("git-grouped-files"), &d.groups, len(rows)).Grow(1).MinHeight(0).Padding(0, theme.ScrollbarGutter, theme.Space4, theme.Space6).
 			Label(locales.GitChangelists())
+		if g.revealChange != "" {
+			for i, r := range rows {
+				if !r.header && r.file.Path == g.revealChange {
+					d.groups.Choose(i)
+					d.groups.ScrollTo(i, ui.Start)
+					d.groups.Focus(c)
+					g.revealChange = ""
+					break
+				}
+			}
+		}
 		if list.Focused() && list.Shortcut(0, ui.KeyEnter) && *selected >= 0 && *selected < len(rows) {
 			r := rows[*selected]
 			if r.header {

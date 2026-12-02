@@ -2,12 +2,14 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"github.com/Licoy/huncrow/internal/fsutil"
 	"github.com/Licoy/huncrow/internal/gitx"
 	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui/editor"
 	"maps"
 	"slices"
 	"strings"
@@ -57,7 +59,12 @@ func (w *Workbench) mutateGitThen(run func(context.Context, *gitx.Repo) error, d
 	})
 }
 func (w *Workbench) confirmGit(label, body string, danger bool, run func()) {
-	w.ask = &askRequest{open: true, title: label, body: body, confirm: label, danger: danger, do: run}
+	repo, gen := w.git.repo, w.git.gen
+	w.ask = &askRequest{open: true, title: label, body: body, confirm: label, danger: danger, do: func() {
+		if w.git.repo == repo && w.git.gen == gen {
+			run()
+		}
+	}}
 }
 func (w *Workbench) showMutableReview(key, title string, source reviewSource) {
 	w.showGitReview(key, title, source)
@@ -175,6 +182,18 @@ func (w *Workbench) saveNamedPatch(name string, patch []byte) {
 		})
 	}()
 }
+func reviewText(text, label string) *editor.State {
+	return &editor.State{Buffer: editor.NewBuffer(strings.ToValidUTF8(text, "�")), Label: label, ReadOnly: true, LineNumbers: editor.LineNumbersOn}
+}
+func (w *Workbench) openPatchPreview(name string, data []byte) {
+	key := fmt.Sprintf("patch:%x", sha256.Sum256(data))
+	w.showGitReview(key, name, func(context.Context) (reviewResult, error) {
+		return reviewResult{plain: reviewText(string(data), name), actions: []menuEntry{
+			{Icon: icons.Copy, Label: locales.GitCopyPatch(), Do: func() { w.services.WriteClipboard(string(data)) }},
+			{Icon: icons.Save, Label: locales.GitExportPatch(), Do: func() { w.saveNamedPatch(name, data) }},
+		}}, nil
+	})
+}
 func (w *Workbench) patchForm() {
 	label := locales.GitImportPatch()
 	w.askGitForm(gitForm{title: label, accept: locales.GitPreviewPatch(), fields: []gitField{{label: locales.GitPatchText(), multiline: true, optional: true}}, hint: locales.GitChoosePatchHint(), submit: func(a []string) {
@@ -201,7 +220,11 @@ func (w *Workbench) previewPatch(data []byte) {
 	gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.PatchPreview, error) {
 		return r.ApplyPatch(ctx, data, true)
 	}, func(p gitx.PatchPreview) {
-		w.confirmGit(title, strings.Join(p.Files, "\n"), false, func() {
+		hint := locales.GitPatchDiffEffect()
+		if p.Format == "mbox" {
+			hint = fmt.Sprintf("%s · %d", locales.GitPatchMboxEffect(), p.Commits)
+		}
+		w.confirmGit(title, hint+"\n\n"+strings.Join(p.Files, "\n"), false, func() {
 			w.gitMutation("apply", func(ctx context.Context, r *gitx.Repo) error { _, err := r.ApplyPatch(ctx, data, false); return err })
 		})
 	})
