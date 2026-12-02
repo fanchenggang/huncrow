@@ -247,6 +247,9 @@ func (w *Workbench) shutdown() {
 	w.lsp.wordIdx.stop()
 	w.recentGen++
 	w.recentJobs.Wait()
+	if done := w.git.messageIO; done != nil {
+		<-done
+	}
 }
 
 // restoreSession applies a loaded session.State to the freshly opened

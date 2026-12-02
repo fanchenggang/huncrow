@@ -5646,6 +5646,106 @@ func (msgs Messages) GitCommitPlaceholder(keys string) string {
 	return Catalog.Format(msgs.locale, "gitCommitPlaceholder", map[string]any{"keys": keys})
 }
 
+// GitAmendMessageOnly says "Edit last commit message only…"
+// in the language the app shows.
+//
+// Edit HEAD’s message in a separate dialog, preserving its tree.
+func GitAmendMessageOnly() string { return In(i18n.Locale()).GitAmendMessageOnly() }
+
+// GitAmendMessageOnly says "Edit last commit message only…"
+// in the language of msgs.
+//
+// Edit HEAD’s message in a separate dialog, preserving its tree.
+func (msgs Messages) GitAmendMessageOnly() string {
+	return Catalog.Format(msgs.locale, "gitAmendMessageOnly", nil)
+}
+
+// GitAmendIndexNotEmpty says "Unstage the staged changes before editing only the last commit message."
+// in the language the app shows.
+//
+// Git requires an empty index for this operation.
+func GitAmendIndexNotEmpty() string { return In(i18n.Locale()).GitAmendIndexNotEmpty() }
+
+// GitAmendIndexNotEmpty says "Unstage the staged changes before editing only the last commit message."
+// in the language of msgs.
+//
+// Git requires an empty index for this operation.
+func (msgs Messages) GitAmendIndexNotEmpty() string {
+	return Catalog.Format(msgs.locale, "gitAmendIndexNotEmpty", nil)
+}
+
+// GitAmendPublished says "The last commit has been pushed. Editing its message rewrites published history."
+// in the language the app shows.
+//
+// Warn and require confirmation before amending a pushed commit.
+func GitAmendPublished() string { return In(i18n.Locale()).GitAmendPublished() }
+
+// GitAmendPublished says "The last commit has been pushed. Editing its message rewrites published history."
+// in the language of msgs.
+//
+// Warn and require confirmation before amending a pushed commit.
+func (msgs Messages) GitAmendPublished() string {
+	return Catalog.Format(msgs.locale, "gitAmendPublished", nil)
+}
+
+// GitRecentMessages says "Recent commit messages"
+// in the language the app shows.
+//
+// Submenu for restoring a recent successful commit message.
+func GitRecentMessages() string { return In(i18n.Locale()).GitRecentMessages() }
+
+// GitRecentMessages says "Recent commit messages"
+// in the language of msgs.
+//
+// Submenu for restoring a recent successful commit message.
+func (msgs Messages) GitRecentMessages() string {
+	return Catalog.Format(msgs.locale, "gitRecentMessages", nil)
+}
+
+// GitOpenConsole says "Open Git console"
+// in the language the app shows.
+//
+// Open the Git channel in the Output panel.
+func GitOpenConsole() string { return In(i18n.Locale()).GitOpenConsole() }
+
+// GitOpenConsole says "Open Git console"
+// in the language of msgs.
+//
+// Open the Git channel in the Output panel.
+func (msgs Messages) GitOpenConsole() string {
+	return Catalog.Format(msgs.locale, "gitOpenConsole", nil)
+}
+
+// GitMessageStoreFailed says "Couldn’t save or load commit messages: {error}"
+// in the language the app shows.
+//
+// Failure updating the workspace’s draft or recent messages.
+func GitMessageStoreFailed(error string) string {
+	return In(i18n.Locale()).GitMessageStoreFailed(error)
+}
+
+// GitMessageStoreFailed says "Couldn’t save or load commit messages: {error}"
+// in the language of msgs.
+//
+// Failure updating the workspace’s draft or recent messages.
+func (msgs Messages) GitMessageStoreFailed(error string) string {
+	return Catalog.Format(msgs.locale, "gitMessageStoreFailed", map[string]any{"error": error})
+}
+
+// GitHookRejected says "Commit hook rejected the commit (exit {code})"
+// in the language the app shows.
+//
+// Toast and console summary when a commit hook exits unsuccessfully.
+func GitHookRejected(code int) string { return In(i18n.Locale()).GitHookRejected(code) }
+
+// GitHookRejected says "Commit hook rejected the commit (exit {code})"
+// in the language of msgs.
+//
+// Toast and console summary when a commit hook exits unsuccessfully.
+func (msgs Messages) GitHookRejected(code int) string {
+	return Catalog.Format(msgs.locale, "gitHookRejected", map[string]any{"code": code})
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

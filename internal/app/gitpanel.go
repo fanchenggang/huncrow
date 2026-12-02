@@ -635,6 +635,9 @@ func (w *Workbench) commitBox(c *ui.Context, p *theme.Palette) {
 				Padding(0, theme.ScrollbarGutter, 0, 0).
 				FontSize(theme.FontUI).TextColor(p.Text).Placeholder(locales.GitCommitPlaceholder(keys)).
 				PlaceholderColor(p.Text3).Label(locales.GitCommitMessage())
+			if in.Changed() {
+				w.saveComposerDraft()
+			}
 			if in.Focused() {
 				box.BorderColor(p.Accent)
 			}
@@ -724,6 +727,12 @@ func (w *Workbench) commitMenuEntries(scope commitScope) []menuEntry {
 			Do:       func() { w.commit(scope, commitAmend) },
 		},
 		{
+			Icon: icons.Edit, Label: locales.GitAmendMessageOnly(), Disabled: !g.hasLast, Do: w.openAmendMessage,
+		},
+		{
+			Icon: icons.Recent, Label: locales.GitRecentMessages(), Disabled: g.messages == nil || len(g.messages.history) == 0, Sub: w.messageHistoryEntries(),
+		},
+		{
 			Icon:     icons.Signoff,
 			Label:    locales.GitCommitSignoff(),
 			Disabled: none,
@@ -752,6 +761,7 @@ func (w *Workbench) gitMenuEntries() []menuEntry {
 		}
 	}
 	return []menuEntry{
+		{Icon: icons.Terminal, Label: locales.GitOpenConsole(), Do: w.openGitConsole},
 		{
 			Icon:     icons.Sync,
 			Label:    locales.GitFetch(),

@@ -1893,6 +1893,46 @@
       }
     }
   },
+  "gitAmendMessageOnly": "Edit last commit message only…",
+  "@gitAmendMessageOnly": {
+    "description": "Edit HEAD’s message in a separate dialog, preserving its tree."
+  },
+  "gitAmendIndexNotEmpty": "Unstage the staged changes before editing only the last commit message.",
+  "@gitAmendIndexNotEmpty": {
+    "description": "Git requires an empty index for this operation."
+  },
+  "gitAmendPublished": "The last commit has been pushed. Editing its message rewrites published history.",
+  "@gitAmendPublished": {
+    "description": "Warn and require confirmation before amending a pushed commit."
+  },
+  "gitRecentMessages": "Recent commit messages",
+  "@gitRecentMessages": {
+    "description": "Submenu for restoring a recent successful commit message."
+  },
+  "gitOpenConsole": "Open Git console",
+  "@gitOpenConsole": {
+    "description": "Open the Git channel in the Output panel."
+  },
+  "gitMessageStoreFailed": "Couldn’t save or load commit messages: {error}",
+  "@gitMessageStoreFailed": {
+    "description": "Failure updating the workspace’s draft or recent messages.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "…"
+      }
+    }
+  },
+  "gitHookRejected": "Commit hook rejected the commit (exit {code})",
+  "@gitHookRejected": {
+    "description": "Toast and console summary when a commit hook exits unsuccessfully.",
+    "placeholders": {
+      "code": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

@@ -181,9 +181,12 @@ type gitState struct {
 	remote  *remoteOp
 
 	// msg is the commit message; focusMsg asks for its box's focus.
-	msg      string
-	msgInput ui.Handle
-	focusMsg bool
+	msg       string
+	msgInput  ui.Handle
+	focusMsg  bool
+	messages  *composerState
+	messageIO chan struct{}
+	amend     *amendDialog
 
 	// Section viewports and resizable split state.
 	conflictList       ui.ListState
@@ -391,12 +394,14 @@ func (w *Workbench) setRepo(repo *gitx.Repo) {
 	w.watchGitDir(g.ctx, repo, g.sched)
 	g.sched.Focused()
 	w.loadGitHistory(true)
+	w.loadComposer()
 }
 
 // closeRepo forgets the repository open, stopping what runs on it.
 func (w *Workbench) closeRepo() {
 	g := &w.git
 	g.gen++
+	g.messages, g.amend = nil, nil
 	if g.sched != nil {
 		g.sched.Close()
 		g.sched = nil
@@ -1186,15 +1191,13 @@ func (w *Workbench) commit(scope commitScope, mode commitMode) {
 	}, func(err error) {
 		w.git.busy = false
 		if err != nil {
-			w.gitFailed(err, "commit")
+			w.commitFailure(err)
 			return
 		}
 		for _, path := range paths {
 			delete(w.git.selectedFiles, path)
 		}
-		if w.git.msg == msg {
-			w.git.msg = ""
-		}
+		w.recordComposerMessage(msg, true)
 		subject, _, _ := strings.Cut(strings.TrimSpace(msg), "\n")
 		w.toast(locales.GitCommitDone(subject))
 		if mode == commitAndPush {
@@ -1222,7 +1225,7 @@ func (w *Workbench) undoCommit() {
 			return
 		}
 		if strings.TrimSpace(w.git.msg) == "" {
-			w.git.msg = subject
+			w.setComposerDraft(subject)
 		}
 		w.toast(locales.GitUndoDone())
 	})
