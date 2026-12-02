@@ -23,8 +23,8 @@ func TestSequencerFinishesSmartStash(t *testing.T) {
 				t.Fatal(res, err)
 			}
 			s, err := r.OperationState(ctx)
-			if err != nil {
-				t.Fatal(err)
+			if err != nil || !s.PendingStash {
+				t.Fatal(s, err)
 			}
 			if err := r.ControlOperation(ctx, s, "continue"); !errors.Is(err, ErrUnresolved) {
 				t.Fatal(err)

@@ -37,8 +37,8 @@ func TestInteractiveRebaseEditsSquashesAndUpdatesRefs(t *testing.T) {
 		t.Fatalf("edit stop %+v %v", res, err)
 	}
 	state, err := r.OperationState(ctx)
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || state.RebaseStop != "edit" {
+		t.Fatal(state, err)
 	}
 	if err := r.ControlOperation(ctx, state, "continue"); err != nil {
 		t.Fatal(err)

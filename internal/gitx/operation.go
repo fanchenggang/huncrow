@@ -23,6 +23,8 @@ type OperationState struct {
 	Kind, Head, Branch, Target, Onto, Message string
 	Step, Total                               int
 	Conflicts, Resolved                       []string
+	RebaseStop                                string
+	PendingStash                              bool
 	identity                                  string
 }
 
@@ -133,6 +135,17 @@ func (r *Repo) OperationState(ctx context.Context) (OperationState, error) {
 	for _, p := range bytes.Split(out, []byte{0}) {
 		if len(p) > 0 {
 			s.Conflicts = append(s.Conflicts, string(p))
+		}
+	}
+	pending, err := r.pendingStash(ctx)
+	if err != nil {
+		return s, err
+	}
+	s.PendingStash = pending.Hash != ""
+	if s.Kind == "rebase" {
+		s.RebaseStop, err = r.rebaseStop(len(s.Conflicts) > 0)
+		if err != nil {
+			return s, err
 		}
 	}
 	if s.Kind == "" {

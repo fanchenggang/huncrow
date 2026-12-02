@@ -4,8 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
+
 	"strings"
 	"time"
 )
@@ -75,18 +74,15 @@ func (r *Repo) checkFileCommitOperation(status Status) error {
 			continue
 		}
 		if marker == "rebase-merge" {
+			conflicts := false
 			for _, f := range status.Files {
-				if f.Conflict {
-					return errors.New("gitx: resolve rebase conflicts before a file commit")
-				}
+				conflicts = conflicts || f.Conflict
 			}
-			done, err := os.ReadFile(filepath.Join(r.gitDir, marker, "done"))
-			if err != nil && !errors.Is(err, os.ErrNotExist) {
+			stop, err := r.rebaseStop(conflicts)
+			if err != nil {
 				return err
 			}
-			lines := strings.Split(strings.TrimSpace(string(done)), "\n")
-			action := strings.Fields(lines[len(lines)-1])
-			if len(action) > 0 && (action[0] == "edit" || action[0] == "e") {
+			if stop == "edit" {
 				return nil
 			}
 		}
