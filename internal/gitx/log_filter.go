@@ -41,6 +41,7 @@ const logFormat = "--format=format:%H%x1f%h%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%D%x1f
 const logSearchChunk = 2000
 const logScanBudget = 20000
 const logRegexTimeout = 2 * time.Second
+const logOutputLimit = 2 << 20
 
 var ErrLogRegexTimeout = errors.New("gitx: regular expression search timed out")
 
@@ -50,18 +51,29 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions) (LogResult, error) {
 	if err := ctx.Err(); err != nil {
 		return LogResult{}, err
 	}
+	var err error
+	opts.Filter.Branches, err = normalizeLogNames(opts.Filter.Branches)
+	if err != nil {
+		return LogResult{}, err
+	}
+	opts.Filter.Authors, err = normalizeLogNames(opts.Filter.Authors)
+	if err != nil {
+		return LogResult{}, err
+	}
 	match, err := opts.Filter.matcher()
 	if err != nil {
 		return LogResult{}, err
 	}
 	opts.Filter.Query = strings.TrimSpace(opts.Filter.Query)
+	if opts.Filter.Query == "" {
+		opts.Filter.Regex = false
+		opts.Filter.CaseSensitive = false
+	}
 	if match == nil || match.pattern == nil {
 		return r.logPage(ctx, opts, match)
 	}
 	// The engine bounds backtracking by time. A canceled caller can leave
 	// immediately while the in-flight match finishes within its batch budget.
-	opts.Filter.Branches = slices.Clone(opts.Filter.Branches)
-	opts.Filter.Authors = slices.Clone(opts.Filter.Authors)
 	type result struct {
 		page LogResult
 		err  error
@@ -77,10 +89,7 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions) (LogResult, error) {
 }
 
 func (r *Repo) logPage(ctx context.Context, opts LogOptions, match *logTextMatcher) (LogResult, error) {
-	limit := opts.Limit
-	if limit <= 0 {
-		limit = defaultLogLimit
-	}
+	limit := historyPageSize(opts.Limit)
 	filter := opts.Filter
 	var err error
 	var cursor LogCursor
@@ -90,8 +99,6 @@ func (r *Repo) logPage(ctx context.Context, opts LogOptions, match *logTextMatch
 			return LogResult{}, errors.New("gitx: log cursor belongs to a different history selection")
 		}
 	} else {
-		filter.Branches = slices.Clone(filter.Branches)
-		filter.Authors = slices.Clone(filter.Authors)
 		cursor = LogCursor{repo: r, scope: opts.Scope, filter: filter, offset: max(opts.Skip, 0)}
 		cursor.head, cursor.heads, err = r.logHeads(ctx, opts.Scope, filter.Branches)
 		if err != nil || len(cursor.heads) == 0 {
@@ -105,8 +112,12 @@ func (r *Repo) logPage(ctx context.Context, opts LogOptions, match *logTextMatch
 	args := filter.logArgs(match != nil)
 	var page LogResult
 	for scanned := 0; scanned < logScanBudget || match == nil; {
-		out, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(strings.Join(cursor.heads, "\n") + "\n")},
+		out, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(strings.Join(cursor.heads, "\n") + "\n"), outputLimit: logOutputLimit},
 			append(args, "-n", strconv.Itoa(chunk), "--skip="+strconv.Itoa(cursor.offset), "--stdin", "--")...)
+		if errors.Is(err, ErrGitOutputTooLarge) && chunk > limit+1 {
+			chunk = max(limit+1, chunk/2)
+			continue
+		}
 		if err != nil {
 			return LogResult{}, err
 		}
@@ -173,7 +184,7 @@ func (r *Repo) logHeads(ctx context.Context, scope LogScope, branches []string) 
 	default:
 		// Worktree-private refs (shelves, conflict drafts) are not user history.
 		// rev-list peels tags to commits and omits legitimate blob/tree tags.
-		out, err := r.run(ctx, "rev-list", "--no-walk=unsorted", "--branches", "--tags", "--remotes", "--")
+		out, err := r.runWith(ctx, commandOptions{outputLimit: logOutputLimit}, "rev-list", "--no-walk=unsorted", "--branches", "--tags", "--remotes", "--")
 		if err != nil {
 			return "", nil, err
 		}
@@ -212,6 +223,32 @@ func (f LogFilter) logArgs(search bool) []string {
 
 var logHashQuery = regexp.MustCompile("^[a-fA-F0-9]{4,64}$")
 
+func exceedsLogLength(text string, limit int) bool {
+	for _, c := range text {
+		limit -= utf16.RuneLen(c)
+		if limit < 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func normalizeLogNames(names []string) ([]string, error) {
+	if len(names) > 32 {
+		return nil, errors.New("gitx: log filter exceeds 32 names")
+	}
+	var clean []string
+	for _, name := range names {
+		if strings.TrimSpace(name) == "" || exceedsLogLength(name, 256) {
+			return nil, errors.New("gitx: invalid log filter name")
+		}
+		if !slices.Contains(clean, name) {
+			clean = append(clean, name)
+		}
+	}
+	return clean, nil
+}
+
 // ValidateQuery checks the query using the same matching rules as Log.
 func (f LogFilter) ValidateQuery() error {
 	_, err := f.matcher()
@@ -226,12 +263,8 @@ type logTextMatcher struct {
 
 func (f LogFilter) matcher() (*logTextMatcher, error) {
 	const maxQueryLength = 200
-	length := 0
-	for _, c := range f.Query {
-		length += utf16.RuneLen(c)
-		if length > maxQueryLength {
-			return nil, errors.New("gitx: log query exceeds 200 UTF-16 code units")
-		}
+	if exceedsLogLength(f.Query, maxQueryLength) {
+		return nil, errors.New("gitx: log query exceeds 200 UTF-16 code units")
 	}
 	f.Query = strings.TrimSpace(f.Query)
 	if f.Query == "" {

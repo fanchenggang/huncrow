@@ -47,7 +47,7 @@ func (r *Repo) Compare(ctx context.Context, left, right string, skip, limit int)
 		diffRevs = []string{page.Base, page.Left}
 		limit = historyPageSize(limit)
 		skip = max(skip, 0)
-		out, err := r.run(ctx, "log", "--no-show-signature", "--date-order", "--decorate=full", "-z", logFormat, "-n", strconv.Itoa(limit+1), "--skip="+strconv.Itoa(skip), page.Right+".."+page.Left, "--")
+		out, err := r.runWith(ctx, commandOptions{outputLimit: logOutputLimit}, "log", "--no-show-signature", "--date-order", "--decorate=full", "-z", logFormat, "-n", strconv.Itoa(limit+1), "--skip="+strconv.Itoa(skip), page.Right+".."+page.Left, "--")
 		if err != nil {
 			return page, err
 		}
@@ -62,9 +62,9 @@ func (r *Repo) Compare(ctx context.Context, left, right string, skip, limit int)
 	} else if skip != 0 {
 		return page, errors.New("gitx: working tree comparison has no commit pages")
 	}
-	args := []string{"diff", "--no-ext-diff", "--no-textconv", "--no-relative", "-M", "--raw", "--numstat", "-z"}
+	args := []string{"-c", "diff.relative=false", "diff", "--no-color", "--no-ext-diff", "--no-textconv", "-M", "--raw", "--numstat", "-z"}
 	args = append(args, diffRevs...)
-	out, err := r.run(ctx, append(args, "--")...)
+	out, err := r.runWith(ctx, commandOptions{outputLimit: historyOutputLimit}, append(args, "--")...)
 	if err != nil {
 		return page, err
 	}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -73,6 +74,9 @@ func TestBlameLimitsAndMissing(t *testing.T) {
 		p, err := repo.Blame(ctx, tt.name, tt.rev, 0, 0)
 		if err != nil || p.Binary != tt.binary || p.TooLarge != tt.large || p.Unavailable != tt.reason || len(p.Lines) != 0 {
 			t.Fatalf("%+v => %+v %v", tt, p, err)
+		}
+		if tt.large && strings.Join(p.TerminalArgs, " ") != "git blame -- large" {
+			t.Fatalf("large file continuation: %v", p.TerminalArgs)
 		}
 	}
 	if _, err := repo.Blame(ctx, "../escape", "", 0, 0); !errors.Is(err, ErrOutsideRepo) {

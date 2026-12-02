@@ -28,7 +28,7 @@ func (w *boundedCommandOutput) Write(data []byte) (int, error) {
 	if len(data) > w.remaining {
 		w.overflow = true
 		w.cancel()
-		return 0, ErrDiffTooLarge
+		return 0, ErrGitOutputTooLarge
 	}
 	n, err := w.writer.Write(data)
 	w.remaining -= n
@@ -160,7 +160,7 @@ func diffArguments(command string, ignoreWhitespace, full bool) []string {
 
 func (r *Repo) readDiffPatch(ctx context.Context, diff *DiffFile, noIndex bool, args []string) error {
 	out, err := r.runWith(ctx, commandOptions{outputLimit: DiffResponseMaxBytes}, args...)
-	if errors.Is(err, ErrDiffTooLarge) {
+	if errors.Is(err, ErrGitOutputTooLarge) {
 		diff.TruncatedReason = "bytes"
 		return nil
 	}

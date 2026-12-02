@@ -126,3 +126,28 @@ func TestFilteredLogCursorPinsHistory(t *testing.T) {
 		t.Fatal("accepted cursor for a different query")
 	}
 }
+
+func TestLogBoundedBatchRetries(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := t.Context()
+	payload := strings.Repeat("z", 800<<10)
+	for _, subject := range []string{"one", "two", "three"} {
+		if err := r.Commit(ctx, subject+"\n\n"+payload+" needle", CommitOptions{AllowEmpty: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	o := LogOptions{Scope: LogHead, Limit: 1, Filter: LogFilter{Query: "needle", Branches: []string{"main", "main"}}}
+	for i, want := range []string{"three", "two", "one"} {
+		page, err := r.Log(ctx, o)
+		if err != nil || len(page.Commits) != 1 || page.Commits[0].Subject != want || page.HasMore != (i < 2) {
+			t.Fatalf("page %d: %+v, %v", i, page, err)
+		}
+		o.Cursor = page.Next
+		o.Filter.Branches = []string{"main"}
+	}
+	for _, filter := range []LogFilter{{Authors: make([]string, 33)}, {Authors: []string{""}}, {Branches: []string{strings.Repeat("🚀", 129)}}} {
+		if _, err := r.Log(ctx, LogOptions{Filter: filter}); err == nil {
+			t.Fatal("accepted oversized or empty filter")
+		}
+	}
+}
