@@ -89,14 +89,14 @@ func (r *Repo) EditRemote(ctx context.Context, o RemoteEdit) error {
 			if o.Action == "setUrl" {
 				action = "set-url"
 			}
-			args = append(args, action, "--", o.Name, o.URL)
+			args = append(args, action, o.Name, o.URL)
 		case "rename":
 			if !r.validRemoteName(ctx, o.NewName) {
 				return errors.New("gitx: invalid new remote name")
 			}
-			args = append(args, "rename", "--", o.Name, o.NewName)
+			args = append(args, "rename", o.Name, o.NewName)
 		case "remove":
-			args = append(args, "remove", "--", o.Name)
+			args = append(args, "remove", o.Name)
 		default:
 			return errors.New("gitx: invalid remote edit action")
 		}

@@ -35,6 +35,9 @@ func clonePair(t *testing.T) (*Repo, *Repo) {
 		return repo
 	}
 	left := clone("left")
+	// Older Git defaults to master when cloning an empty server, even when
+	// the bare repository advertises main as its unborn HEAD.
+	repoGit(t, left, "symbolic-ref", "HEAD", "refs/heads/main")
 	commitEmptyBranchTest(t, left, "initial")
 	repoGit(t, left, "push", "-u", "origin", "main")
 	return left, clone("right")

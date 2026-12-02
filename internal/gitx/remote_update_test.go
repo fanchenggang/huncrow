@@ -36,7 +36,7 @@ func TestPullAndFetchTwoClones(t *testing.T) {
 	if got, err := os.ReadFile(filepath.Join(l.root, "local")); err != nil || string(got) != "unstaged\n" {
 		t.Fatalf("working content %q,%v", got, err)
 	}
-	repoGit(t, l, "restore", "--staged", "--worktree", "local")
+	repoGit(t, l, "restore", "--source=HEAD", "--staged", "--worktree", "--", "local")
 	repoGit(t, r, "push", "origin", "HEAD:refs/heads/prune-me")
 	if _, err = l.FetchRemotes(ctx, "", true); err != nil {
 		t.Fatal(err)

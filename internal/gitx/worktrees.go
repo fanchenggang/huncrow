@@ -74,7 +74,56 @@ func (r *Repo) Worktrees(ctx context.Context) ([]Worktree, error) {
 		}
 		trees = append(trees, tree)
 	}
+	if sep == "\n" && len(trees) > 1 {
+		if err := r.legacyWorktreeFlags(ctx, trees); err != nil {
+			return nil, err
+		}
+	}
 	return trees, nil
+}
+
+// Older porcelain output omits lock/prune flags. Match by the gitdir
+// back-pointer because the metadata directory name can differ from the branch.
+func (r *Repo) legacyWorktreeFlags(ctx context.Context, trees []Worktree) error {
+	base := filepath.Join(r.commonDir, "worktrees")
+	entries, err := os.ReadDir(base)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !entry.IsDir() {
+			continue
+		}
+		dir := filepath.Join(base, entry.Name())
+		target, err := readGitPointer(filepath.Join(dir, "gitdir"), "")
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		file := filepath.Clean(pointerPath(dir, filepath.FromSlash(target)))
+		i := slices.IndexFunc(trees, func(t Worktree) bool { return fsutil.EqualPath(t.Path, filepath.Dir(file)) })
+		if i < 0 || trees[i].Main {
+			continue
+		}
+		_, err = os.Lstat(filepath.Join(dir, "locked"))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		trees[i].Locked = err == nil
+		if !trees[i].Locked {
+			_, err = os.Lstat(file)
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			trees[i].Prunable = errors.Is(err, fs.ErrNotExist)
+		}
+	}
+	return nil
 }
 
 func (r *Repo) AddWorktree(ctx context.Context, o WorktreeAddOptions) (Worktree, error) {
