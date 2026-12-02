@@ -88,6 +88,10 @@ func (w *Workbench) logf(ch outputChannel, isErr bool, msg string) {
 
 // clearOutput clears the active output channel.
 func (w *Workbench) clearOutput() {
+	if w.output.channel == outputGit && w.gitConsole.view != nil {
+		w.gitConsole.view.ClearThrough(w.gitConsole.snapshot.LastID)
+		w.gitConsole.dirty = true
+	}
 	w.output.clear(w.output.channel)
 }
 
@@ -130,6 +134,15 @@ func (w *Workbench) outputControls(c *ui.Context, p *theme.Palette) {
 	})
 
 	clearDisabled := len(o.lines(o.channel)) == 0
+	if o.channel == outputGit && w.gitConsole.view != nil {
+		snap := w.gitConsoleSnapshot()
+		clearDisabled = clearDisabled && len(snap.Records) == 0
+		label, icon := locales.GitPauseConsole(), icons.Pause
+		if snap.Paused {
+			label, icon = locales.GitFollowConsole(), icons.Play
+		}
+		IconButton{Icon: icon, Label: label}.Build(c.Key("git-console-tail")).OnClick(func() { w.gitConsole.view.SetPaused(!snap.Paused); w.gitConsole.dirty = true })
+	}
 	clearBtn := IconButton{
 		Icon: icons.Clear, Label: locales.ActionClearOutput(),
 		Disabled: clearDisabled,
@@ -143,6 +156,10 @@ func (w *Workbench) outputControls(c *ui.Context, p *theme.Palette) {
 // outputView renders the entries of the active output channel.
 func (w *Workbench) outputView(c *ui.Context, p *theme.Palette) {
 	o := &w.output
+	if o.channel == outputGit && w.gitConsole.view != nil {
+		w.commandConsoleView(c, p)
+		return
+	}
 	lines := o.lines(o.channel)
 	if len(lines) == 0 {
 		emptyState(c, p, icons.Info, locales.OutputEmptyTitle(), locales.OutputEmpty())

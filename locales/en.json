@@ -2821,6 +2821,102 @@
   "@gitCopyCommand": {
     "description": "Git workbench action or field: Copy Git Command."
   },
+  "gitPauseConsole": "Pause Auto-scroll",
+  "@gitPauseConsole": {
+    "description": "Git workbench action or field: Pause Auto-scroll."
+  },
+  "gitFollowConsole": "Follow New Commands",
+  "@gitFollowConsole": {
+    "description": "Git workbench action or field: Follow New Commands."
+  },
+  "gitConsoleErrors": "Failed commands",
+  "@gitConsoleErrors": {
+    "description": "Git workbench action or field: Failed commands."
+  },
+  "gitConsoleEvicted": "Older entries dropped",
+  "@gitConsoleEvicted": {
+    "description": "Git workbench action or field: Older entries dropped."
+  },
+  "settingGitAutoRefresh": "Automatically refresh Git changes",
+  "@settingGitAutoRefresh": {
+    "description": "Git workbench action or field: Automatically refresh Git changes."
+  },
+  "settingGitRefreshIntervalSec": "Refresh interval (seconds)",
+  "@settingGitRefreshIntervalSec": {
+    "description": "Git workbench action or field: Refresh interval (seconds)."
+  },
+  "settingGitDiffMode": "Default diff layout",
+  "@settingGitDiffMode": {
+    "description": "Git workbench action or field: Default diff layout."
+  },
+  "settingGitLogPageSize": "Commits per history page",
+  "@settingGitLogPageSize": {
+    "description": "Git workbench action or field: Commits per history page."
+  },
+  "settingGitAfterCommit": "After committing",
+  "@settingGitAfterCommit": {
+    "description": "Git workbench action or field: After committing."
+  },
+  "settingGitDateFormat": "Commit date format",
+  "@settingGitDateFormat": {
+    "description": "Git workbench action or field: Commit date format."
+  },
+  "settingGitCompact": "Compact Git rows",
+  "@settingGitCompact": {
+    "description": "Git workbench action or field: Compact Git rows."
+  },
+  "settingGitAutoOpenConflicts": "Automatically open merge conflicts",
+  "@settingGitAutoOpenConflicts": {
+    "description": "Git workbench action or field: Automatically open merge conflicts."
+  },
+  "settingGitMergeAutoApplyNonConflicting": "Automatically accept nonconflicting changes in the merge editor",
+  "@settingGitMergeAutoApplyNonConflicting": {
+    "description": "Git workbench action or field: Automatically accept nonconflicting changes in the merge editor."
+  },
+  "settingGitBlameRenderer": "Show Git Blame in file previews",
+  "@settingGitBlameRenderer": {
+    "description": "Git workbench action or field: Show Git Blame in file previews."
+  },
+  "settingGitChangelistGrouping": "Group changes by changelist",
+  "@settingGitChangelistGrouping": {
+    "description": "Git workbench action or field: Group changes by changelist."
+  },
+  "gitApplyPath": "Validate and Apply Git Path",
+  "@gitApplyPath": {
+    "description": "Git workbench action or field: Validate and Apply Git Path."
+  },
+  "gitPathFromEnv": "System PATH",
+  "@gitPathFromEnv": {
+    "description": "Git workbench action or field: System PATH."
+  },
+  "gitPathLocal": "Choose an absolute local path to Git.",
+  "@gitPathLocal": {
+    "description": "Git workbench action or field: Choose an absolute local path to Git.."
+  },
+  "gitPathWorkspace": "Git must be installed outside this workspace and its metadata directories.",
+  "@gitPathWorkspace": {
+    "description": "Git workbench action or field: Git must be installed outside this workspace and its metadata directories.."
+  },
+  "gitPathExecutable": "Choose an executable Git installation.",
+  "@gitPathExecutable": {
+    "description": "Git workbench action or field: Choose an executable Git installation.."
+  },
+  "gitDateAbsolute": "Absolute",
+  "@gitDateAbsolute": {
+    "description": "Git workbench action or field: Absolute."
+  },
+  "gitDateRelative": "Relative",
+  "@gitDateRelative": {
+    "description": "Git workbench action or field: Relative."
+  },
+  "gitAfterStay": "Stay in Commit View",
+  "@gitAfterStay": {
+    "description": "Git workbench action or field: Stay in Commit View."
+  },
+  "gitMergeOverwriteWorking": "The working file already has a result without conflict markers. Replace it with the editor result?",
+  "@gitMergeOverwriteWorking": {
+    "description": "Git workbench action or field: The working file already has a result without conflict markers. Replace it with the editor result?."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

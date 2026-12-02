@@ -221,6 +221,10 @@ func (w *Workbench) shutdown() {
 		return
 	}
 	w.shutDown = true
+	if w.gitConsole.stop != nil {
+		w.gitConsole.stop()
+		w.gitConsole.stop = nil
+	}
 	w.stopWindowCallbacks()
 	for _, t := range w.tabs {
 		releaseMedia(t)

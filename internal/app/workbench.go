@@ -3,6 +3,7 @@ package app
 
 import (
 	"context"
+	"github.com/Licoy/huncrow/internal/gitx"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -76,16 +77,21 @@ type Options struct {
 // Workbench is the state of one window. Its methods run on the main
 // thread; goroutines change it through Window.Update.
 type Workbench struct {
-	win          *mygo.Window
-	goos         string
-	opts         Options
-	host         windowHost
-	ctx          context.Context
-	stop         context.CancelFunc
-	stopUpdates  func()
-	stopLocale   func()
-	menuSnapshot nativeMenuSnapshot
-	menuSynced   bool
+	gitConsole                gitConsolePanel
+	gitProbeErr               error
+	gitBoundIdentity          gitx.WorkspaceIdentity
+	gitPathDraft, gitPathSeen string
+	gitProbeRequest           uint64
+	win                       *mygo.Window
+	goos                      string
+	opts                      Options
+	host                      windowHost
+	ctx                       context.Context
+	stop                      context.CancelFunc
+	stopUpdates               func()
+	stopLocale                func()
+	menuSnapshot              nativeMenuSnapshot
+	menuSynced                bool
 	// title is the native window title set last.
 	title string
 

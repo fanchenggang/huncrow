@@ -249,7 +249,11 @@ func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 	}
 
 	tip := commitTooltip(cm, time.Now())
-	e := ui.Row(c).Height(theme.GitGraphRowHeight).Padding(0, theme.Space6, 0, 0).Gap(theme.Space4).
+	height := theme.GitGraphRowHeight
+	if w.set.GitCompact {
+		height = theme.GitRowHeight
+	}
+	e := ui.Row(c).Height(height).Padding(0, theme.Space6, 0, 0).Gap(theme.Space4).
 		Radius(theme.RadiusS).FontSize(theme.FontUI).TextColor(p.Text).
 		Cursor(ui.CursorPointer).Label(cm.Subject).Tooltip(tip).Expanded(expanded)
 	if hovered {

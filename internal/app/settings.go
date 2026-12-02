@@ -232,6 +232,12 @@ func (w *Workbench) settingsChanged(old, s settings.Settings) {
 	if s.TerminalFontSize != old.TerminalFontSize {
 		w.setTerminalFont()
 	}
+	if s.GitAutoRefresh != old.GitAutoRefresh || s.GitRefreshIntervalSec != old.GitRefreshIntervalSec {
+		w.startGitPolling()
+	}
+	if s.GitLogPageSize != old.GitLogPageSize && w.git.repo != nil {
+		w.reloadHistorySelection()
+	}
 	if s.GitPath != old.GitPath {
 		w.detectGit()
 	}

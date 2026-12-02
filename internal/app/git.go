@@ -130,6 +130,8 @@ type statusResult struct {
 // the status last read, and what runs on it. Its methods run on the main
 // thread, but for seq, which the reads take in the background.
 type gitState struct {
+	autoWatch    atomic.Bool
+	pollCancel   context.CancelFunc
 	focusHistory bool
 	logSelection ui.Selection[string]
 	operation    gitx.OperationState
@@ -401,6 +403,7 @@ func (w *Workbench) setRepo(repo *gitx.Repo) {
 			}
 		})
 	})
+	w.startGitPolling()
 	w.watchGitDir(g.ctx, repo, g.sched)
 	g.sched.Focused()
 	w.loadComposer()
@@ -484,7 +487,7 @@ func (w *Workbench) watchGitDir(ctx context.Context, repo *gitx.Repo, s *gitx.Sc
 				if err != nil {
 					return
 				}
-				if slices.ContainsFunc(events, func(e workspace.WatchEvent) bool {
+				if w.git.autoWatch.Load() && slices.ContainsFunc(events, func(e workspace.WatchEvent) bool {
 					return !strings.HasSuffix(e.Path, ".lock")
 				}) {
 					if slices.ContainsFunc(events, func(e workspace.WatchEvent) bool {
@@ -506,7 +509,7 @@ func (w *Workbench) watchGitDir(ctx context.Context, repo *gitx.Repo, s *gitx.Sc
 // the folder change outside its Git directory, which watchGitDir follows.
 func (w *Workbench) gitWorkspaceChanged(changes []workspace.Change) {
 	g := &w.git
-	if g.sched == nil {
+	if g.sched == nil || !w.set.GitAutoRefresh {
 		return
 	}
 	gitDir := g.absPath(".git")
@@ -523,7 +526,7 @@ func (w *Workbench) gitWorkspaceChanged(changes []workspace.Change) {
 
 // gitFocused refreshes the status as the window gets the focus.
 func (w *Workbench) gitFocused() {
-	if s := w.git.sched; s != nil {
+	if s := w.git.sched; s != nil && w.set.GitAutoRefresh {
 		s.Focused()
 	}
 }
@@ -533,6 +536,7 @@ func (w *Workbench) refreshGit() {
 	if s := w.git.sched; s != nil {
 		w.git.historyDirty.Store(true)
 		s.GitDirChanged()
+		return
 	}
 	w.loadGitHistory(true)
 }
@@ -581,7 +585,7 @@ func (w *Workbench) applyStatus(res statusResult) {
 	}
 	key := historyStatusKey(res.st)
 	dirty := g.historyDirty.Swap(false)
-	if !g.historyLoaded || g.historyKey != key || dirty {
+	if (!g.historyLoaded && !g.historyLoading) || g.historyKey != key || dirty {
 		g.historyKey = key
 		w.loadGitHistory(true)
 	}
@@ -1213,6 +1217,9 @@ func (w *Workbench) commit(scope commitScope, mode commitMode) {
 			delete(w.git.selectedFiles, path)
 		}
 		w.recordComposerMessage(msg, true)
+		if w.set.GitAfterCommit == "log" {
+			w.showGitLog()
+		}
 		subject, _, _ := strings.Cut(strings.TrimSpace(msg), "\n")
 		w.toast(locales.GitCommitDone(subject))
 		if mode == commitAndPush {
@@ -1392,4 +1399,36 @@ func (w *Workbench) openGitDownload() {
 func (w *Workbench) openGitPathSetting() {
 	w.openSettingsPage()
 	w.page.cat, w.page.filter = catGit, ""
+}
+
+func (w *Workbench) startGitPolling() {
+	g := &w.git
+	g.autoWatch.Store(w.set.GitAutoRefresh)
+	if g.pollCancel != nil {
+		g.pollCancel()
+		g.pollCancel = nil
+	}
+	if g.ctx == nil || g.repo == nil || !w.set.GitAutoRefresh {
+		return
+	}
+	ctx, cancel := context.WithCancel(g.ctx)
+	g.pollCancel = cancel
+	gen := g.gen
+	interval := time.Duration(max(1, w.set.GitRefreshIntervalSec)) * time.Second
+	go func() {
+		timer := time.NewTicker(interval)
+		defer timer.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-timer.C:
+				w.updateLive(func() {
+					if ctx.Err() == nil && g.gen == gen && w.leftOpen && w.view == viewGit && g.sched != nil {
+						g.sched.Focused()
+					}
+				})
+			}
+		}
+	}()
 }

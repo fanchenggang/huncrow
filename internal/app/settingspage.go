@@ -1,11 +1,15 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"github.com/Licoy/huncrow/internal/gitx"
+	"github.com/Licoy/huncrow/internal/shellenv"
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -96,43 +100,54 @@ func categoryName(cat settingsCategory) string {
 
 // settingTexts are the names and descriptions of the settings, by key.
 var settingTexts = map[string][2]func() string{
-	"workbench.keymap":              {locales.SettingWorkbenchKeymap, locales.SettingWorkbenchKeymapHint},
-	"workbench.locale":              {locales.SettingWorkbenchLocale, locales.SettingWorkbenchLocaleHint},
-	"workbench.theme":               {locales.SettingWorkbenchTheme, locales.SettingWorkbenchThemeHint},
-	"workbench.colorTheme":          {themeStrSettingColorTheme, themeStrSettingColorThemeHint},
-	"workbench.colorCustomizations": {themeStrSettingCustomizations, themeStrSettingCustomizationsHint},
-	"workbench.tabsWrap":            {locales.SettingWorkbenchTabsWrap, locales.SettingWorkbenchTabsWrapHint},
-	"editor.fontSize":               {locales.SettingEditorFontSize, locales.SettingEditorFontSizeHint},
-	"editor.fontFamily":             {locales.SettingEditorFontFamily, locales.SettingEditorFontFamilyHint},
-	"editor.tabSize":                {locales.SettingEditorTabSize, locales.SettingEditorTabSizeHint},
-	"editor.insertSpaces":           {locales.SettingEditorInsertSpaces, locales.SettingEditorInsertSpacesHint},
-	"editor.detectIndentation":      {locales.SettingEditorDetectIndentation, locales.SettingEditorDetectIndentationHint},
-	"editor.wordWrap":               {locales.SettingEditorWordWrap, locales.SettingEditorWordWrapHint},
-	"editor.lineNumbers":            {locales.SettingEditorLineNumbers, locales.SettingEditorLineNumbersHint},
-	"editor.selectionMode":          {locales.SettingEditorSelectionMode, locales.SettingEditorSelectionModeHint},
-	"editor.wordWrapColumn":         {locales.SettingEditorWordWrapColumn, locales.SettingEditorWordWrapColumnHint},
-	"editor.renderWhitespace":       {locales.SettingEditorRenderWhitespace, locales.SettingEditorRenderWhitespaceHint},
-	"editor.cursorShape":            {locales.SettingEditorCursorShape, locales.SettingEditorCursorShapeHint},
-	"editor.indentGuides":           {locales.SettingEditorIndentGuides, locales.SettingEditorIndentGuidesHint},
-	"editor.scrollPastEnd":          {locales.SettingEditorScrollPastEnd, locales.SettingEditorScrollPastEndHint},
-	"files.encoding":                {locales.SettingFilesEncoding, locales.SettingFilesEncodingHint},
-	"files.eol":                     {locales.SettingFilesEol, locales.SettingFilesEolHint},
-	"files.trimTrailingWhitespace":  {locales.SettingFilesTrimTrailingWhitespace, locales.SettingFilesTrimTrailingWhitespaceHint},
-	"files.insertFinalNewline":      {locales.SettingFilesInsertFinalNewline, locales.SettingFilesInsertFinalNewlineHint},
-	"files.autoSave":                {locales.SettingFilesAutoSave, locales.SettingFilesAutoSaveHint},
-	"files.autoSaveDelay":           {locales.SettingFilesAutoSaveDelay, locales.SettingFilesAutoSaveDelayHint},
-	"files.exclude":                 {locales.SettingFilesExclude, locales.SettingFilesExcludeHint},
-	"search.exclude":                {locales.SettingSearchExclude, locales.SettingSearchExcludeHint},
-	"search.useIgnoreFiles":         {locales.SettingSearchUseIgnoreFiles, locales.SettingSearchUseIgnoreFilesHint},
-	"git.path":                      {locales.SettingGitPath, locales.SettingGitPathHint},
-	"git.autofetch":                 {locales.SettingGitAutofetch, locales.SettingGitAutofetchHint},
-	"terminal.shell":                {locales.SettingTerminalShell, locales.SettingTerminalShellHint},
-	"terminal.fontSize":             {locales.SettingTerminalFontSize, locales.SettingTerminalFontSizeHint},
-	"terminal.env":                  {locales.SettingTerminalEnv, locales.SettingTerminalEnvHint},
-	"lsp.servers":                   {locales.SettingLspServers, locales.SettingLspServersHint},
-	"lsp.enabled":                   {locales.SettingLspEnabled, locales.SettingLspEnabledHint},
-	"update.autoCheck":              {locales.SettingUpdateAutoCheck, locales.SettingUpdateAutoCheckHint},
-	"update.checkInterval":          {locales.SettingUpdateCheckInterval, locales.SettingUpdateCheckIntervalHint},
+	"git.changelistGrouping":           {locales.SettingGitChangelistGrouping, nil},
+	"git.blameRenderer":                {locales.SettingGitBlameRenderer, nil},
+	"git.mergeAutoApplyNonConflicting": {locales.SettingGitMergeAutoApplyNonConflicting, nil},
+	"git.autoOpenConflicts":            {locales.SettingGitAutoOpenConflicts, nil},
+	"git.compact":                      {locales.SettingGitCompact, nil},
+	"git.dateFormat":                   {locales.SettingGitDateFormat, nil},
+	"git.afterCommit":                  {locales.SettingGitAfterCommit, nil},
+	"git.logPageSize":                  {locales.SettingGitLogPageSize, nil},
+	"git.diffMode":                     {locales.SettingGitDiffMode, nil},
+	"git.refreshIntervalSec":           {locales.SettingGitRefreshIntervalSec, nil},
+	"git.autoRefresh":                  {locales.SettingGitAutoRefresh, nil},
+	"workbench.keymap":                 {locales.SettingWorkbenchKeymap, locales.SettingWorkbenchKeymapHint},
+	"workbench.locale":                 {locales.SettingWorkbenchLocale, locales.SettingWorkbenchLocaleHint},
+	"workbench.theme":                  {locales.SettingWorkbenchTheme, locales.SettingWorkbenchThemeHint},
+	"workbench.colorTheme":             {themeStrSettingColorTheme, themeStrSettingColorThemeHint},
+	"workbench.colorCustomizations":    {themeStrSettingCustomizations, themeStrSettingCustomizationsHint},
+	"workbench.tabsWrap":               {locales.SettingWorkbenchTabsWrap, locales.SettingWorkbenchTabsWrapHint},
+	"editor.fontSize":                  {locales.SettingEditorFontSize, locales.SettingEditorFontSizeHint},
+	"editor.fontFamily":                {locales.SettingEditorFontFamily, locales.SettingEditorFontFamilyHint},
+	"editor.tabSize":                   {locales.SettingEditorTabSize, locales.SettingEditorTabSizeHint},
+	"editor.insertSpaces":              {locales.SettingEditorInsertSpaces, locales.SettingEditorInsertSpacesHint},
+	"editor.detectIndentation":         {locales.SettingEditorDetectIndentation, locales.SettingEditorDetectIndentationHint},
+	"editor.wordWrap":                  {locales.SettingEditorWordWrap, locales.SettingEditorWordWrapHint},
+	"editor.lineNumbers":               {locales.SettingEditorLineNumbers, locales.SettingEditorLineNumbersHint},
+	"editor.selectionMode":             {locales.SettingEditorSelectionMode, locales.SettingEditorSelectionModeHint},
+	"editor.wordWrapColumn":            {locales.SettingEditorWordWrapColumn, locales.SettingEditorWordWrapColumnHint},
+	"editor.renderWhitespace":          {locales.SettingEditorRenderWhitespace, locales.SettingEditorRenderWhitespaceHint},
+	"editor.cursorShape":               {locales.SettingEditorCursorShape, locales.SettingEditorCursorShapeHint},
+	"editor.indentGuides":              {locales.SettingEditorIndentGuides, locales.SettingEditorIndentGuidesHint},
+	"editor.scrollPastEnd":             {locales.SettingEditorScrollPastEnd, locales.SettingEditorScrollPastEndHint},
+	"files.encoding":                   {locales.SettingFilesEncoding, locales.SettingFilesEncodingHint},
+	"files.eol":                        {locales.SettingFilesEol, locales.SettingFilesEolHint},
+	"files.trimTrailingWhitespace":     {locales.SettingFilesTrimTrailingWhitespace, locales.SettingFilesTrimTrailingWhitespaceHint},
+	"files.insertFinalNewline":         {locales.SettingFilesInsertFinalNewline, locales.SettingFilesInsertFinalNewlineHint},
+	"files.autoSave":                   {locales.SettingFilesAutoSave, locales.SettingFilesAutoSaveHint},
+	"files.autoSaveDelay":              {locales.SettingFilesAutoSaveDelay, locales.SettingFilesAutoSaveDelayHint},
+	"files.exclude":                    {locales.SettingFilesExclude, locales.SettingFilesExcludeHint},
+	"search.exclude":                   {locales.SettingSearchExclude, locales.SettingSearchExcludeHint},
+	"search.useIgnoreFiles":            {locales.SettingSearchUseIgnoreFiles, locales.SettingSearchUseIgnoreFilesHint},
+	"git.path":                         {locales.SettingGitPath, locales.SettingGitPathHint},
+	"git.autofetch":                    {locales.SettingGitAutofetch, locales.SettingGitAutofetchHint},
+	"terminal.shell":                   {locales.SettingTerminalShell, locales.SettingTerminalShellHint},
+	"terminal.fontSize":                {locales.SettingTerminalFontSize, locales.SettingTerminalFontSizeHint},
+	"terminal.env":                     {locales.SettingTerminalEnv, locales.SettingTerminalEnvHint},
+	"lsp.servers":                      {locales.SettingLspServers, locales.SettingLspServersHint},
+	"lsp.enabled":                      {locales.SettingLspEnabled, locales.SettingLspEnabledHint},
+	"update.autoCheck":                 {locales.SettingUpdateAutoCheck, locales.SettingUpdateAutoCheckHint},
+	"update.checkInterval":             {locales.SettingUpdateCheckInterval, locales.SettingUpdateCheckIntervalHint},
 }
 
 func settingName(key string) string {
@@ -143,7 +158,7 @@ func settingName(key string) string {
 }
 
 func settingHint(key string) string {
-	if t, ok := settingTexts[key]; ok {
+	if t, ok := settingTexts[key]; ok && t[1] != nil {
 		return t[1]()
 	}
 	return ""
@@ -152,6 +167,18 @@ func settingHint(key string) string {
 // enumLabels name the values of the settings of a few choices.
 func enumLabel(key, value string) string {
 	switch key + "=" + value {
+	case "git.diffMode=unified":
+		return locales.DiffUnifiedView()
+	case "git.diffMode=split":
+		return locales.DiffSplitView()
+	case "git.dateFormat=absolute":
+		return locales.GitDateAbsolute()
+	case "git.dateFormat=relative":
+		return locales.GitDateRelative()
+	case "git.afterCommit=stay":
+		return locales.GitAfterStay()
+	case "git.afterCommit=log":
+		return locales.GitOpenLog()
 	case "workbench.keymap=vscode":
 		return locales.KeymapVSCode()
 	case "workbench.keymap=jetbrains":
@@ -388,6 +415,9 @@ func (w *Workbench) settingsContent(c *ui.Context, p *theme.Palette) {
 		found = true
 		ui.Text(c, categoryName(cat)).FontSize(theme.FontTitle).FontWeight(theme.WeightSemibold).TextColor(p.Text).
 			Padding(theme.Space16, 0, theme.Space8, 0)
+		if cat == catGit && filter == "" {
+			w.gitExecutableStatus(c, p)
+		}
 		if cat == catUpdate && filter == "" {
 			w.updateSettingsStatus(c.Key("update-status"), p)
 		}
@@ -442,6 +472,18 @@ func (w *Workbench) settingItem(c *ui.Context, p *theme.Palette, k settings.KeyI
 func (w *Workbench) settingControl(c *ui.Context, p *theme.Palette, k settings.KeyInfo) {
 	s := &w.set
 	switch k.Key {
+	case "git.logPageSize":
+		value := strconv.Itoa(s.GitLogPageSize)
+		selectControl(c.Key("ctl"), p, settingName(k.Key), &value, []string{"50", "100", "200"}, func(v string) string { return v }, false)
+		s.GitLogPageSize, _ = strconv.Atoi(value)
+		return
+	case "git.refreshIntervalSec":
+		w.numberControl(c.Key("ctl"), k, 1, 10, 1)
+		return
+	case "git.path":
+		w.gitPathControl(c, p)
+		return
+
 	case "workbench.keymap":
 		enumSelect(c.Key("ctl"), p, k, &s.WorkbenchKeymap, false)
 		return
@@ -740,6 +782,18 @@ func (w *Workbench) numberControl(c *ui.Context, k settings.KeyInfo, lo, hi, ste
 // settings of a key of their kind, nil for a key of another kind.
 func boolSetting(s *settings.Settings, key string) *bool {
 	switch key {
+	case "git.changelistGrouping":
+		return &s.GitChangelistGrouping
+	case "git.blameRenderer":
+		return &s.GitBlameRenderer
+	case "git.mergeAutoApplyNonConflicting":
+		return &s.GitMergeAutoApplyNonConflicting
+	case "git.autoOpenConflicts":
+		return &s.GitAutoOpenConflicts
+	case "git.compact":
+		return &s.GitCompact
+	case "git.autoRefresh":
+		return &s.GitAutoRefresh
 	case "workbench.tabsWrap":
 		return &s.WorkbenchTabsWrap
 	case "editor.insertSpaces":
@@ -772,6 +826,12 @@ func boolSetting(s *settings.Settings, key string) *bool {
 
 func stringSetting(s *settings.Settings, key string) *string {
 	switch key {
+	case "git.dateFormat":
+		return &s.GitDateFormat
+	case "git.afterCommit":
+		return &s.GitAfterCommit
+	case "git.diffMode":
+		return &s.GitDiffMode
 	case "workbench.keymap":
 		return &s.WorkbenchKeymap
 	case "editor.fontFamily":
@@ -824,6 +884,8 @@ func numberRange(key string) (lo, hi, step float64, ok bool) {
 
 func numberSetting(s *settings.Settings, key string) float64 {
 	switch key {
+	case "git.refreshIntervalSec":
+		return float64(s.GitRefreshIntervalSec)
 	case "editor.fontSize":
 		return float64(s.EditorFontSize)
 	case "terminal.fontSize":
@@ -840,6 +902,8 @@ func numberSetting(s *settings.Settings, key string) float64 {
 
 func setNumberSetting(s *settings.Settings, key string, v float64) {
 	switch key {
+	case "git.refreshIntervalSec":
+		s.GitRefreshIntervalSec = int(v)
 	case "editor.fontSize":
 		s.EditorFontSize = float32(v)
 	case "terminal.fontSize":
@@ -916,5 +980,71 @@ func (w *Workbench) keybindingsSection(c *ui.Context, p *theme.Palette, actions 
 			}
 			ui.Text(c, source).FontSize(theme.FontCaption).TextColor(color).SingleLine()
 		})
+	}
+}
+
+func (w *Workbench) gitPathControl(c *ui.Context, p *theme.Palette) {
+	if w.gitPathSeen != w.set.GitPath {
+		w.gitPathSeen, w.gitPathDraft = w.set.GitPath, w.set.GitPath
+	}
+	ui.TextInput(c.Key("git-path"), &w.gitPathDraft).Width(theme.SettingControl).Label(locales.SettingGitPath())
+	disabled := w.trust.ctx == nil
+	IconButton{Icon: icons.Check, Label: locales.GitApplyPath(), Disabled: disabled}.Build(c.Key("apply-git-path")).OnClick(func() {
+		path := strings.TrimSpace(w.gitPathDraft)
+		id := w.trust.id
+		ctx := w.trust.ctx
+		w.gitProbeRequest++
+		gen := w.gitProbeRequest
+		dirs := []string{id.Workspace.Path, id.Worktree.Path, id.GitDir.Path, id.CommonDir.Path}
+		log := w.ensureGitConsole()
+		fallback := w.processEnv
+		go func() {
+			env, err := shellenv.Resolve(ctx, shellEnvTimeout)
+			if err != nil || len(env) == 0 {
+				env = fallback()
+			}
+			_, err = gitx.DetectWorkbenchGit(ctx, env, path, dirs, log)
+			w.updateLive(func() {
+				if gen != w.gitProbeRequest || ctx.Err() != nil || strings.TrimSpace(w.gitPathDraft) != path {
+					return
+				}
+				w.gitProbeErr = err
+				if err != nil {
+					return
+				}
+				w.set.GitPath = path
+				w.commitSettings()
+			})
+		}()
+	})
+}
+func (w *Workbench) gitExecutableStatus(c *ui.Context, p *theme.Palette) {
+	bin := w.gitEnv.bin
+	if bin.Path != "" {
+		source := locales.GitPathFromEnv()
+		if bin.Source == "setting" {
+			source = locales.SettingGitPath()
+		}
+		ui.Text(c, source+" · "+bin.RawVersion+" · "+bin.Path).FontSize(theme.FontCaption).TextColor(p.Text2)
+	}
+	if w.gitProbeErr != nil && !errors.Is(w.gitProbeErr, context.Canceled) {
+		why := shortMessage(w.gitProbeErr)
+		var e *gitx.ExecutableRejection
+		if errors.As(w.gitProbeErr, &e) {
+			why = gitExeRejection(e.Reason)
+		}
+		ui.Text(c, why).FontSize(theme.FontCaption).TextColor(p.Deleted)
+	}
+}
+func gitExeRejection(id string) string {
+	switch id {
+	case "not-absolute", "not-local":
+		return locales.GitPathLocal()
+	case "inside-workspace":
+		return locales.GitPathWorkspace()
+	case "not-found":
+		return locales.GitMissingTitle()
+	default:
+		return locales.GitPathExecutable()
 	}
 }

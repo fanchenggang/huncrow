@@ -8676,6 +8676,350 @@ func (msgs Messages) GitCopyCommand() string {
 	return Catalog.Format(msgs.locale, "gitCopyCommand", nil)
 }
 
+// GitPauseConsole says "Pause Auto-scroll"
+// in the language the app shows.
+//
+// Git workbench action or field: Pause Auto-scroll.
+func GitPauseConsole() string { return In(i18n.Locale()).GitPauseConsole() }
+
+// GitPauseConsole says "Pause Auto-scroll"
+// in the language of msgs.
+//
+// Git workbench action or field: Pause Auto-scroll.
+func (msgs Messages) GitPauseConsole() string {
+	return Catalog.Format(msgs.locale, "gitPauseConsole", nil)
+}
+
+// GitFollowConsole says "Follow New Commands"
+// in the language the app shows.
+//
+// Git workbench action or field: Follow New Commands.
+func GitFollowConsole() string { return In(i18n.Locale()).GitFollowConsole() }
+
+// GitFollowConsole says "Follow New Commands"
+// in the language of msgs.
+//
+// Git workbench action or field: Follow New Commands.
+func (msgs Messages) GitFollowConsole() string {
+	return Catalog.Format(msgs.locale, "gitFollowConsole", nil)
+}
+
+// GitConsoleErrors says "Failed commands"
+// in the language the app shows.
+//
+// Git workbench action or field: Failed commands.
+func GitConsoleErrors() string { return In(i18n.Locale()).GitConsoleErrors() }
+
+// GitConsoleErrors says "Failed commands"
+// in the language of msgs.
+//
+// Git workbench action or field: Failed commands.
+func (msgs Messages) GitConsoleErrors() string {
+	return Catalog.Format(msgs.locale, "gitConsoleErrors", nil)
+}
+
+// GitConsoleEvicted says "Older entries dropped"
+// in the language the app shows.
+//
+// Git workbench action or field: Older entries dropped.
+func GitConsoleEvicted() string { return In(i18n.Locale()).GitConsoleEvicted() }
+
+// GitConsoleEvicted says "Older entries dropped"
+// in the language of msgs.
+//
+// Git workbench action or field: Older entries dropped.
+func (msgs Messages) GitConsoleEvicted() string {
+	return Catalog.Format(msgs.locale, "gitConsoleEvicted", nil)
+}
+
+// SettingGitAutoRefresh says "Automatically refresh Git changes"
+// in the language the app shows.
+//
+// Git workbench action or field: Automatically refresh Git changes.
+func SettingGitAutoRefresh() string { return In(i18n.Locale()).SettingGitAutoRefresh() }
+
+// SettingGitAutoRefresh says "Automatically refresh Git changes"
+// in the language of msgs.
+//
+// Git workbench action or field: Automatically refresh Git changes.
+func (msgs Messages) SettingGitAutoRefresh() string {
+	return Catalog.Format(msgs.locale, "settingGitAutoRefresh", nil)
+}
+
+// SettingGitRefreshIntervalSec says "Refresh interval (seconds)"
+// in the language the app shows.
+//
+// Git workbench action or field: Refresh interval (seconds).
+func SettingGitRefreshIntervalSec() string { return In(i18n.Locale()).SettingGitRefreshIntervalSec() }
+
+// SettingGitRefreshIntervalSec says "Refresh interval (seconds)"
+// in the language of msgs.
+//
+// Git workbench action or field: Refresh interval (seconds).
+func (msgs Messages) SettingGitRefreshIntervalSec() string {
+	return Catalog.Format(msgs.locale, "settingGitRefreshIntervalSec", nil)
+}
+
+// SettingGitDiffMode says "Default diff layout"
+// in the language the app shows.
+//
+// Git workbench action or field: Default diff layout.
+func SettingGitDiffMode() string { return In(i18n.Locale()).SettingGitDiffMode() }
+
+// SettingGitDiffMode says "Default diff layout"
+// in the language of msgs.
+//
+// Git workbench action or field: Default diff layout.
+func (msgs Messages) SettingGitDiffMode() string {
+	return Catalog.Format(msgs.locale, "settingGitDiffMode", nil)
+}
+
+// SettingGitLogPageSize says "Commits per history page"
+// in the language the app shows.
+//
+// Git workbench action or field: Commits per history page.
+func SettingGitLogPageSize() string { return In(i18n.Locale()).SettingGitLogPageSize() }
+
+// SettingGitLogPageSize says "Commits per history page"
+// in the language of msgs.
+//
+// Git workbench action or field: Commits per history page.
+func (msgs Messages) SettingGitLogPageSize() string {
+	return Catalog.Format(msgs.locale, "settingGitLogPageSize", nil)
+}
+
+// SettingGitAfterCommit says "After committing"
+// in the language the app shows.
+//
+// Git workbench action or field: After committing.
+func SettingGitAfterCommit() string { return In(i18n.Locale()).SettingGitAfterCommit() }
+
+// SettingGitAfterCommit says "After committing"
+// in the language of msgs.
+//
+// Git workbench action or field: After committing.
+func (msgs Messages) SettingGitAfterCommit() string {
+	return Catalog.Format(msgs.locale, "settingGitAfterCommit", nil)
+}
+
+// SettingGitDateFormat says "Commit date format"
+// in the language the app shows.
+//
+// Git workbench action or field: Commit date format.
+func SettingGitDateFormat() string { return In(i18n.Locale()).SettingGitDateFormat() }
+
+// SettingGitDateFormat says "Commit date format"
+// in the language of msgs.
+//
+// Git workbench action or field: Commit date format.
+func (msgs Messages) SettingGitDateFormat() string {
+	return Catalog.Format(msgs.locale, "settingGitDateFormat", nil)
+}
+
+// SettingGitCompact says "Compact Git rows"
+// in the language the app shows.
+//
+// Git workbench action or field: Compact Git rows.
+func SettingGitCompact() string { return In(i18n.Locale()).SettingGitCompact() }
+
+// SettingGitCompact says "Compact Git rows"
+// in the language of msgs.
+//
+// Git workbench action or field: Compact Git rows.
+func (msgs Messages) SettingGitCompact() string {
+	return Catalog.Format(msgs.locale, "settingGitCompact", nil)
+}
+
+// SettingGitAutoOpenConflicts says "Automatically open merge conflicts"
+// in the language the app shows.
+//
+// Git workbench action or field: Automatically open merge conflicts.
+func SettingGitAutoOpenConflicts() string { return In(i18n.Locale()).SettingGitAutoOpenConflicts() }
+
+// SettingGitAutoOpenConflicts says "Automatically open merge conflicts"
+// in the language of msgs.
+//
+// Git workbench action or field: Automatically open merge conflicts.
+func (msgs Messages) SettingGitAutoOpenConflicts() string {
+	return Catalog.Format(msgs.locale, "settingGitAutoOpenConflicts", nil)
+}
+
+// SettingGitMergeAutoApplyNonConflicting says "Automatically accept nonconflicting changes in the merge editor"
+// in the language the app shows.
+//
+// Git workbench action or field: Automatically accept nonconflicting
+// changes in the merge editor.
+func SettingGitMergeAutoApplyNonConflicting() string {
+	return In(i18n.Locale()).SettingGitMergeAutoApplyNonConflicting()
+}
+
+// SettingGitMergeAutoApplyNonConflicting says "Automatically accept nonconflicting changes in the merge editor"
+// in the language of msgs.
+//
+// Git workbench action or field: Automatically accept nonconflicting
+// changes in the merge editor.
+func (msgs Messages) SettingGitMergeAutoApplyNonConflicting() string {
+	return Catalog.Format(msgs.locale, "settingGitMergeAutoApplyNonConflicting", nil)
+}
+
+// SettingGitBlameRenderer says "Show Git Blame in file previews"
+// in the language the app shows.
+//
+// Git workbench action or field: Show Git Blame in file previews.
+func SettingGitBlameRenderer() string { return In(i18n.Locale()).SettingGitBlameRenderer() }
+
+// SettingGitBlameRenderer says "Show Git Blame in file previews"
+// in the language of msgs.
+//
+// Git workbench action or field: Show Git Blame in file previews.
+func (msgs Messages) SettingGitBlameRenderer() string {
+	return Catalog.Format(msgs.locale, "settingGitBlameRenderer", nil)
+}
+
+// SettingGitChangelistGrouping says "Group changes by changelist"
+// in the language the app shows.
+//
+// Git workbench action or field: Group changes by changelist.
+func SettingGitChangelistGrouping() string { return In(i18n.Locale()).SettingGitChangelistGrouping() }
+
+// SettingGitChangelistGrouping says "Group changes by changelist"
+// in the language of msgs.
+//
+// Git workbench action or field: Group changes by changelist.
+func (msgs Messages) SettingGitChangelistGrouping() string {
+	return Catalog.Format(msgs.locale, "settingGitChangelistGrouping", nil)
+}
+
+// GitApplyPath says "Validate and Apply Git Path"
+// in the language the app shows.
+//
+// Git workbench action or field: Validate and Apply Git Path.
+func GitApplyPath() string { return In(i18n.Locale()).GitApplyPath() }
+
+// GitApplyPath says "Validate and Apply Git Path"
+// in the language of msgs.
+//
+// Git workbench action or field: Validate and Apply Git Path.
+func (msgs Messages) GitApplyPath() string {
+	return Catalog.Format(msgs.locale, "gitApplyPath", nil)
+}
+
+// GitPathFromEnv says "System PATH"
+// in the language the app shows.
+//
+// Git workbench action or field: System PATH.
+func GitPathFromEnv() string { return In(i18n.Locale()).GitPathFromEnv() }
+
+// GitPathFromEnv says "System PATH"
+// in the language of msgs.
+//
+// Git workbench action or field: System PATH.
+func (msgs Messages) GitPathFromEnv() string {
+	return Catalog.Format(msgs.locale, "gitPathFromEnv", nil)
+}
+
+// GitPathLocal says "Choose an absolute local path to Git."
+// in the language the app shows.
+//
+// Git workbench action or field: Choose an absolute local path to Git..
+func GitPathLocal() string { return In(i18n.Locale()).GitPathLocal() }
+
+// GitPathLocal says "Choose an absolute local path to Git."
+// in the language of msgs.
+//
+// Git workbench action or field: Choose an absolute local path to Git..
+func (msgs Messages) GitPathLocal() string {
+	return Catalog.Format(msgs.locale, "gitPathLocal", nil)
+}
+
+// GitPathWorkspace says "Git must be installed outside this workspace and its metadata directories."
+// in the language the app shows.
+//
+// Git workbench action or field: Git must be installed outside this
+// workspace and its metadata directories..
+func GitPathWorkspace() string { return In(i18n.Locale()).GitPathWorkspace() }
+
+// GitPathWorkspace says "Git must be installed outside this workspace and its metadata directories."
+// in the language of msgs.
+//
+// Git workbench action or field: Git must be installed outside this
+// workspace and its metadata directories..
+func (msgs Messages) GitPathWorkspace() string {
+	return Catalog.Format(msgs.locale, "gitPathWorkspace", nil)
+}
+
+// GitPathExecutable says "Choose an executable Git installation."
+// in the language the app shows.
+//
+// Git workbench action or field: Choose an executable Git installation..
+func GitPathExecutable() string { return In(i18n.Locale()).GitPathExecutable() }
+
+// GitPathExecutable says "Choose an executable Git installation."
+// in the language of msgs.
+//
+// Git workbench action or field: Choose an executable Git installation..
+func (msgs Messages) GitPathExecutable() string {
+	return Catalog.Format(msgs.locale, "gitPathExecutable", nil)
+}
+
+// GitDateAbsolute says "Absolute"
+// in the language the app shows.
+//
+// Git workbench action or field: Absolute.
+func GitDateAbsolute() string { return In(i18n.Locale()).GitDateAbsolute() }
+
+// GitDateAbsolute says "Absolute"
+// in the language of msgs.
+//
+// Git workbench action or field: Absolute.
+func (msgs Messages) GitDateAbsolute() string {
+	return Catalog.Format(msgs.locale, "gitDateAbsolute", nil)
+}
+
+// GitDateRelative says "Relative"
+// in the language the app shows.
+//
+// Git workbench action or field: Relative.
+func GitDateRelative() string { return In(i18n.Locale()).GitDateRelative() }
+
+// GitDateRelative says "Relative"
+// in the language of msgs.
+//
+// Git workbench action or field: Relative.
+func (msgs Messages) GitDateRelative() string {
+	return Catalog.Format(msgs.locale, "gitDateRelative", nil)
+}
+
+// GitAfterStay says "Stay in Commit View"
+// in the language the app shows.
+//
+// Git workbench action or field: Stay in Commit View.
+func GitAfterStay() string { return In(i18n.Locale()).GitAfterStay() }
+
+// GitAfterStay says "Stay in Commit View"
+// in the language of msgs.
+//
+// Git workbench action or field: Stay in Commit View.
+func (msgs Messages) GitAfterStay() string {
+	return Catalog.Format(msgs.locale, "gitAfterStay", nil)
+}
+
+// GitMergeOverwriteWorking says "The working file already has a result without conflict markers. Replace it with the editor result?"
+// in the language the app shows.
+//
+// Git workbench action or field: The working file already has a result
+// without conflict markers. Replace it with the editor result?.
+func GitMergeOverwriteWorking() string { return In(i18n.Locale()).GitMergeOverwriteWorking() }
+
+// GitMergeOverwriteWorking says "The working file already has a result without conflict markers. Replace it with the editor result?"
+// in the language of msgs.
+//
+// Git workbench action or field: The working file already has a result
+// without conflict markers. Replace it with the editor result?.
+func (msgs Messages) GitMergeOverwriteWorking() string {
+	return Catalog.Format(msgs.locale, "gitMergeOverwriteWorking", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

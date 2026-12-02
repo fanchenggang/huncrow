@@ -120,14 +120,14 @@ func (w *Workbench) setMergeModel(t *docTab, m *mergeWorkspace, next gitx.MergeE
 	repo := t.review.repo
 	m.timer = time.AfterFunc(300*time.Millisecond, func() {
 		w.updateLive(func() {
-			if repo == w.git.repo && gen == m.generation {
+			if repo == w.git.repo && gen == m.generation && w.hasTab(t) && t.review.result.merge == m && !t.review.busy {
 				w.saveMergeDraft(t, m)
 			}
 		})
 	})
 }
 func (w *Workbench) saveMergeDraft(t *docTab, m *mergeWorkspace) {
-	if m.file.Resolved || t.review.repo != w.git.repo {
+	if !w.hasTab(t) || t.review.result.merge != m || t.review.busy || m.file.Resolved || t.review.repo != w.git.repo {
 		return
 	}
 	if m.saving {
@@ -301,6 +301,10 @@ func (w *Workbench) mergeActions(t *docTab, m *mergeWorkspace) []menuEntry {
 						reload()
 					}
 				})
+			}
+			if !f.HasMarkers && f.WorktreeTextAvailable && f.WorktreeText != draft.Result {
+				run := apply
+				apply = func() { w.confirmGit(locales.GitMergeApply(), locales.GitMergeOverwriteWorking(), true, run) }
 			}
 			if pending > 0 {
 				w.confirmGit(locales.GitMergeApply(), locales.GitMergePending(), true, apply)

@@ -251,8 +251,8 @@ func (w *Workbench) commitMetadata(c *ui.Context, p *theme.Palette, d *gitx.Comm
 			author += " <" + d.Email + ">"
 		}
 		ui.Text(c, author).FontSize(theme.FontUI).TextColor(p.Text2)
-		ui.Text(c, d.When.Local().Format(time.DateTime)).FontSize(theme.FontCaption).TextColor(p.Text3)
-		ui.Text(c, locales.GitCommitterLabel()+" · "+d.Committer+" <"+d.CommitterEmail+"> · "+d.CommittedAt.Local().Format(time.DateTime)).FontSize(theme.FontCaption).TextColor(p.Text2)
+		ui.Text(c, w.gitDisplayDate(d.When)).FontSize(theme.FontCaption).TextColor(p.Text3)
+		ui.Text(c, locales.GitCommitterLabel()+" · "+d.Committer+" <"+d.CommitterEmail+"> · "+w.gitDisplayDate(d.CommittedAt)).FontSize(theme.FontCaption).TextColor(p.Text2)
 		if len(d.Refs) > 0 {
 			names := make([]string, 0, len(d.Refs))
 			for _, ref := range d.Refs {
@@ -269,4 +269,11 @@ func (w *Workbench) commitMetadata(c *ui.Context, p *theme.Palette, d *gitx.Comm
 		}
 		ui.Text(c, summary).Margin(theme.Space8, 0, 0, 0).FontSize(theme.FontCaption).FontWeight(theme.WeightSemibold).TextColor(p.Text2)
 	})
+}
+
+func (w *Workbench) gitDisplayDate(when time.Time) string {
+	if w.set.GitDateFormat == "relative" {
+		return relTime(when, time.Now())
+	}
+	return when.Local().Format(time.DateTime)
 }

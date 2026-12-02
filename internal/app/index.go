@@ -38,6 +38,10 @@ func (w *Workbench) detectGit() {
 	gen := w.gitGen
 	w.gitReady = false
 	path := w.set.GitPath
+	id := w.trust.id
+	forbidden := []string{id.Workspace.Path, id.Worktree.Path, id.GitDir.Path, id.CommonDir.Path}
+	commands := w.ensureGitConsole()
+
 	fallbackEnv := w.processEnv
 	go func() {
 		env, err := shellenv.Resolve(ctx, shellEnvTimeout)
@@ -46,7 +50,7 @@ func (w *Workbench) detectGit() {
 		}
 		g := gitEnv{env: env}
 		if g.err = check(); g.err == nil {
-			g.bin, g.err = gitx.DetectContext(ctx, env, path)
+			g.bin, g.err = gitx.DetectWorkbenchGit(ctx, env, path, forbidden, commands)
 		}
 		if g.err == nil {
 			g.path = g.bin.Path
@@ -55,6 +59,12 @@ func (w *Workbench) detectGit() {
 			if gen != w.gitGen {
 				return
 			}
+			w.gitProbeErr = g.err
+			if g.err != nil && w.gitEnv.path != "" && w.gitBoundIdentity == id {
+				w.gitReady = true
+				return
+			}
+			w.gitBoundIdentity = id
 			w.gitEnv, w.gitReady = g, true
 			if w.ws != nil {
 				w.startIndex()
