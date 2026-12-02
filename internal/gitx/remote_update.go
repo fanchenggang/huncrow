@@ -90,23 +90,29 @@ func (r *Repo) integrateRemoteTip(ctx context.Context, kind, mode, tip string, s
 func (r *Repo) PullFrom(ctx context.Context, remote, branch, mode string, stash bool) (IntegrationResult, error) {
 	var result IntegrationResult
 	err := r.write(ctx, func() error {
-		if err := r.checkPullReady(ctx, mode, stash); err != nil {
-			return err
-		}
-		if err := r.requireRemote(ctx, remote); err != nil {
-			return err
-		}
-		if !r.ValidRefName(ctx, branch) {
-			return errors.New("gitx: invalid pull branch")
-		}
-		tip, err := r.fetchRemoteBranch(ctx, remote, branch)
-		if err != nil {
-			return err
-		}
-		result, err = r.integrateRemoteTip(ctx, "pull", mode, tip, stash)
+		var err error
+		result, err = r.pullFrom(ctx, remote, branch, mode, stash)
 		return err
 	})
 	return result, err
+}
+
+func (r *Repo) pullFrom(ctx context.Context, remote, branch, mode string, stash bool) (IntegrationResult, error) {
+	var result IntegrationResult
+	if err := r.checkPullReady(ctx, mode, stash); err != nil {
+		return result, err
+	}
+	if err := r.requireRemote(ctx, remote); err != nil {
+		return result, err
+	}
+	if !r.ValidRefName(ctx, branch) {
+		return result, errors.New("gitx: invalid pull branch")
+	}
+	tip, err := r.fetchRemoteBranch(ctx, remote, branch)
+	if err != nil {
+		return result, err
+	}
+	return r.integrateRemoteTip(ctx, "pull", mode, tip, stash)
 }
 func (r *Repo) requireUpstream(ctx context.Context) (branchTracking, error) {
 	tracking, err := r.currentTracking(ctx)

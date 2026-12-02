@@ -11,11 +11,11 @@ import (
 )
 
 type PushPreview struct {
-	Remotes                                  []string
-	Branch, Upstream, DefaultRemote          string
-	UpstreamRemote, UpstreamBranch, Revision string
-	Detached, Truncated                      bool
-	Commits                                  []LogCommit
+	Remotes                                        []string
+	Branch, Upstream, DefaultRemote                string
+	UpstreamRemote, UpstreamBranch, Revision, Head string
+	Detached, Truncated                            bool
+	Commits                                        []LogCommit
 }
 type PushRequest struct {
 	Remote, Branch, Revision, ExpectedRemoteSHA string
@@ -139,11 +139,13 @@ func (r *Repo) PushPreview(ctx context.Context, revision string) (PushPreview, e
 		return preview, err
 	}
 	preview.Revision = revision
-	if _, err = r.run(ctx, "rev-parse", "--verify", "--quiet", "HEAD"); hasExitCode(err, 1) {
+	head, err := r.run(ctx, "rev-parse", "--verify", "--quiet", "HEAD")
+	if hasExitCode(err, 1) {
 		return preview, nil
 	} else if err != nil {
 		return preview, err
 	}
+	preview.Head = strings.TrimSpace(string(head))
 	revisions := []string{source, "--not"}
 	exists := false
 	if tracking.Ref != "" {
@@ -213,53 +215,63 @@ func classifyPushRejection(summary, stderr string) string {
 func (r *Repo) PushTo(ctx context.Context, o PushRequest) (bool, error) {
 	updated := false
 	err := r.write(ctx, func() error {
-		if err := r.requireRemote(ctx, o.Remote); err != nil {
-			return err
-		}
-		if !r.ValidRefName(ctx, o.Branch) {
-			return errors.New("gitx: invalid push branch")
-		}
-		source, err := r.selectedPushSource(ctx, o.Revision)
-		if err != nil {
-			return err
-		}
-		ref := localBranchPrefix + o.Branch
-		args := []string{"push", "--porcelain"}
-		lease, err := o.leaseOption(ref)
-		if err != nil {
-			return err
-		}
-		if lease != "" {
-			args = append(args, lease)
-		}
-		if o.SetUpstream {
-			args = append(args, "--set-upstream")
-		}
-		if o.Tags {
-			args = append(args, "--follow-tags")
-		}
-		out, pushErr := r.run(ctx, append(args, "--", o.Remote, source+":"+ref)...)
-		var rejected *PushRejected
-		updated, rejected = parsePushResponse(o.Remote, ref, out, pushErr)
-		if rejected != nil {
-			if rejected.Ref == ref {
-				rejected.Branch = o.Branch
-				switch rejected.Reason {
-				case "stale-lease", "fetch-first", "non-fast-forward":
-					rejected.RemoteSHA, _ = r.fetchRemoteBranch(ctx, o.Remote, o.Branch)
-					if rejected.RemoteSHA != "" {
-						rejected.RemoteCommits, _ = r.outgoingLog(ctx, pushPreviewLimit, rejected.RemoteSHA, "--not", "HEAD")
-					}
-				}
-			}
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			return rejected
-		}
-		return remoteFailure(pushErr)
+		var err error
+		updated, err = r.pushTo(ctx, o)
+		return err
 	})
 	return updated, err
+}
+
+func (r *Repo) pushTo(ctx context.Context, o PushRequest) (bool, error) {
+	updated := false
+	if err := r.requireRemote(ctx, o.Remote); err != nil {
+		return updated, err
+	}
+	if !r.ValidRefName(ctx, o.Branch) {
+		return updated, errors.New("gitx: invalid push branch")
+	}
+	source, err := r.selectedPushSource(ctx, o.Revision)
+	if err != nil {
+		return updated, err
+	}
+	if source != "HEAD" && o.ForceWithLease {
+		return updated, errors.New("gitx: pushing a selected revision cannot be forced")
+	}
+	ref := localBranchPrefix + o.Branch
+	args := []string{"push", "--porcelain"}
+	lease, err := o.leaseOption(ref)
+	if err != nil {
+		return updated, err
+	}
+	if lease != "" {
+		args = append(args, lease)
+	}
+	if o.SetUpstream {
+		args = append(args, "--set-upstream")
+	}
+	if o.Tags {
+		args = append(args, "--follow-tags")
+	}
+	out, pushErr := r.run(ctx, append(args, "--", o.Remote, source+":"+ref)...)
+	var rejected *PushRejected
+	updated, rejected = parsePushResponse(o.Remote, ref, out, pushErr)
+	if rejected != nil {
+		if rejected.Ref == ref {
+			rejected.Branch = o.Branch
+			switch rejected.Reason {
+			case "stale-lease", "fetch-first", "non-fast-forward":
+				rejected.RemoteSHA, _ = r.fetchRemoteBranch(ctx, o.Remote, o.Branch)
+				if rejected.RemoteSHA != "" {
+					rejected.RemoteCommits, _ = r.outgoingLog(ctx, pushPreviewLimit, rejected.RemoteSHA, "--not", "HEAD")
+				}
+			}
+		}
+		if err := ctx.Err(); err != nil {
+			return updated, err
+		}
+		return updated, rejected
+	}
+	return updated, remoteFailure(pushErr)
 }
 
 func parsePushResponse(remote, ref string, out []byte, pushErr error) (updated bool, rejected *PushRejected) {
