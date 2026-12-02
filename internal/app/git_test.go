@@ -196,6 +196,33 @@ func TestBlobText(t *testing.T) {
 	}
 }
 
+func TestWhitespaceDiffDetachesLiveEditor(t *testing.T) {
+	w := &Workbench{}
+	d := &diffDoc{file: "notes.txt"}
+	tab := &docTab{diff: d}
+	live := editor.NewBuffer("new  text")
+	raw := diffSides{old: "old text", editor: true}
+	w.diffLoaded(tab, raw, live)
+	if d.st.New != live || !d.st.Editable {
+		t.Fatal("raw working diff did not link to the live editor")
+	}
+
+	d.ignoreWhitespace = true
+	w.diffLoaded(tab, diffSides{old: "new text", new: live.String(), editor: true}, live)
+	if d.st.Editable || d.st.New == live || d.linked != live {
+		t.Fatal("filtered diff should keep an independent read-only display of the live editor")
+	}
+	live.Reset("subsequent edit")
+	if got := d.st.New.String(); got != "new  text" {
+		t.Fatalf("display unexpectedly changed to %q", got)
+	}
+	d.ignoreWhitespace = false
+	w.diffLoaded(tab, raw, live)
+	if d.st.New != live || !d.st.Editable || d.st.Old.String() != raw.old || live.String() != "subsequent edit" {
+		t.Fatal("returning to the original diff lost the editor or raw source")
+	}
+}
+
 func TestLineChanged(t *testing.T) {
 	hunks := []gitx.Hunk{
 		{Kind: gitx.Modified, Start: 2, Count: 2},

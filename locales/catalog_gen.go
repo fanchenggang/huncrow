@@ -6862,6 +6862,162 @@ func (msgs Messages) DiffCommit(name string, short string) string {
 	return Catalog.Format(msgs.locale, "diffCommit", map[string]any{"name": name, "short": short})
 }
 
+// DiffOptions says "Diff options"
+// in the language the app shows.
+//
+// Native diff toolbar name.
+func DiffOptions() string { return In(i18n.Locale()).DiffOptions() }
+
+// DiffOptions says "Diff options"
+// in the language of msgs.
+//
+// Native diff toolbar name.
+func (msgs Messages) DiffOptions() string {
+	return Catalog.Format(msgs.locale, "diffOptions", nil)
+}
+
+// DiffComparing says "Comparing…"
+// in the language the app shows.
+//
+// Status while preparing a diff.
+func DiffComparing() string { return In(i18n.Locale()).DiffComparing() }
+
+// DiffComparing says "Comparing…"
+// in the language of msgs.
+//
+// Status while preparing a diff.
+func (msgs Messages) DiffComparing() string {
+	return Catalog.Format(msgs.locale, "diffComparing", nil)
+}
+
+// DiffSplitView says "Side-by-side diff"
+// in the language the app shows.
+//
+// Display the old and new sides in columns.
+func DiffSplitView() string { return In(i18n.Locale()).DiffSplitView() }
+
+// DiffSplitView says "Side-by-side diff"
+// in the language of msgs.
+//
+// Display the old and new sides in columns.
+func (msgs Messages) DiffSplitView() string {
+	return Catalog.Format(msgs.locale, "diffSplitView", nil)
+}
+
+// DiffUnifiedView says "Unified diff"
+// in the language the app shows.
+//
+// Display the old and new lines in a single column.
+func DiffUnifiedView() string { return In(i18n.Locale()).DiffUnifiedView() }
+
+// DiffUnifiedView says "Unified diff"
+// in the language of msgs.
+//
+// Display the old and new lines in a single column.
+func (msgs Messages) DiffUnifiedView() string {
+	return Catalog.Format(msgs.locale, "diffUnifiedView", nil)
+}
+
+// DiffWordChanges says "Highlight changed words"
+// in the language the app shows.
+//
+// Toggle word-level highlights.
+func DiffWordChanges() string { return In(i18n.Locale()).DiffWordChanges() }
+
+// DiffWordChanges says "Highlight changed words"
+// in the language of msgs.
+//
+// Toggle word-level highlights.
+func (msgs Messages) DiffWordChanges() string {
+	return Catalog.Format(msgs.locale, "diffWordChanges", nil)
+}
+
+// DiffFullFile says "Show full file"
+// in the language the app shows.
+//
+// Toggle expansion of all unchanged lines.
+func DiffFullFile() string { return In(i18n.Locale()).DiffFullFile() }
+
+// DiffFullFile says "Show full file"
+// in the language of msgs.
+//
+// Toggle expansion of all unchanged lines.
+func (msgs Messages) DiffFullFile() string {
+	return Catalog.Format(msgs.locale, "diffFullFile", nil)
+}
+
+// DiffIgnoreWhitespace says "Ignore whitespace"
+// in the language the app shows.
+//
+// Toggle Git whitespace-insensitive comparison.
+func DiffIgnoreWhitespace() string { return In(i18n.Locale()).DiffIgnoreWhitespace() }
+
+// DiffIgnoreWhitespace says "Ignore whitespace"
+// in the language of msgs.
+//
+// Toggle Git whitespace-insensitive comparison.
+func (msgs Messages) DiffIgnoreWhitespace() string {
+	return Catalog.Format(msgs.locale, "diffIgnoreWhitespace", nil)
+}
+
+// DiffWhitespaceProjection says "Read-only · Unchanged lines use the new side’s whitespace"
+// in the language the app shows.
+//
+// Explain how the display represents whitespace in unchanged lines.
+func DiffWhitespaceProjection() string { return In(i18n.Locale()).DiffWhitespaceProjection() }
+
+// DiffWhitespaceProjection says "Read-only · Unchanged lines use the new side’s whitespace"
+// in the language of msgs.
+//
+// Explain how the display represents whitespace in unchanged lines.
+func (msgs Messages) DiffWhitespaceProjection() string {
+	return Catalog.Format(msgs.locale, "diffWhitespaceProjection", nil)
+}
+
+// DiffPreviousChange says "Previous change"
+// in the language the app shows.
+//
+// Go to the preceding diff hunk.
+func DiffPreviousChange() string { return In(i18n.Locale()).DiffPreviousChange() }
+
+// DiffPreviousChange says "Previous change"
+// in the language of msgs.
+//
+// Go to the preceding diff hunk.
+func (msgs Messages) DiffPreviousChange() string {
+	return Catalog.Format(msgs.locale, "diffPreviousChange", nil)
+}
+
+// DiffNextChange says "Next change"
+// in the language the app shows.
+//
+// Go to the next diff hunk.
+func DiffNextChange() string { return In(i18n.Locale()).DiffNextChange() }
+
+// DiffNextChange says "Next change"
+// in the language of msgs.
+//
+// Go to the next diff hunk.
+func (msgs Messages) DiffNextChange() string {
+	return Catalog.Format(msgs.locale, "diffNextChange", nil)
+}
+
+// DiffChangePosition says "{current} / {total}"
+// in the language the app shows.
+//
+// Current diff hunk number and total number of hunks.
+func DiffChangePosition(current int, total int) string {
+	return In(i18n.Locale()).DiffChangePosition(current, total)
+}
+
+// DiffChangePosition says "{current} / {total}"
+// in the language of msgs.
+//
+// Current diff hunk number and total number of hunks.
+func (msgs Messages) DiffChangePosition(current int, total int) string {
+	return Catalog.Format(msgs.locale, "diffChangePosition", map[string]any{"current": current, "total": total})
+}
+
 // DiffNotText says "This file can't be compared as text."
 // in the language the app shows.
 //

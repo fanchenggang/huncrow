@@ -2389,6 +2389,60 @@
       }
     }
   },
+  "diffOptions": "Diff options",
+  "@diffOptions": {
+    "description": "Native diff toolbar name."
+  },
+  "diffComparing": "Comparing…",
+  "@diffComparing": {
+    "description": "Status while preparing a diff."
+  },
+  "diffSplitView": "Side-by-side diff",
+  "@diffSplitView": {
+    "description": "Display the old and new sides in columns."
+  },
+  "diffUnifiedView": "Unified diff",
+  "@diffUnifiedView": {
+    "description": "Display the old and new lines in a single column."
+  },
+  "diffWordChanges": "Highlight changed words",
+  "@diffWordChanges": {
+    "description": "Toggle word-level highlights."
+  },
+  "diffFullFile": "Show full file",
+  "@diffFullFile": {
+    "description": "Toggle expansion of all unchanged lines."
+  },
+  "diffIgnoreWhitespace": "Ignore whitespace",
+  "@diffIgnoreWhitespace": {
+    "description": "Toggle Git whitespace-insensitive comparison."
+  },
+  "diffWhitespaceProjection": "Read-only · Unchanged lines use the new side’s whitespace",
+  "@diffWhitespaceProjection": {
+    "description": "Explain how the display represents whitespace in unchanged lines."
+  },
+  "diffPreviousChange": "Previous change",
+  "@diffPreviousChange": {
+    "description": "Go to the preceding diff hunk."
+  },
+  "diffNextChange": "Next change",
+  "@diffNextChange": {
+    "description": "Go to the next diff hunk."
+  },
+  "diffChangePosition": "{current} / {total}",
+  "@diffChangePosition": {
+    "description": "Current diff hunk number and total number of hunks.",
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "example": "2"
+      },
+      "total": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
   "diffNotText": "This file can't be compared as text.",
   "@diffNotText": {
     "description": "A diff tab of a binary or undecodable file."

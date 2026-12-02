@@ -58,8 +58,15 @@ type diffDoc struct {
 	// goLine is the line of the new side whose change to go to once the
 	// diff is made, -1 for none.
 	goLine int
-	// linked tells that New is the buffer of the file's editor.
+	// linked is the source editor, including when the viewer shows its snapshot.
 	linked *editor.Buffer
+
+	// The whitespace projection is a read-only snapshot. Keep its source
+	// buffer and version separate from the viewer's detached buffers.
+	ignoreWhitespace bool
+	sourceVersion    uint64
+	projecting       bool
+	cancel           context.CancelFunc
 }
 
 // diffPath is the path of the diff tab comparing file by mode.
@@ -186,6 +193,12 @@ func (w *Workbench) loadDiff(t *docTab) {
 	w.gen++
 	gen := w.gen
 	d.gen = gen
+	if d.cancel != nil {
+		d.cancel()
+		d.cancel = nil
+	}
+	ignoreWhitespace := d.ignoreWhitespace && w.git.repo != nil
+	d.projecting = ignoreWhitespace
 	var buf *editor.Buffer
 	diskFile := document.File{Path: d.file, Workspace: w.ws}
 	if ft := w.tabFor(d.file); ft != nil && ft.kind == kindText && ft.st != nil {
@@ -199,15 +212,22 @@ func (w *Workbench) loadDiff(t *docTab) {
 	mode, file := d.mode, d.file
 	commitHash, parentHash, commitRel, commitOrig, fileStatus := d.commitHash, d.parentHash, d.relPath, d.origPath, d.fileStatus
 	if mode == diffDisk && buf == nil {
-		d.err = locales.FileReadMissing()
+		d.err, d.projecting = locales.FileReadMissing(), false
 		return
+	}
+	var source editor.Snapshot
+	if ignoreWhitespace && buf != nil {
+		source = buf.Snapshot()
 	}
 	ctx := w.git.ctx
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	ctx, cancel := context.WithCancel(ctx)
+	d.cancel = cancel
 	fallback := w.fallbackEncoding()
 	go func() {
+		defer cancel()
 		var s diffSides
 		blobAt := func(rev, repoRel string) string {
 			if repo == nil || repoRel == "" || s.err != nil || s.notText {
@@ -267,9 +287,24 @@ func (w *Workbench) loadDiff(t *docTab) {
 				s.new = disk()
 			}
 		}
+		if ignoreWhitespace && s.err == nil && !s.notText {
+			if s.editor {
+				s.new = source.String()
+			}
+			s.old, s.err = repo.IgnoreWhitespaceBase(ctx, s.old, s.new)
+		}
 		w.update(func() {
 			if !w.hasTab(t) || t.diff != d || d.gen != gen {
 				return
+			}
+			d.cancel, d.projecting = nil, false
+			if ignoreWhitespace && s.editor {
+				ft := w.tabFor(d.file)
+				if ft == nil || ft.st == nil || ft.st.Buffer != buf || buf.Version() != source.Version() {
+					w.loadDiff(t)
+					return
+				}
+				d.sourceVersion = source.Version()
 			}
 			w.diffLoaded(t, s, buf)
 		})
@@ -296,15 +331,19 @@ func (w *Workbench) diffLoaded(t *docTab, s diffSides, buf *editor.Buffer) {
 		d.st.Old.Reset(s.old)
 	}
 	switch {
-	case s.editor:
-		d.st.New, d.linked = buf, buf
-	case d.st.New == nil || d.linked != nil:
-		d.st.New, d.linked = editor.NewBuffer(s.new), nil
+	case s.editor && !d.ignoreWhitespace:
+		d.st.New = buf
+	case d.st.New == nil || d.linked != nil && d.st.New == d.linked:
+		d.st.New = editor.NewBuffer(s.new)
 		d.st.New.SetLanguage(lang)
 	case d.st.New.String() != s.new:
 		d.st.New.Reset(s.new)
 	}
-	d.st.Editable = d.linked != nil && !w.readOnly(d.file)
+	d.linked = nil
+	if s.editor {
+		d.linked = buf
+	}
+	d.st.Editable = d.linked != nil && !d.ignoreWhitespace && !w.readOnly(d.file)
 }
 
 // readOnly tells whether the editor of file is read-only.
@@ -331,12 +370,18 @@ func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		// The file's editor closed, or loaded anew: compare with the file
 		// on disk, or with the editor's new text.
 		if ft := w.tabFor(d.file); ft == nil || ft.st == nil || ft.st.Buffer != d.linked {
-			d.linked = nil
+			if d.cancel == nil && d.err == "" {
+				w.loadDiff(t)
+			}
+		} else if d.ignoreWhitespace && !d.projecting && d.err == "" && d.linked.Version() != d.sourceVersion {
 			w.loadDiff(t)
 		}
 	}
 	switch {
 	case d.err != "":
+		if d.ignoreWhitespace {
+			w.diffToolbar(c, p, t, nil)
+		}
 		notice(c, p, icons.Warning, locales.NoticeFailedTitle(), d.err, func() {
 			textButton(c.Key("diff-retry"), p, locales.ActionRetry(), buttonNormal).
 				OnClick(func() { w.loadDiff(t) })
@@ -344,6 +389,10 @@ func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		return
 	case d.notText:
 		notice(c, p, icons.Binary, locales.DiffNotText(), "", nil)
+		return
+	case d.projecting:
+		w.diffToolbar(c, p, t, nil)
+		notice(c, p, icons.Diff, locales.DiffComparing(), "", nil)
 		return
 	case d.st == nil:
 		ui.Box(c).Grow(1).MinHeight(0)
@@ -354,7 +403,11 @@ func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	st.TabSize, _ = w.indentOf(t)
 	st.Wrap = w.wrap
 	st.Theme = w.editorTheme(p)
+	toolbar := w.diffToolbar(c, p, t, st)
 	editor.DiffView(c.Key("diff-"+strconv.Itoa(t.id)), st).Grow(1).MinHeight(0)
+	// Build change controls after DiffView has registered the window for
+	// background comparison of large documents.
+	toolbar.Children(func() { diffNavigation(c, p, st) })
 	if d.goLine >= 0 && !st.Comparing() {
 		if i := hunkAt(st.Hunks(), d.goLine); i >= 0 {
 			st.GoToHunk(i)
