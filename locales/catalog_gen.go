@@ -6478,6 +6478,738 @@ func (msgs Messages) GitBranchName() string {
 	return Catalog.Format(msgs.locale, "gitBranchName", nil)
 }
 
+// GitUnsupportedShelf says "Submodules cannot be shelved"
+// in the language the app shows.
+//
+// Git workbench action or field: Submodules cannot be shelved.
+func GitUnsupportedShelf() string { return In(i18n.Locale()).GitUnsupportedShelf() }
+
+// GitUnsupportedShelf says "Submodules cannot be shelved"
+// in the language of msgs.
+//
+// Git workbench action or field: Submodules cannot be shelved.
+func (msgs Messages) GitUnsupportedShelf() string {
+	return Catalog.Format(msgs.locale, "gitUnsupportedShelf", nil)
+}
+
+// GitPatchTruncated says "Patch preview truncated. Export to read the complete patch."
+// in the language the app shows.
+//
+// Git workbench action or field: Patch preview truncated. Export to read
+// the complete patch..
+func GitPatchTruncated() string { return In(i18n.Locale()).GitPatchTruncated() }
+
+// GitPatchTruncated says "Patch preview truncated. Export to read the complete patch."
+// in the language of msgs.
+//
+// Git workbench action or field: Patch preview truncated. Export to read
+// the complete patch..
+func (msgs Messages) GitPatchTruncated() string {
+	return Catalog.Format(msgs.locale, "gitPatchTruncated", nil)
+}
+
+// GitRefsTitle says "Branches and Tags"
+// in the language the app shows.
+//
+// Git workbench action or field: Branches and Tags.
+func GitRefsTitle() string { return In(i18n.Locale()).GitRefsTitle() }
+
+// GitRefsTitle says "Branches and Tags"
+// in the language of msgs.
+//
+// Git workbench action or field: Branches and Tags.
+func (msgs Messages) GitRefsTitle() string {
+	return Catalog.Format(msgs.locale, "gitRefsTitle", nil)
+}
+
+// GitRefCheckout says "Check Out"
+// in the language the app shows.
+//
+// Git workbench action or field: Check Out.
+func GitRefCheckout() string { return In(i18n.Locale()).GitRefCheckout() }
+
+// GitRefCheckout says "Check Out"
+// in the language of msgs.
+//
+// Git workbench action or field: Check Out.
+func (msgs Messages) GitRefCheckout() string {
+	return Catalog.Format(msgs.locale, "gitRefCheckout", nil)
+}
+
+// GitRefNewFrom says "New Branch from Here"
+// in the language the app shows.
+//
+// Git workbench action or field: New Branch from Here.
+func GitRefNewFrom() string { return In(i18n.Locale()).GitRefNewFrom() }
+
+// GitRefNewFrom says "New Branch from Here"
+// in the language of msgs.
+//
+// Git workbench action or field: New Branch from Here.
+func (msgs Messages) GitRefNewFrom() string {
+	return Catalog.Format(msgs.locale, "gitRefNewFrom", nil)
+}
+
+// GitRefMerge says "Merge into Current Branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Merge into Current Branch.
+func GitRefMerge() string { return In(i18n.Locale()).GitRefMerge() }
+
+// GitRefMerge says "Merge into Current Branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Merge into Current Branch.
+func (msgs Messages) GitRefMerge() string {
+	return Catalog.Format(msgs.locale, "gitRefMerge", nil)
+}
+
+// GitRefRebase says "Rebase Current Branch onto This"
+// in the language the app shows.
+//
+// Git workbench action or field: Rebase Current Branch onto This.
+func GitRefRebase() string { return In(i18n.Locale()).GitRefRebase() }
+
+// GitRefRebase says "Rebase Current Branch onto This"
+// in the language of msgs.
+//
+// Git workbench action or field: Rebase Current Branch onto This.
+func (msgs Messages) GitRefRebase() string {
+	return Catalog.Format(msgs.locale, "gitRefRebase", nil)
+}
+
+// GitRefRename says "Rename Branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Rename Branch.
+func GitRefRename() string { return In(i18n.Locale()).GitRefRename() }
+
+// GitRefRename says "Rename Branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Rename Branch.
+func (msgs Messages) GitRefRename() string {
+	return Catalog.Format(msgs.locale, "gitRefRename", nil)
+}
+
+// GitRefDelete says "Delete Branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Delete Branch.
+func GitRefDelete() string { return In(i18n.Locale()).GitRefDelete() }
+
+// GitRefDelete says "Delete Branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Delete Branch.
+func (msgs Messages) GitRefDelete() string {
+	return Catalog.Format(msgs.locale, "gitRefDelete", nil)
+}
+
+// GitRefCopyName says "Copy Name"
+// in the language the app shows.
+//
+// Git workbench action or field: Copy Name.
+func GitRefCopyName() string { return In(i18n.Locale()).GitRefCopyName() }
+
+// GitRefCopyName says "Copy Name"
+// in the language of msgs.
+//
+// Git workbench action or field: Copy Name.
+func (msgs Messages) GitRefCopyName() string {
+	return Catalog.Format(msgs.locale, "gitRefCopyName", nil)
+}
+
+// GitRefCopyRef says "Copy Full Ref"
+// in the language the app shows.
+//
+// Git workbench action or field: Copy Full Ref.
+func GitRefCopyRef() string { return In(i18n.Locale()).GitRefCopyRef() }
+
+// GitRefCopyRef says "Copy Full Ref"
+// in the language of msgs.
+//
+// Git workbench action or field: Copy Full Ref.
+func (msgs Messages) GitRefCopyRef() string {
+	return Catalog.Format(msgs.locale, "gitRefCopyRef", nil)
+}
+
+// GitRefLog says "Filter Log by Branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Filter Log by Branch.
+func GitRefLog() string { return In(i18n.Locale()).GitRefLog() }
+
+// GitRefLog says "Filter Log by Branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Filter Log by Branch.
+func (msgs Messages) GitRefLog() string {
+	return Catalog.Format(msgs.locale, "gitRefLog", nil)
+}
+
+// GitRefShow says "Show in Log"
+// in the language the app shows.
+//
+// Git workbench action or field: Show in Log.
+func GitRefShow() string { return In(i18n.Locale()).GitRefShow() }
+
+// GitRefShow says "Show in Log"
+// in the language of msgs.
+//
+// Git workbench action or field: Show in Log.
+func (msgs Messages) GitRefShow() string {
+	return Catalog.Format(msgs.locale, "gitRefShow", nil)
+}
+
+// GitRefCompare says "Compare with Current Branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Compare with Current Branch.
+func GitRefCompare() string { return In(i18n.Locale()).GitRefCompare() }
+
+// GitRefCompare says "Compare with Current Branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Compare with Current Branch.
+func (msgs Messages) GitRefCompare() string {
+	return Catalog.Format(msgs.locale, "gitRefCompare", nil)
+}
+
+// GitRefPushTag says "Push Tag"
+// in the language the app shows.
+//
+// Git workbench action or field: Push Tag.
+func GitRefPushTag() string { return In(i18n.Locale()).GitRefPushTag() }
+
+// GitRefPushTag says "Push Tag"
+// in the language of msgs.
+//
+// Git workbench action or field: Push Tag.
+func (msgs Messages) GitRefPushTag() string {
+	return Catalog.Format(msgs.locale, "gitRefPushTag", nil)
+}
+
+// GitRefDeleteTag says "Delete Tag"
+// in the language the app shows.
+//
+// Git workbench action or field: Delete Tag.
+func GitRefDeleteTag() string { return In(i18n.Locale()).GitRefDeleteTag() }
+
+// GitRefDeleteTag says "Delete Tag"
+// in the language of msgs.
+//
+// Git workbench action or field: Delete Tag.
+func (msgs Messages) GitRefDeleteTag() string {
+	return Catalog.Format(msgs.locale, "gitRefDeleteTag", nil)
+}
+
+// GitRefDeleteRemote says "Delete Remote Branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Delete Remote Branch.
+func GitRefDeleteRemote() string { return In(i18n.Locale()).GitRefDeleteRemote() }
+
+// GitRefDeleteRemote says "Delete Remote Branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Delete Remote Branch.
+func (msgs Messages) GitRefDeleteRemote() string {
+	return Catalog.Format(msgs.locale, "gitRefDeleteRemote", nil)
+}
+
+// GitRefUpstream says "Set Upstream"
+// in the language the app shows.
+//
+// Git workbench action or field: Set Upstream.
+func GitRefUpstream() string { return In(i18n.Locale()).GitRefUpstream() }
+
+// GitRefUpstream says "Set Upstream"
+// in the language of msgs.
+//
+// Git workbench action or field: Set Upstream.
+func (msgs Messages) GitRefUpstream() string {
+	return Catalog.Format(msgs.locale, "gitRefUpstream", nil)
+}
+
+// GitRefUnsetUpstream says "Unset Upstream"
+// in the language the app shows.
+//
+// Git workbench action or field: Unset Upstream.
+func GitRefUnsetUpstream() string { return In(i18n.Locale()).GitRefUnsetUpstream() }
+
+// GitRefUnsetUpstream says "Unset Upstream"
+// in the language of msgs.
+//
+// Git workbench action or field: Unset Upstream.
+func (msgs Messages) GitRefUnsetUpstream() string {
+	return Catalog.Format(msgs.locale, "gitRefUnsetUpstream", nil)
+}
+
+// GitRefWorktree says "Check Out in New Worktree"
+// in the language the app shows.
+//
+// Git workbench action or field: Check Out in New Worktree.
+func GitRefWorktree() string { return In(i18n.Locale()).GitRefWorktree() }
+
+// GitRefWorktree says "Check Out in New Worktree"
+// in the language of msgs.
+//
+// Git workbench action or field: Check Out in New Worktree.
+func (msgs Messages) GitRefWorktree() string {
+	return Catalog.Format(msgs.locale, "gitRefWorktree", nil)
+}
+
+// GitRefUpdate says "Update Project"
+// in the language the app shows.
+//
+// Git workbench action or field: Update Project.
+func GitRefUpdate() string { return In(i18n.Locale()).GitRefUpdate() }
+
+// GitRefUpdate says "Update Project"
+// in the language of msgs.
+//
+// Git workbench action or field: Update Project.
+func (msgs Messages) GitRefUpdate() string {
+	return Catalog.Format(msgs.locale, "gitRefUpdate", nil)
+}
+
+// GitRefNew says "New Branch"
+// in the language the app shows.
+//
+// Git workbench action or field: New Branch.
+func GitRefNew() string { return In(i18n.Locale()).GitRefNew() }
+
+// GitRefNew says "New Branch"
+// in the language of msgs.
+//
+// Git workbench action or field: New Branch.
+func (msgs Messages) GitRefNew() string {
+	return Catalog.Format(msgs.locale, "gitRefNew", nil)
+}
+
+// GitRefNewTag says "New Tag"
+// in the language the app shows.
+//
+// Git workbench action or field: New Tag.
+func GitRefNewTag() string { return In(i18n.Locale()).GitRefNewTag() }
+
+// GitRefNewTag says "New Tag"
+// in the language of msgs.
+//
+// Git workbench action or field: New Tag.
+func (msgs Messages) GitRefNewTag() string {
+	return Catalog.Format(msgs.locale, "gitRefNewTag", nil)
+}
+
+// GitRefCheckoutRevision says "Check Out Revision"
+// in the language the app shows.
+//
+// Git workbench action or field: Check Out Revision.
+func GitRefCheckoutRevision() string { return In(i18n.Locale()).GitRefCheckoutRevision() }
+
+// GitRefCheckoutRevision says "Check Out Revision"
+// in the language of msgs.
+//
+// Git workbench action or field: Check Out Revision.
+func (msgs Messages) GitRefCheckoutRevision() string {
+	return Catalog.Format(msgs.locale, "gitRefCheckoutRevision", nil)
+}
+
+// GitRefRevision says "Revision"
+// in the language the app shows.
+//
+// Git workbench action or field: Revision.
+func GitRefRevision() string { return In(i18n.Locale()).GitRefRevision() }
+
+// GitRefRevision says "Revision"
+// in the language of msgs.
+//
+// Git workbench action or field: Revision.
+func (msgs Messages) GitRefRevision() string {
+	return Catalog.Format(msgs.locale, "gitRefRevision", nil)
+}
+
+// GitRefTagName says "Tag name"
+// in the language the app shows.
+//
+// Git workbench action or field: Tag name.
+func GitRefTagName() string { return In(i18n.Locale()).GitRefTagName() }
+
+// GitRefTagName says "Tag name"
+// in the language of msgs.
+//
+// Git workbench action or field: Tag name.
+func (msgs Messages) GitRefTagName() string {
+	return Catalog.Format(msgs.locale, "gitRefTagName", nil)
+}
+
+// GitRefTagMessage says "Annotation (optional)"
+// in the language the app shows.
+//
+// Git workbench action or field: Annotation (optional).
+func GitRefTagMessage() string { return In(i18n.Locale()).GitRefTagMessage() }
+
+// GitRefTagMessage says "Annotation (optional)"
+// in the language of msgs.
+//
+// Git workbench action or field: Annotation (optional).
+func (msgs Messages) GitRefTagMessage() string {
+	return Catalog.Format(msgs.locale, "gitRefTagMessage", nil)
+}
+
+// GitRefCheckoutNew says "Check out the new branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Check out the new branch.
+func GitRefCheckoutNew() string { return In(i18n.Locale()).GitRefCheckoutNew() }
+
+// GitRefCheckoutNew says "Check out the new branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Check out the new branch.
+func (msgs Messages) GitRefCheckoutNew() string {
+	return Catalog.Format(msgs.locale, "gitRefCheckoutNew", nil)
+}
+
+// GitRefForceDelete says "Delete Unmerged Branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Delete Unmerged Branch.
+func GitRefForceDelete() string { return In(i18n.Locale()).GitRefForceDelete() }
+
+// GitRefForceDelete says "Delete Unmerged Branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Delete Unmerged Branch.
+func (msgs Messages) GitRefForceDelete() string {
+	return Catalog.Format(msgs.locale, "gitRefForceDelete", nil)
+}
+
+// GitRefStrategy says "Strategy"
+// in the language the app shows.
+//
+// Git workbench action or field: Strategy.
+func GitRefStrategy() string { return In(i18n.Locale()).GitRefStrategy() }
+
+// GitRefStrategy says "Strategy"
+// in the language of msgs.
+//
+// Git workbench action or field: Strategy.
+func (msgs Messages) GitRefStrategy() string {
+	return Catalog.Format(msgs.locale, "gitRefStrategy", nil)
+}
+
+// GitRefCheckoutSmart says "Stash, switch and restore"
+// in the language the app shows.
+//
+// Git workbench action or field: Stash, switch and restore.
+func GitRefCheckoutSmart() string { return In(i18n.Locale()).GitRefCheckoutSmart() }
+
+// GitRefCheckoutSmart says "Stash, switch and restore"
+// in the language of msgs.
+//
+// Git workbench action or field: Stash, switch and restore.
+func (msgs Messages) GitRefCheckoutSmart() string {
+	return Catalog.Format(msgs.locale, "gitRefCheckoutSmart", nil)
+}
+
+// GitRefCheckoutForce says "Discard blocking local changes"
+// in the language the app shows.
+//
+// Git workbench action or field: Discard blocking local changes.
+func GitRefCheckoutForce() string { return In(i18n.Locale()).GitRefCheckoutForce() }
+
+// GitRefCheckoutForce says "Discard blocking local changes"
+// in the language of msgs.
+//
+// Git workbench action or field: Discard blocking local changes.
+func (msgs Messages) GitRefCheckoutForce() string {
+	return Catalog.Format(msgs.locale, "gitRefCheckoutForce", nil)
+}
+
+// GitRefLocal says "Local branches"
+// in the language the app shows.
+//
+// Git workbench action or field: Local branches.
+func GitRefLocal() string { return In(i18n.Locale()).GitRefLocal() }
+
+// GitRefLocal says "Local branches"
+// in the language of msgs.
+//
+// Git workbench action or field: Local branches.
+func (msgs Messages) GitRefLocal() string {
+	return Catalog.Format(msgs.locale, "gitRefLocal", nil)
+}
+
+// GitRefRemote says "Remote branches"
+// in the language the app shows.
+//
+// Git workbench action or field: Remote branches.
+func GitRefRemote() string { return In(i18n.Locale()).GitRefRemote() }
+
+// GitRefRemote says "Remote branches"
+// in the language of msgs.
+//
+// Git workbench action or field: Remote branches.
+func (msgs Messages) GitRefRemote() string {
+	return Catalog.Format(msgs.locale, "gitRefRemote", nil)
+}
+
+// GitRefTagGroup says "Tags"
+// in the language the app shows.
+//
+// Git workbench action or field: Tags.
+func GitRefTagGroup() string { return In(i18n.Locale()).GitRefTagGroup() }
+
+// GitRefTagGroup says "Tags"
+// in the language of msgs.
+//
+// Git workbench action or field: Tags.
+func (msgs Messages) GitRefTagGroup() string {
+	return Catalog.Format(msgs.locale, "gitRefTagGroup", nil)
+}
+
+// GitRefRecent says "Recent branches"
+// in the language the app shows.
+//
+// Git workbench action or field: Recent branches.
+func GitRefRecent() string { return In(i18n.Locale()).GitRefRecent() }
+
+// GitRefRecent says "Recent branches"
+// in the language of msgs.
+//
+// Git workbench action or field: Recent branches.
+func (msgs Messages) GitRefRecent() string {
+	return Catalog.Format(msgs.locale, "gitRefRecent", nil)
+}
+
+// GitRefSmartStash says "Stash local changes and restore afterwards"
+// in the language the app shows.
+//
+// Git workbench action or field: Stash local changes and restore
+// afterwards.
+func GitRefSmartStash() string { return In(i18n.Locale()).GitRefSmartStash() }
+
+// GitRefSmartStash says "Stash local changes and restore afterwards"
+// in the language of msgs.
+//
+// Git workbench action or field: Stash local changes and restore
+// afterwards.
+func (msgs Messages) GitRefSmartStash() string {
+	return Catalog.Format(msgs.locale, "gitRefSmartStash", nil)
+}
+
+// GitRefNoFF says "Always create a merge commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Always create a merge commit.
+func GitRefNoFF() string { return In(i18n.Locale()).GitRefNoFF() }
+
+// GitRefNoFF says "Always create a merge commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Always create a merge commit.
+func (msgs Messages) GitRefNoFF() string {
+	return Catalog.Format(msgs.locale, "gitRefNoFF", nil)
+}
+
+// GitRefNoCommit says "Merge without committing"
+// in the language the app shows.
+//
+// Git workbench action or field: Merge without committing.
+func GitRefNoCommit() string { return In(i18n.Locale()).GitRefNoCommit() }
+
+// GitRefNoCommit says "Merge without committing"
+// in the language of msgs.
+//
+// Git workbench action or field: Merge without committing.
+func (msgs Messages) GitRefNoCommit() string {
+	return Catalog.Format(msgs.locale, "gitRefNoCommit", nil)
+}
+
+// GitRefDefault says "Default"
+// in the language the app shows.
+//
+// Git workbench action or field: Default.
+func GitRefDefault() string { return In(i18n.Locale()).GitRefDefault() }
+
+// GitRefDefault says "Default"
+// in the language of msgs.
+//
+// Git workbench action or field: Default.
+func (msgs Messages) GitRefDefault() string {
+	return Catalog.Format(msgs.locale, "gitRefDefault", nil)
+}
+
+// GitRefSquash says "Squash"
+// in the language the app shows.
+//
+// Git workbench action or field: Squash.
+func GitRefSquash() string { return In(i18n.Locale()).GitRefSquash() }
+
+// GitRefSquash says "Squash"
+// in the language of msgs.
+//
+// Git workbench action or field: Squash.
+func (msgs Messages) GitRefSquash() string {
+	return Catalog.Format(msgs.locale, "gitRefSquash", nil)
+}
+
+// GitRefReasonRead says "Requires write access"
+// in the language the app shows.
+//
+// Git workbench action or field: Requires write access.
+func GitRefReasonRead() string { return In(i18n.Locale()).GitRefReasonRead() }
+
+// GitRefReasonRead says "Requires write access"
+// in the language of msgs.
+//
+// Git workbench action or field: Requires write access.
+func (msgs Messages) GitRefReasonRead() string {
+	return Catalog.Format(msgs.locale, "gitRefReasonRead", nil)
+}
+
+// GitRefReasonOp says "Finish the current Git operation first"
+// in the language the app shows.
+//
+// Git workbench action or field: Finish the current Git operation first.
+func GitRefReasonOp() string { return In(i18n.Locale()).GitRefReasonOp() }
+
+// GitRefReasonOp says "Finish the current Git operation first"
+// in the language of msgs.
+//
+// Git workbench action or field: Finish the current Git operation first.
+func (msgs Messages) GitRefReasonOp() string {
+	return Catalog.Format(msgs.locale, "gitRefReasonOp", nil)
+}
+
+// GitRefReasonCurrent says "Current branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Current branch.
+func GitRefReasonCurrent() string { return In(i18n.Locale()).GitRefReasonCurrent() }
+
+// GitRefReasonCurrent says "Current branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Current branch.
+func (msgs Messages) GitRefReasonCurrent() string {
+	return Catalog.Format(msgs.locale, "gitRefReasonCurrent", nil)
+}
+
+// GitRefReasonDetached says "Requires a checked-out branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Requires a checked-out branch.
+func GitRefReasonDetached() string { return In(i18n.Locale()).GitRefReasonDetached() }
+
+// GitRefReasonDetached says "Requires a checked-out branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Requires a checked-out branch.
+func (msgs Messages) GitRefReasonDetached() string {
+	return Catalog.Format(msgs.locale, "gitRefReasonDetached", nil)
+}
+
+// GitRefReasonTracking says "No upstream configured"
+// in the language the app shows.
+//
+// Git workbench action or field: No upstream configured.
+func GitRefReasonTracking() string { return In(i18n.Locale()).GitRefReasonTracking() }
+
+// GitRefReasonTracking says "No upstream configured"
+// in the language of msgs.
+//
+// Git workbench action or field: No upstream configured.
+func (msgs Messages) GitRefReasonTracking() string {
+	return Catalog.Format(msgs.locale, "gitRefReasonTracking", nil)
+}
+
+// GitRefDirectory says "Worktree directory (repository-relative)"
+// in the language the app shows.
+//
+// Git workbench action or field: Worktree directory (repository-relative).
+func GitRefDirectory() string { return In(i18n.Locale()).GitRefDirectory() }
+
+// GitRefDirectory says "Worktree directory (repository-relative)"
+// in the language of msgs.
+//
+// Git workbench action or field: Worktree directory (repository-relative).
+func (msgs Messages) GitRefDirectory() string {
+	return Catalog.Format(msgs.locale, "gitRefDirectory", nil)
+}
+
+// GitRefRemoteName says "Remote name"
+// in the language the app shows.
+//
+// Git workbench action or field: Remote name.
+func GitRefRemoteName() string { return In(i18n.Locale()).GitRefRemoteName() }
+
+// GitRefRemoteName says "Remote name"
+// in the language of msgs.
+//
+// Git workbench action or field: Remote name.
+func (msgs Messages) GitRefRemoteName() string {
+	return Catalog.Format(msgs.locale, "gitRefRemoteName", nil)
+}
+
+// GitRefTrack says "Upstream branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Upstream branch.
+func GitRefTrack() string { return In(i18n.Locale()).GitRefTrack() }
+
+// GitRefTrack says "Upstream branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Upstream branch.
+func (msgs Messages) GitRefTrack() string {
+	return Catalog.Format(msgs.locale, "gitRefTrack", nil)
+}
+
+// GitRefRemoteOptional says "Also delete on remote (optional)"
+// in the language the app shows.
+//
+// Git workbench action or field: Also delete on remote (optional).
+func GitRefRemoteOptional() string { return In(i18n.Locale()).GitRefRemoteOptional() }
+
+// GitRefRemoteOptional says "Also delete on remote (optional)"
+// in the language of msgs.
+//
+// Git workbench action or field: Also delete on remote (optional).
+func (msgs Messages) GitRefRemoteOptional() string {
+	return Catalog.Format(msgs.locale, "gitRefRemoteOptional", nil)
+}
+
+// GitRefContinue says "Continue Operation"
+// in the language the app shows.
+//
+// Git workbench action or field: Continue Operation.
+func GitRefContinue() string { return In(i18n.Locale()).GitRefContinue() }
+
+// GitRefContinue says "Continue Operation"
+// in the language of msgs.
+//
+// Git workbench action or field: Continue Operation.
+func (msgs Messages) GitRefContinue() string {
+	return Catalog.Format(msgs.locale, "gitRefContinue", nil)
+}
+
+// GitRefAbort says "Abort Operation"
+// in the language the app shows.
+//
+// Git workbench action or field: Abort Operation.
+func GitRefAbort() string { return In(i18n.Locale()).GitRefAbort() }
+
+// GitRefAbort says "Abort Operation"
+// in the language of msgs.
+//
+// Git workbench action or field: Abort Operation.
+func (msgs Messages) GitRefAbort() string {
+	return Catalog.Format(msgs.locale, "gitRefAbort", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

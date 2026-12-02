@@ -9,6 +9,8 @@ import (
 )
 
 type gitField struct {
+	choices                    []string
+	display                    func(string) string
 	label, value               string
 	optional, multiline, check bool
 }
@@ -51,6 +53,17 @@ func (w *Workbench) gitFormView(c *ui.Context, p *theme.Palette) {
 				ui.Text(c, field.label).FontSize(theme.FontCaption).TextColor(p.Text2)
 				rc := c.Key("field-" + strconv.Itoa(i))
 				var e ui.Element
+				if len(field.choices) > 0 {
+					display := field.display
+					if display == nil {
+						display = func(s string) string { return s }
+					}
+					e = selectControl(rc, p, field.label+" · "+display(field.value), &field.value, field.choices, display, false)
+					if i == 0 && !f.danger {
+						e.AutoFocus()
+					}
+					continue
+				}
 				if field.multiline {
 					e = ui.TextAreaBase(rc, &field.value).Height(theme.CommitBoxMax)
 				} else {

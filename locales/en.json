@@ -2201,6 +2201,214 @@
   "@gitBranchName": {
     "description": "Git workbench action or field: Branch name."
   },
+  "gitUnsupportedShelf": "Submodules cannot be shelved",
+  "@gitUnsupportedShelf": {
+    "description": "Git workbench action or field: Submodules cannot be shelved."
+  },
+  "gitPatchTruncated": "Patch preview truncated. Export to read the complete patch.",
+  "@gitPatchTruncated": {
+    "description": "Git workbench action or field: Patch preview truncated. Export to read the complete patch.."
+  },
+  "gitRefsTitle": "Branches and Tags",
+  "@gitRefsTitle": {
+    "description": "Git workbench action or field: Branches and Tags."
+  },
+  "gitRefCheckout": "Check Out",
+  "@gitRefCheckout": {
+    "description": "Git workbench action or field: Check Out."
+  },
+  "gitRefNewFrom": "New Branch from Here",
+  "@gitRefNewFrom": {
+    "description": "Git workbench action or field: New Branch from Here."
+  },
+  "gitRefMerge": "Merge into Current Branch",
+  "@gitRefMerge": {
+    "description": "Git workbench action or field: Merge into Current Branch."
+  },
+  "gitRefRebase": "Rebase Current Branch onto This",
+  "@gitRefRebase": {
+    "description": "Git workbench action or field: Rebase Current Branch onto This."
+  },
+  "gitRefRename": "Rename Branch",
+  "@gitRefRename": {
+    "description": "Git workbench action or field: Rename Branch."
+  },
+  "gitRefDelete": "Delete Branch",
+  "@gitRefDelete": {
+    "description": "Git workbench action or field: Delete Branch."
+  },
+  "gitRefCopyName": "Copy Name",
+  "@gitRefCopyName": {
+    "description": "Git workbench action or field: Copy Name."
+  },
+  "gitRefCopyRef": "Copy Full Ref",
+  "@gitRefCopyRef": {
+    "description": "Git workbench action or field: Copy Full Ref."
+  },
+  "gitRefLog": "Filter Log by Branch",
+  "@gitRefLog": {
+    "description": "Git workbench action or field: Filter Log by Branch."
+  },
+  "gitRefShow": "Show in Log",
+  "@gitRefShow": {
+    "description": "Git workbench action or field: Show in Log."
+  },
+  "gitRefCompare": "Compare with Current Branch",
+  "@gitRefCompare": {
+    "description": "Git workbench action or field: Compare with Current Branch."
+  },
+  "gitRefPushTag": "Push Tag",
+  "@gitRefPushTag": {
+    "description": "Git workbench action or field: Push Tag."
+  },
+  "gitRefDeleteTag": "Delete Tag",
+  "@gitRefDeleteTag": {
+    "description": "Git workbench action or field: Delete Tag."
+  },
+  "gitRefDeleteRemote": "Delete Remote Branch",
+  "@gitRefDeleteRemote": {
+    "description": "Git workbench action or field: Delete Remote Branch."
+  },
+  "gitRefUpstream": "Set Upstream",
+  "@gitRefUpstream": {
+    "description": "Git workbench action or field: Set Upstream."
+  },
+  "gitRefUnsetUpstream": "Unset Upstream",
+  "@gitRefUnsetUpstream": {
+    "description": "Git workbench action or field: Unset Upstream."
+  },
+  "gitRefWorktree": "Check Out in New Worktree",
+  "@gitRefWorktree": {
+    "description": "Git workbench action or field: Check Out in New Worktree."
+  },
+  "gitRefUpdate": "Update Project",
+  "@gitRefUpdate": {
+    "description": "Git workbench action or field: Update Project."
+  },
+  "gitRefNew": "New Branch",
+  "@gitRefNew": {
+    "description": "Git workbench action or field: New Branch."
+  },
+  "gitRefNewTag": "New Tag",
+  "@gitRefNewTag": {
+    "description": "Git workbench action or field: New Tag."
+  },
+  "gitRefCheckoutRevision": "Check Out Revision",
+  "@gitRefCheckoutRevision": {
+    "description": "Git workbench action or field: Check Out Revision."
+  },
+  "gitRefRevision": "Revision",
+  "@gitRefRevision": {
+    "description": "Git workbench action or field: Revision."
+  },
+  "gitRefTagName": "Tag name",
+  "@gitRefTagName": {
+    "description": "Git workbench action or field: Tag name."
+  },
+  "gitRefTagMessage": "Annotation (optional)",
+  "@gitRefTagMessage": {
+    "description": "Git workbench action or field: Annotation (optional)."
+  },
+  "gitRefCheckoutNew": "Check out the new branch",
+  "@gitRefCheckoutNew": {
+    "description": "Git workbench action or field: Check out the new branch."
+  },
+  "gitRefForceDelete": "Delete Unmerged Branch",
+  "@gitRefForceDelete": {
+    "description": "Git workbench action or field: Delete Unmerged Branch."
+  },
+  "gitRefStrategy": "Strategy",
+  "@gitRefStrategy": {
+    "description": "Git workbench action or field: Strategy."
+  },
+  "gitRefCheckoutSmart": "Stash, switch and restore",
+  "@gitRefCheckoutSmart": {
+    "description": "Git workbench action or field: Stash, switch and restore."
+  },
+  "gitRefCheckoutForce": "Discard blocking local changes",
+  "@gitRefCheckoutForce": {
+    "description": "Git workbench action or field: Discard blocking local changes."
+  },
+  "gitRefLocal": "Local branches",
+  "@gitRefLocal": {
+    "description": "Git workbench action or field: Local branches."
+  },
+  "gitRefRemote": "Remote branches",
+  "@gitRefRemote": {
+    "description": "Git workbench action or field: Remote branches."
+  },
+  "gitRefTagGroup": "Tags",
+  "@gitRefTagGroup": {
+    "description": "Git workbench action or field: Tags."
+  },
+  "gitRefRecent": "Recent branches",
+  "@gitRefRecent": {
+    "description": "Git workbench action or field: Recent branches."
+  },
+  "gitRefSmartStash": "Stash local changes and restore afterwards",
+  "@gitRefSmartStash": {
+    "description": "Git workbench action or field: Stash local changes and restore afterwards."
+  },
+  "gitRefNoFF": "Always create a merge commit",
+  "@gitRefNoFF": {
+    "description": "Git workbench action or field: Always create a merge commit."
+  },
+  "gitRefNoCommit": "Merge without committing",
+  "@gitRefNoCommit": {
+    "description": "Git workbench action or field: Merge without committing."
+  },
+  "gitRefDefault": "Default",
+  "@gitRefDefault": {
+    "description": "Git workbench action or field: Default."
+  },
+  "gitRefSquash": "Squash",
+  "@gitRefSquash": {
+    "description": "Git workbench action or field: Squash."
+  },
+  "gitRefReasonRead": "Requires write access",
+  "@gitRefReasonRead": {
+    "description": "Git workbench action or field: Requires write access."
+  },
+  "gitRefReasonOp": "Finish the current Git operation first",
+  "@gitRefReasonOp": {
+    "description": "Git workbench action or field: Finish the current Git operation first."
+  },
+  "gitRefReasonCurrent": "Current branch",
+  "@gitRefReasonCurrent": {
+    "description": "Git workbench action or field: Current branch."
+  },
+  "gitRefReasonDetached": "Requires a checked-out branch",
+  "@gitRefReasonDetached": {
+    "description": "Git workbench action or field: Requires a checked-out branch."
+  },
+  "gitRefReasonTracking": "No upstream configured",
+  "@gitRefReasonTracking": {
+    "description": "Git workbench action or field: No upstream configured."
+  },
+  "gitRefDirectory": "Worktree directory (repository-relative)",
+  "@gitRefDirectory": {
+    "description": "Git workbench action or field: Worktree directory (repository-relative)."
+  },
+  "gitRefRemoteName": "Remote name",
+  "@gitRefRemoteName": {
+    "description": "Git workbench action or field: Remote name."
+  },
+  "gitRefTrack": "Upstream branch",
+  "@gitRefTrack": {
+    "description": "Git workbench action or field: Upstream branch."
+  },
+  "gitRefRemoteOptional": "Also delete on remote (optional)",
+  "@gitRefRemoteOptional": {
+    "description": "Git workbench action or field: Also delete on remote (optional)."
+  },
+  "gitRefContinue": "Continue Operation",
+  "@gitRefContinue": {
+    "description": "Git workbench action or field: Continue Operation."
+  },
+  "gitRefAbort": "Abort Operation",
+  "@gitRefAbort": {
+    "description": "Git workbench action or field: Abort Operation."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

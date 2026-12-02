@@ -178,6 +178,14 @@ func (w *Workbench) chooseBranch(it branchItem) {
 	} else if it.branch.Current {
 		return
 	}
+	if !create {
+		if it.branch.Remote {
+			w.refAction("checkout", browserRef{CommitRef: gitx.CommitRef{Name: it.branch.Name, Kind: gitx.RefRemote}}, g.operation)
+		} else {
+			w.checkoutRef(gitx.CheckoutTarget{Branch: name})
+		}
+		return
+	}
 	g.busy = true
 	cmdName := "checkout " + name
 	if create {

@@ -784,8 +784,9 @@ func (w *Workbench) gitMenuEntries() []menuEntry {
 		}
 	}
 	return []menuEntry{
+		{Icon: icons.Branch, Label: locales.GitRefsTitle(), Disabled: !ok, Do: w.openRefBrowser},
 		{Icon: icons.Files, Label: locales.GitShelves(), Disabled: !ok, Do: w.openShelves},
-		{Icon: icons.Recent, Label: locales.GitStashes(), Disabled: !ok, Do: w.openStashes},
+		{Icon: icons.Recent, Label: w.stashLabel(), Disabled: !ok, Do: w.openStashes},
 		{Icon: icons.Diff, Label: locales.GitImportPatch(), Disabled: !ok, Do: w.patchForm},
 		{Icon: icons.Diff, Label: locales.GitCompareRefs(), Disabled: !ok, Do: func() { w.compareForm("HEAD", "") }},
 		{Icon: icons.Terminal, Label: locales.GitOpenConsole(), Do: w.openGitConsole},

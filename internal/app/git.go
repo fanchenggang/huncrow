@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"math"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -116,18 +117,22 @@ type gitRow struct {
 // statusResult is the status read in the background: seq orders the
 // reads, which apply only when newer than the last applied.
 type statusResult struct {
-	seq     uint64
-	st      gitx.Status
-	err     error
-	last    gitx.Commit
-	lastErr error
+	operation  gitx.OperationState
+	stashCount int
+	seq        uint64
+	st         gitx.Status
+	err        error
+	last       gitx.Commit
+	lastErr    error
 }
 
 // gitState is the Git view's state: the repository of the folder open,
 // the status last read, and what runs on it. Its methods run on the main
 // thread, but for seq, which the reads take in the background.
 type gitState struct {
-	repo *gitx.Repo
+	operation  gitx.OperationState
+	stashCount int
+	repo       *gitx.Repo
 	// failure tells why there is no repository, failMsg in Git's words.
 	failure gitFailure
 	failMsg string
@@ -240,7 +245,8 @@ type gitState struct {
 // background.
 func (g *gitState) read(ctx context.Context, repo *gitx.Repo) statusResult {
 	r := statusResult{seq: g.seq.Add(1)}
-	r.st, r.err = repo.Status(ctx)
+	snapshot, err := repo.WorkbenchStatus(ctx, math.MaxInt)
+	r.st, r.err, r.operation, r.stashCount = snapshot.Status, err, snapshot.Operation, snapshot.StashCount
 	if r.err == nil {
 		r.last, r.lastErr = repo.LastCommit(ctx)
 	}
@@ -413,6 +419,7 @@ func (w *Workbench) closeRepo() {
 		g.cancel = nil
 	}
 	g.repo, g.opening, g.loaded, g.hasLast = nil, false, false, false
+	g.operation, g.stashCount = gitx.OperationState{}, -1
 	g.status, g.last, g.readErr = gitx.Status{}, gitx.Commit{}, ""
 	g.marks, g.dirs, g.byRel, g.rows = nil, nil, nil, nil
 	g.conflictFiles, g.trackedFiles, g.untrackedFiles = nil, nil, nil
@@ -554,6 +561,7 @@ func (w *Workbench) applyStatus(res statusResult) {
 	}
 	g.readErr = ""
 	g.status, g.loaded = res.st, true
+	g.operation, g.stashCount = res.operation, res.stashCount
 	g.last, g.hasLast = res.last, res.lastErr == nil
 	w.indexStatus()
 	w.git.changelists.rebuildGroups(w.git.status.Files)

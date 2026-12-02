@@ -35,15 +35,20 @@ func gitReadUI[T any](w *Workbench, read func(context.Context, *gitx.Repo) (T, e
 	}()
 }
 func (w *Workbench) gitMutation(op string, run func(context.Context, *gitx.Repo) error) {
+	w.mutateGitThen(run, func(err error) {
+		if err != nil {
+			w.gitFailed(err, op)
+		}
+	})
+}
+func (w *Workbench) mutateGitThen(run func(context.Context, *gitx.Repo) error, done func(error)) {
 	if w.git.repo == nil || w.git.busy {
 		return
 	}
 	w.git.busy = true
 	w.gitWrite(run, func(err error) {
 		w.git.busy = false
-		if err != nil {
-			w.gitFailed(err, op)
-		}
+		done(err)
 		for _, t := range w.tabs {
 			if t.review != nil && t.review.repo == w.git.repo && t.review.mutable {
 				w.loadGitReview(t, t.review.source, true)
@@ -65,6 +70,24 @@ func (w *Workbench) shelveForm(paths []string) {
 	if len(paths) == 0 {
 		return
 	}
+	checked := slices.Sorted(maps.Keys(w.git.selectedFiles))
+	row := ""
+	if len(paths) == 1 {
+		row = paths[0]
+	} else {
+		checked = paths
+	}
+	gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.ShelfSelection, error) {
+		return r.ShelfSelection(ctx, row, checked)
+	}, func(sel gitx.ShelfSelection) {
+		if len(sel.Submodules) > 0 {
+			w.ask = &askRequest{open: true, title: locales.GitUnsupportedShelf(), body: strings.Join(sel.Submodules, "\n")}
+			return
+		}
+		w.shelvePathsForm(sel.Paths)
+	})
+}
+func (w *Workbench) shelvePathsForm(paths []string) {
 	label := locales.GitShelveSelected()
 	w.askGitForm(gitForm{title: label, hint: strings.Join(paths, " · "), accept: label, fields: []gitField{{label: locales.GitShelfName()}}, submit: func(a []string) {
 		w.gitMutation("shelve", func(ctx context.Context, r *gitx.Repo) error { _, err := r.ShelfCreate(ctx, a[0], paths); return err })
@@ -105,14 +128,19 @@ func (w *Workbench) openShelfDetails(s gitx.ShelfEntry) {
 		for _, f := range s.Files {
 			res.rows = append(res.rows, reviewRow{title: f.Path, note: string(f.Status)})
 		}
-		patch, err := r.ShelfPatch(ctx, s.ID)
+		patch, truncated, err := r.ShelfPatchPreview(ctx, s.ID)
+		if truncated {
+			res.hint = locales.GitPatchTruncated()
+		}
 		if err != nil {
 			return res, err
 		}
 		for line := range strings.SplitSeq(strings.TrimSuffix(string(patch), "\n"), "\n") {
 			res.rows = append(res.rows, reviewRow{title: line})
 		}
-		res.actions = []menuEntry{{Icon: icons.Restore, Label: locales.GitUnshelve(), Do: func() { w.unshelveForm(s) }}, {Icon: icons.Save, Label: locales.GitExportPatch(), Do: func() { w.savePatch(patch) }}}
+		res.actions = []menuEntry{{Icon: icons.Restore, Label: locales.GitUnshelve(), Do: func() { w.unshelveForm(s) }}, {Icon: icons.Save, Label: locales.GitExportPatch(), Do: func() {
+			w.exportPatch(func(ctx context.Context, r *gitx.Repo) ([]byte, error) { return r.ShelfPatch(ctx, s.ID) })
+		}}}
 		return res, nil
 	})
 }
