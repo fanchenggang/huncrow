@@ -23,43 +23,54 @@ const (
 
 // Settings is a mutable snapshot for use by one goroutine unless callers synchronize shared access.
 type Settings struct {
-	Locale                 string
-	Theme                  Theme
-	ColorTheme             string
-	ColorCustomizations    map[string]string
-	WorkbenchTabsWrap      bool
-	WorkbenchKeymap        string
-	EditorFontSize         float32
-	EditorFontFamily       string
-	EditorTabSize          int
-	EditorInsertSpaces     bool
-	EditorDetectIndent     bool
-	EditorWordWrap         bool
-	EditorLineNumbers      bool
-	EditorSelectionMode    string
-	EditorWordWrapColumn   int // Zero follows the viewport width.
-	EditorRenderWhitespace string
-	EditorCursorShape      string
-	EditorIndentGuides     bool
-	EditorScrollPastEnd    bool
-	FilesEncoding          string
-	FilesEOL               string
-	FilesTrimTrailing      bool
-	FilesFinalNewline      bool
-	FilesAutoSave          string
-	FilesAutoSaveDelay     int
-	FilesExclude           []string
-	SearchExclude          []string
-	SearchUseIgnore        bool
-	GitPath                string
-	GitAutoFetch           bool
-	TerminalShell          string
-	TerminalFontSize       float32
-	TerminalEnv            map[string]string
-	LSPServers             map[string][]string
-	LSPEnabled             bool
-	UpdateAutoCheck        bool
-	UpdateCheckInterval    string
+	Locale                          string
+	Theme                           Theme
+	ColorTheme                      string
+	ColorCustomizations             map[string]string
+	WorkbenchTabsWrap               bool
+	WorkbenchKeymap                 string
+	EditorFontSize                  float32
+	EditorFontFamily                string
+	EditorTabSize                   int
+	EditorInsertSpaces              bool
+	EditorDetectIndent              bool
+	EditorWordWrap                  bool
+	EditorLineNumbers               bool
+	EditorSelectionMode             string
+	EditorWordWrapColumn            int // Zero follows the viewport width.
+	EditorRenderWhitespace          string
+	EditorCursorShape               string
+	EditorIndentGuides              bool
+	EditorScrollPastEnd             bool
+	FilesEncoding                   string
+	FilesEOL                        string
+	FilesTrimTrailing               bool
+	FilesFinalNewline               bool
+	FilesAutoSave                   string
+	FilesAutoSaveDelay              int
+	FilesExclude                    []string
+	SearchExclude                   []string
+	SearchUseIgnore                 bool
+	GitPath                         string
+	GitAutoFetch                    bool
+	GitAutoRefresh                  bool
+	GitRefreshIntervalSec           int
+	GitDiffMode                     string
+	GitLogPageSize                  int
+	GitAfterCommit                  string
+	GitDateFormat                   string
+	GitCompact                      bool
+	GitAutoOpenConflicts            bool
+	GitMergeAutoApplyNonConflicting bool
+	GitBlameRenderer                bool
+	GitChangelistGrouping           bool
+	TerminalShell                   string
+	TerminalFontSize                float32
+	TerminalEnv                     map[string]string
+	LSPServers                      map[string][]string
+	LSPEnabled                      bool
+	UpdateAutoCheck                 bool
+	UpdateCheckInterval             string
 }
 
 // Defaults returns a fresh snapshot with the application's default settings.
@@ -87,6 +98,13 @@ func Defaults() Settings {
 		FilesExclude:           []string{".git", ".DS_Store", "Thumbs.db"},
 		SearchExclude:          []string{"**/node_modules", "**/dist", "**/build"},
 		SearchUseIgnore:        true,
+		GitAutoRefresh:         true,
+		GitRefreshIntervalSec:  3,
+		GitDiffMode:            "unified",
+		GitLogPageSize:         100,
+		GitAfterCommit:         "stay",
+		GitDateFormat:          "absolute",
+		GitAutoOpenConflicts:   true,
 		TerminalFontSize:       13,
 		TerminalEnv:            map[string]string{},
 		LSPServers:             map[string][]string{},

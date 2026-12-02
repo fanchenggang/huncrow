@@ -57,6 +57,17 @@ var fields = [...]settingField{
 	field("search.useIgnoreFiles", func(s *Settings) *bool { return &s.SearchUseIgnore }, nil),
 	field("git.path", func(s *Settings) *string { return &s.GitPath }, nil),
 	field("git.autofetch", func(s *Settings) *bool { return &s.GitAutoFetch }, nil),
+	field("git.autoRefresh", func(s *Settings) *bool { return &s.GitAutoRefresh }, nil),
+	field("git.refreshIntervalSec", func(s *Settings) *int { return &s.GitRefreshIntervalSec }, intRange(1, 10)),
+	enumField("git.diffMode", func(s *Settings) *string { return &s.GitDiffMode }, "unified", "split"),
+	field("git.logPageSize", func(s *Settings) *int { return &s.GitLogPageSize }, validateLogPageSize),
+	enumField("git.afterCommit", func(s *Settings) *string { return &s.GitAfterCommit }, "stay", "log"),
+	enumField("git.dateFormat", func(s *Settings) *string { return &s.GitDateFormat }, "absolute", "relative"),
+	field("git.compact", func(s *Settings) *bool { return &s.GitCompact }, nil),
+	field("git.autoOpenConflicts", func(s *Settings) *bool { return &s.GitAutoOpenConflicts }, nil),
+	field("git.mergeAutoApplyNonConflicting", func(s *Settings) *bool { return &s.GitMergeAutoApplyNonConflicting }, nil),
+	field("git.blameRenderer", func(s *Settings) *bool { return &s.GitBlameRenderer }, nil),
+	field("git.changelistGrouping", func(s *Settings) *bool { return &s.GitChangelistGrouping }, nil),
 	field("terminal.shell", func(s *Settings) *string { return &s.TerminalShell }, nil),
 	field("terminal.fontSize", func(s *Settings) *float32 { return &s.TerminalFontSize }, validateFontSize),
 	field("terminal.env", func(s *Settings) *map[string]string { return &s.TerminalEnv }, validateTerminalEnv),
@@ -111,6 +122,13 @@ func enumField[T ~string](key string, access func(*Settings) *T, values ...strin
 	})
 	entry.enum = values
 	return entry
+}
+
+func validateLogPageSize(size int, _ []byte) error {
+	if size != 50 && size != 100 && size != 200 {
+		return errors.New("expected a page size of 50, 100 or 200")
+	}
+	return nil
 }
 
 func containsNull(raw []byte) bool {

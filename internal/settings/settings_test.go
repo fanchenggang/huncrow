@@ -20,11 +20,15 @@ func TestDefaultsAndKeys(t *testing.T) {
 		`files.encoding="utf-8"`, `files.eol="auto"`, `files.trimTrailingWhitespace=false`,
 		`files.insertFinalNewline=false`, `files.autoSave="off"`, `files.autoSaveDelay=1000`,
 		`files.exclude=[".git",".DS_Store","Thumbs.db"]`, `search.exclude=["**/node_modules","**/dist","**/build"]`,
-		`search.useIgnoreFiles=true`, `git.path=""`, `git.autofetch=false`, `terminal.shell=""`,
+		`search.useIgnoreFiles=true`, `git.path=""`, `git.autofetch=false`,
+		`git.autoRefresh=true`, `git.refreshIntervalSec=3`, `git.diffMode="unified"`, `git.logPageSize=100`, `git.afterCommit="stay"`, `git.dateFormat="absolute"`, `git.compact=false`, `git.autoOpenConflicts=true`, `git.mergeAutoApplyNonConflicting=false`, `git.blameRenderer=false`, `git.changelistGrouping=false`, `terminal.shell=""`,
 		`terminal.fontSize=13`, `terminal.env={}`, `lsp.servers={}`, `lsp.enabled=true`,
 		`update.autoCheck=true`, `update.checkInterval="6h"`,
 	}
 	enums := map[string][]string{
+		"git.diffMode":            {"unified", "split"},
+		"git.afterCommit":         {"stay", "log"},
+		"git.dateFormat":          {"absolute", "relative"},
 		"workbench.theme":         {"system", "light", "dark"},
 		"workbench.keymap":        {"vscode", "jetbrains"},
 		"editor.selectionMode":    {"line", "column"},
