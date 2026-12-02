@@ -385,7 +385,7 @@ func (w *Workbench) loaded(t *docTab, doc *document.Doc, err error, long bool, p
 // it changed: one changed loads again unless t has unsaved changes, which
 // the banner asks about, and one deleted strikes the tab through.
 func (w *Workbench) check(t *docTab) {
-	if t.kind == kindLoading || t.kind == kindFailed || t.kind == kindSettings || t.kind == kindDiff {
+	if t.kind == kindLoading || t.kind == kindFailed || t.kind == kindSettings || t.kind == kindDiff || t.kind == kindCommit {
 		return
 	}
 	if saving := w.savingTab(t); saving != nil {
@@ -794,6 +794,8 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 		w.fileReadNotice(c, p, t, gs)
 	case kindSettings:
 		w.settingsView(c, p)
+	case kindCommit:
+		w.commitArea(c, p, t)
 	case kindDiff:
 		w.diffArea(c, p, t)
 	}
@@ -1018,9 +1020,9 @@ func (w *Workbench) pathBarFor(c *ui.Context, p *theme.Palette, gi int) {
 			w.setActiveGroup(gi)
 			w.wrap = !w.wrap
 		})
-		more := IconButton{Icon: icons.More, Label: locales.ActionMore(), Disabled: t == nil || t.kind == kindSettings}.
+		more := IconButton{Icon: icons.More, Label: locales.ActionMore(), Disabled: t == nil || t.file() == ""}.
 			Build(c.Key("editor-tools-" + gs))
-		if t != nil && t.kind != kindSettings {
+		if t != nil && t.file() != "" {
 			tab := t
 			w.popupMenu(c, p, more, popupMenuOptions{
 				ID:        "editor-more-" + gs,

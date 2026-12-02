@@ -359,6 +359,12 @@ func (w *Workbench) populatePeerTab(dst, src *docTab) {
 		dst.err = src.err
 	case kindSettings:
 		dst.kind = kindSettings
+	case kindCommit:
+		dst.kind = kindCommit
+		dst.commit = &commitDoc{repo: src.commit.repo, commit: src.commit.commit, detail: src.commit.detail}
+		if dst.commit.detail == nil {
+			w.loadCommitTab(dst)
+		}
 	case kindDiff:
 		dst.kind = kindDiff
 		if src.diff != nil {

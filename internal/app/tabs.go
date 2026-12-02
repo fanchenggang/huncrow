@@ -37,6 +37,7 @@ const (
 	kindSettings
 	// kindDiff is a diff of a file, whose path diffPath makes.
 	kindDiff
+	kindCommit
 )
 
 // tabInfo is a note on how a text file opened, which the info banner
@@ -155,7 +156,8 @@ type docTab struct {
 	// file's version in HEAD.
 	baseGen uint64
 	// diff is what a diff tab compares.
-	diff *diffDoc
+	diff   *diffDoc
+	commit *commitDoc
 
 	// LSP document sync, word indexing, diagnostic backgrounds, and request state.
 	lspOpen    bool
@@ -222,6 +224,8 @@ func (t *docTab) name() string {
 		return locales.SettingsTitle()
 	case kindDiff:
 		return diffTabName(t.diff)
+	case kindCommit:
+		return locales.GitCommitTab(t.commit.commit.Short)
 	}
 	return filepath.Base(t.path)
 }
@@ -229,7 +233,7 @@ func (t *docTab) name() string {
 // file is the file t shows, or compares; "" for none.
 func (t *docTab) file() string {
 	switch t.kind {
-	case kindSettings:
+	case kindSettings, kindCommit:
 		return ""
 	case kindDiff:
 		return t.diff.file
@@ -309,7 +313,7 @@ func (w *Workbench) place() navEntry {
 	if t == nil {
 		return navEntry{}
 	}
-	if t.kind == kindDiff {
+	if t.kind == kindDiff || t.kind == kindCommit {
 		return navEntry{}
 	}
 	e := navEntry{Path: t.path, access: t.access}
@@ -380,7 +384,20 @@ func (w *Workbench) openDocument(path string, preview bool, gi int, access docum
 	w.nav.Visit(w.place())
 	peer := w.scopedTab(path, 1-gi, access)
 	sharePeer := canSharePeer(peer)
-	if preview {
+	t := w.insertDocTab(docTab{group: gi, path: path, scope: scope, access: access, preview: preview})
+	if sharePeer {
+		w.populatePeerTab(t, peer)
+	} else {
+		w.load(t, false)
+	}
+	return t
+}
+
+// insertDocTab places a new document in its group, reusing a clean preview when possible.
+func (w *Workbench) insertDocTab(next docTab) *docTab {
+	gi := next.group
+	w.bottomMax = false
+	if next.preview {
 		for _, t := range w.tabs {
 			if t.group == gi && t.preview && !t.needsClosePrompt() && w.savingTab(t) == nil && !w.tree.changingPath(t.path) {
 				releaseMedia(t)
@@ -390,31 +407,23 @@ func (w *Workbench) openDocument(path string, preview bool, gi int, access docum
 				} else {
 					w.lspCloseTab(t)
 				}
-				*t = docTab{id: t.id, group: gi, path: path, scope: scope, access: access, preview: true}
+				next.id = t.id
+				*t = next
 				w.activeGroup = gi
 				w.groupActive[gi] = t.id
 				w.active = t.id
-				if sharePeer {
-					w.populatePeerTab(t, peer)
-				} else {
-					w.load(t, false)
-				}
 				return t
 			}
 		}
 	}
-	t := &docTab{id: w.nextID, group: gi, path: path, scope: scope, access: access, preview: preview}
+	next.id = w.nextID
+	t := &next
 	w.nextID++
 	at := w.insertIndexForGroup(gi)
 	w.tabs = slices.Insert(w.tabs, at, t)
 	w.activeGroup = gi
 	w.groupActive[gi] = t.id
 	w.active = t.id
-	if sharePeer {
-		w.populatePeerTab(t, peer)
-	} else {
-		w.load(t, false)
-	}
 	return t
 }
 
@@ -715,6 +724,8 @@ func (w *Workbench) tabOverflowMenuEntriesFor(gi int) []menuEntry {
 		switch t.kind {
 		case kindSettings:
 			entry.Icon = icons.Settings
+		case kindCommit:
+			entry.Icon = icons.Commit
 		case kindDiff:
 			entry.Icon = icons.Diff
 		default:
@@ -1026,6 +1037,8 @@ func (w *Workbench) tabContents(c *ui.Context, p *theme.Palette, t *docTab, grou
 		gu.tabRevealID = 0
 	}
 	switch t.kind {
+	case kindCommit:
+		b.Tooltip(t.commit.commit.Subject)
 	case kindSettings:
 		b.Tooltip(name)
 	case kindDiff:
@@ -1060,6 +1073,8 @@ func (w *Workbench) tabContents(c *ui.Context, p *theme.Palette, t *docTab, grou
 		switch t.kind {
 		case kindSettings:
 			ui.Icon(c, icons.Settings).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
+		case kindCommit:
+			ui.Icon(c, icons.Commit).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
 		case kindDiff:
 			ui.Icon(c, icons.Diff).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
 		default:

@@ -214,7 +214,9 @@ func (w *Workbench) gitGraphRow(row ui.ListRow, p *theme.Palette, r gitGraphRow)
 func (w *Workbench) activateGitGraphRow(row gitGraphRow) {
 	switch row.kind {
 	case graphRowCommit:
-		w.toggleCommitExpand(row.hash)
+		if row.commitIdx >= 0 && row.commitIdx < len(w.git.history) {
+			w.openCommitTab(w.git.history[row.commitIdx])
+		}
 	case graphRowDetailFile:
 		if detail, ok := w.git.details[row.hash]; ok {
 			w.openCommitDiff(detail, row.file)
@@ -284,13 +286,16 @@ func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 		}
 	})
 	if e.RowClicked() {
-		w.toggleCommitExpand(cm.Hash)
+		w.openCommitTab(cm)
 	}
 	w.contextMenu(e, func() []menuEntry { return w.commitContextMenuEntries(cm) })
 }
 
 func (w *Workbench) commitContextMenuEntries(cm gitx.LogCommit) []menuEntry {
 	entries := []menuEntry{
+		{Icon: icons.Commit, Label: locales.GitOpenCommitDetails(), Do: func() { w.openCommitTab(cm) }},
+		{Icon: icons.Files, Label: locales.GitSidebarCommitFiles(), Checked: w.git.expandedHash == cm.Hash, Do: func() { w.toggleCommitExpand(cm.Hash) }},
+		{Sep: true},
 		{
 			Icon:  icons.Copy,
 			Label: locales.GitCopyHash(),
@@ -380,11 +385,14 @@ func (w *Workbench) gitCommitMetaRow(row ui.ListRow, p *theme.Palette, hash stri
 }
 
 func (w *Workbench) gitCommitFileRow(row ui.ListRow, p *theme.Palette, hash string, f gitx.CommitFile) {
-	c := row.Context
 	detail, ok := w.git.details[hash]
-	if !ok {
-		return
+	if ok {
+		commitFileRow(row, p, f, func() { w.openCommitDiff(detail, f) })
 	}
+}
+
+func commitFileRow(row ui.ListRow, p *theme.Palette, f gitx.CommitFile, open func()) {
+	c := row.Context
 	mark := commitFileMark(f.Status)
 	name, dir := path.Base(f.Path), path.Dir(f.Path)
 	if dir == "." {
@@ -415,7 +423,7 @@ func (w *Workbench) gitCommitFileRow(row ui.ListRow, p *theme.Palette, hash stri
 				Width(theme.GitLetterWidth).TextAlign(ui.Center).Shrink(0).Label(markName(mark)).Tooltip(markName(mark))
 		})
 		if e.RowClicked() {
-			w.openCommitDiff(detail, f)
+			open()
 		}
 	})
 }

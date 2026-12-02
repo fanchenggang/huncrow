@@ -2099,6 +2099,28 @@
   "@gitCopyMessage": {
     "description": "Action label to copy a commit's subject or message."
   },
+  "gitCommitTab": "Commit {short}",
+  "@gitCommitTab": {
+    "description": "Title of a commit detail editor tab.",
+    "placeholders": {
+      "short": {
+        "type": "String",
+        "example": "a1b2c3d"
+      }
+    }
+  },
+  "gitOpenCommitDetails": "Open commit details",
+  "@gitOpenCommitDetails": {
+    "description": "Show the commit, message and changed files in an editor tab."
+  },
+  "gitSidebarCommitFiles": "Show changed files in sidebar",
+  "@gitSidebarCommitFiles": {
+    "description": "Toggle a compact changed-files drawer under a commit."
+  },
+  "gitCommitRepoClosed": "The repository for this commit is closed.",
+  "@gitCommitRepoClosed": {
+    "description": "A commit detail tab whose source repository was closed."
+  },
   "gitHashCopied": "Copied {short}",
   "@gitHashCopied": {
     "description": "Toast shown after copying a commit hash.",

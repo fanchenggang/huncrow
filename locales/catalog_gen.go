@@ -6254,6 +6254,62 @@ func (msgs Messages) GitCopyMessage() string {
 	return Catalog.Format(msgs.locale, "gitCopyMessage", nil)
 }
 
+// GitCommitTab says "Commit {short}"
+// in the language the app shows.
+//
+// Title of a commit detail editor tab.
+func GitCommitTab(short string) string { return In(i18n.Locale()).GitCommitTab(short) }
+
+// GitCommitTab says "Commit {short}"
+// in the language of msgs.
+//
+// Title of a commit detail editor tab.
+func (msgs Messages) GitCommitTab(short string) string {
+	return Catalog.Format(msgs.locale, "gitCommitTab", map[string]any{"short": short})
+}
+
+// GitOpenCommitDetails says "Open commit details"
+// in the language the app shows.
+//
+// Show the commit, message and changed files in an editor tab.
+func GitOpenCommitDetails() string { return In(i18n.Locale()).GitOpenCommitDetails() }
+
+// GitOpenCommitDetails says "Open commit details"
+// in the language of msgs.
+//
+// Show the commit, message and changed files in an editor tab.
+func (msgs Messages) GitOpenCommitDetails() string {
+	return Catalog.Format(msgs.locale, "gitOpenCommitDetails", nil)
+}
+
+// GitSidebarCommitFiles says "Show changed files in sidebar"
+// in the language the app shows.
+//
+// Toggle a compact changed-files drawer under a commit.
+func GitSidebarCommitFiles() string { return In(i18n.Locale()).GitSidebarCommitFiles() }
+
+// GitSidebarCommitFiles says "Show changed files in sidebar"
+// in the language of msgs.
+//
+// Toggle a compact changed-files drawer under a commit.
+func (msgs Messages) GitSidebarCommitFiles() string {
+	return Catalog.Format(msgs.locale, "gitSidebarCommitFiles", nil)
+}
+
+// GitCommitRepoClosed says "The repository for this commit is closed."
+// in the language the app shows.
+//
+// A commit detail tab whose source repository was closed.
+func GitCommitRepoClosed() string { return In(i18n.Locale()).GitCommitRepoClosed() }
+
+// GitCommitRepoClosed says "The repository for this commit is closed."
+// in the language of msgs.
+//
+// A commit detail tab whose source repository was closed.
+func (msgs Messages) GitCommitRepoClosed() string {
+	return Catalog.Format(msgs.locale, "gitCommitRepoClosed", nil)
+}
+
 // GitHashCopied says "Copied {short}"
 // in the language the app shows.
 //

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
-	"slices"
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
@@ -154,26 +153,7 @@ func (w *Workbench) openDiffDoc(path string, d *diffDoc) {
 		return
 	}
 	w.nav.Visit(w.place())
-	var t *docTab
-	for _, p := range w.tabs {
-		if p.preview && !p.dirty() && !p.saving {
-			releaseMedia(p)
-			*p = docTab{id: p.id, path: path, preview: true}
-			t = p
-			break
-		}
-	}
-	if t == nil {
-		t = &docTab{id: w.nextID, path: path, preview: true}
-		w.nextID++
-		at := len(w.tabs)
-		if i := slices.Index(w.tabIDs(), w.active); i >= 0 {
-			at = i + 1
-		}
-		w.tabs = slices.Insert(w.tabs, at, t)
-	}
-	t.kind, t.diff = kindDiff, d
-	w.active = t.id
+	t := w.insertDocTab(docTab{group: w.activeGroup, path: path, kind: kindDiff, preview: true, diff: d})
 	w.loadDiff(t)
 }
 
