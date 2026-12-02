@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
+
 	"strconv"
 	"strings"
 	"time"
@@ -125,6 +125,10 @@ func (r *Repo) PlanRebase(ctx context.Context, base string) (RebasePlan, error) 
 // InteractiveRebase validates the full permutation against fresh history before
 // handing the edited sequence to Git. Edit and conflict stops return Open=true.
 func (r *Repo) InteractiveRebase(ctx context.Context, plan RebasePlan, entries []RebaseEntry, updateRefs, stash bool) (IntegrationResult, error) {
+	return r.interactiveRebase(ctx, plan, entries, updateRefs, stash, true)
+}
+
+func (r *Repo) interactiveRebase(ctx context.Context, plan RebasePlan, entries []RebaseEntry, updateRefs, stash, confirmPushed bool) (IntegrationResult, error) {
 	var out IntegrationResult
 	err := r.write(ctx, func() error {
 		p, err := r.PlanRebase(ctx, plan.Base)
@@ -139,6 +143,9 @@ func (r *Repo) InteractiveRebase(ctx context.Context, plan RebasePlan, entries [
 		}
 		if updateRefs && !p.SupportsUpdateRefs {
 			return errors.New("gitx: updating branches requires Git 2.38 or newer")
+		}
+		if !confirmPushed && rewritesPushed(p, entries, firstRewritten(p, entries)) {
+			return errors.New("gitx: confirm rewriting published commits")
 		}
 		todo, err := r.rebaseTodo(ctx, p, entries, updateRefs, true)
 		if err != nil {
@@ -168,13 +175,80 @@ func (r *Repo) PreviewRebase(ctx context.Context, p RebasePlan, entries []Rebase
 	return r.rebaseTodo(ctx, p, entries, updateRefs, false)
 }
 
+func rebaseProblem(p RebasePlan, entries []RebaseEntry) string {
+	if len(p.Commits) != len(entries) || len(entries) == 0 {
+		return "not-permutation"
+	}
+	ids := make(map[string]bool, len(entries))
+	for _, c := range p.Commits {
+		ids[c.Hash] = true
+	}
+	haveHead := false
+	for _, e := range entries {
+		if !ids[e.SHA] {
+			return "not-permutation"
+		}
+		delete(ids, e.SHA)
+		switch {
+		case !validRebaseAction(e.Action):
+			return "unknown-action"
+		case (e.Action == "squash" || e.Action == "fixup") && !haveHead:
+			return "leading-squash"
+		case strings.ContainsRune(e.Message, 0):
+			return "invalid-message"
+		case e.Message != "" && e.Action != "reword" && e.Action != "pick":
+			return "misplaced-message"
+		case e.Action == "reword" && strings.TrimSpace(e.Message) == "":
+			return "missing-message"
+		}
+		if e.Action != "drop" {
+			haveHead = true
+		}
+	}
+	return ""
+}
+
+func firstRewritten(p RebasePlan, entries []RebaseEntry) int {
+	first, head := len(entries), -1
+	for i, e := range entries {
+		target := i
+		switch e.Action {
+		case "pick", "reword", "edit":
+			head = i
+		case "squash", "fixup":
+			if head >= 0 {
+				target = head
+			}
+		}
+		if i >= len(p.Commits) || p.Commits[i].Hash != e.SHA || e.Action != "pick" || e.Message != "" {
+			first = min(first, target)
+		}
+	}
+	return first
+}
+
+func rewritesPushed(p RebasePlan, entries []RebaseEntry, first int) bool {
+	published := map[string]bool{}
+	for _, c := range p.Commits {
+		if c.Pushed {
+			published[c.Hash] = true
+		}
+	}
+	for _, e := range entries[first:] {
+		if published[e.SHA] {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *Repo) rebaseTodo(ctx context.Context, p RebasePlan, entries []RebaseEntry, updateRefs, storeMessages bool) (string, error) {
 	byID := map[string]RebaseCommit{}
 	for _, c := range p.Commits {
 		byID[c.Hash] = c
 	}
-	if len(entries) != len(byID) || len(entries) == 0 {
-		return "", errors.New("gitx: incomplete rebase plan")
+	if problem := rebaseProblem(p, entries); problem != "" {
+		return "", fmt.Errorf("gitx: invalid rebase plan: %s", problem)
 	}
 	var todo strings.Builder
 	var groupRefs []string
@@ -205,17 +279,7 @@ func (r *Repo) rebaseTodo(ctx context.Context, p RebasePlan, entries []RebaseEnt
 		return nil
 	}
 	for _, e := range entries {
-		c, ok := byID[e.SHA]
-		if !ok {
-			return "", errors.New("gitx: missing or repeated rebase commit")
-		}
-		delete(byID, e.SHA)
-		if !slices.Contains([]string{"pick", "reword", "edit", "squash", "fixup", "drop"}, e.Action) {
-			return "", errors.New("gitx: unknown rebase action")
-		}
-		if e.Action == "reword" && strings.TrimSpace(e.Message) == "" || e.Message != "" && e.Action != "pick" && e.Action != "reword" || strings.ContainsRune(e.Message, 0) {
-			return "", errors.New("gitx: invalid rebase message")
-		}
+		c := byID[e.SHA]
 		action := e.Action
 		switch action {
 		case "pick", "reword", "edit":
@@ -228,9 +292,6 @@ func (r *Repo) rebaseTodo(ctx context.Context, p RebasePlan, entries []RebaseEnt
 				action = "pick"
 			}
 		case "squash", "fixup":
-			if !haveGroup {
-				return "", errors.New("gitx: nothing to fold into")
-			}
 			if msg != "" {
 				action = "fixup"
 			}
