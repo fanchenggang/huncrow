@@ -1,0 +1,256 @@
+package gitx
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/Licoy/huncrow/internal/fsutil"
+)
+
+// MergeDecision records the choice and byte range in the editable result.
+type MergeDecision struct {
+	Choice     string
+	Start, End int
+}
+
+// MergeDraft contains a user-edited result and the associated chunk choices.
+// Treat Decisions as immutable when sharing a draft.
+type MergeDraft struct {
+	Result    string
+	Decisions []MergeDecision
+	SavedAt   time.Time
+}
+type storedMergeDraft struct {
+	Version         int
+	Path, Operation string
+	Entries         mergeEntries
+	Draft           MergeDraft
+}
+
+const draftRefPrefix = "refs/worktree/huncrow/merge-draft/"
+
+func draftRef(path string) string {
+	return fmt.Sprintf("%s%x", draftRefPrefix, sha256.Sum256([]byte(path)))
+}
+
+func validMergeText(s string) bool {
+	return len(s) <= mergeResultLimit && utf8.ValidString(s) && strings.IndexByte(s, 0) < 0
+}
+
+func validMergeDraft(d MergeDraft) bool {
+	if !validMergeText(d.Result) || len(d.Decisions) > 20000 {
+		return false
+	}
+	for _, v := range d.Decisions {
+		if v.Start < 0 || v.End < v.Start || v.End > len(d.Result) {
+			return false
+		}
+		switch v.Choice {
+		case "pending", "base", "ours", "theirs", "both-ours-first", "both-theirs-first", "ignored", "edited":
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// SaveMergeDraft persists the editor result without modifying the conflict.
+// It survives restart and is offered only for this worktree, path and stages.
+func (r *Repo) SaveMergeDraft(ctx context.Context, f MergeFile, draft MergeDraft) error {
+	if !f.Editable() || !validMergeDraft(draft) {
+		return errors.New("gitx: invalid merge draft")
+	}
+	return r.write(ctx, func() error {
+		v, err := r.checkMergeVersion(ctx, f)
+		if err != nil {
+			return err
+		}
+		draft.SavedAt = time.Now().UTC()
+		data, err := json.Marshal(storedMergeDraft{1, f.Path, v.op, v.entries, draft})
+		if err != nil {
+			return err
+		}
+		out, err := r.runWith(ctx, commandOptions{stdin: bytes.NewReader(data)}, "hash-object", "-w", "--stdin")
+		if err != nil {
+			return err
+		}
+		oid := strings.TrimSpace(string(out))
+		if !validObjectID(oid) {
+			return errors.New("gitx: invalid draft blob")
+		}
+		_, err = r.run(ctx, "update-ref", draftRef(f.Path), oid)
+		return err
+	})
+}
+
+func (r *Repo) readMergeDraft(ctx context.Context, f MergeFile) (*MergeDraft, bool, error) {
+	out, err := r.run(ctx, "rev-parse", "--verify", "--quiet", draftRef(f.Path))
+	if hasExitCode(err, 1) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	oid := strings.TrimSpace(string(out))
+	if !validObjectID(oid) {
+		return nil, true, nil
+	}
+	size, err := r.run(ctx, "cat-file", "-s", oid)
+	if err != nil {
+		return nil, false, err
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(string(size)))
+	if err != nil {
+		return nil, false, err
+	}
+	if n > 8*mergeResultLimit {
+		return nil, true, nil
+	}
+	data, err := r.run(ctx, "cat-file", "blob", oid)
+	if err != nil {
+		return nil, false, err
+	}
+	var stored storedMergeDraft
+	if err = json.Unmarshal(data, &stored); err != nil || stored.Version != 1 || stored.Path != f.Path || stored.Entries != f.version.entries || stored.Operation != f.version.op || !validMergeDraft(stored.Draft) {
+		return nil, true, nil
+	}
+	return &stored.Draft, false, nil
+}
+
+func (r *Repo) pruneMergeDrafts(ctx context.Context, op OperationState) {
+	// Draft refs are per worktree. Keep drafts for paths which still need
+	// resolution after the sequencer advances; immutable stage IDs validate them.
+	out, err := r.run(ctx, "for-each-ref", "--format=%(refname)", draftRefPrefix)
+	if err != nil {
+		return
+	}
+	keep := map[string]bool{}
+	if op.Kind != "" {
+		unmerged, err := r.run(ctx, "ls-files", "-u", "-z")
+		if err != nil {
+			return
+		}
+		entries, err := parseConflictEntries(unmerged)
+		if err != nil {
+			return
+		}
+		for p := range entries {
+			keep[draftRef(p)] = true
+		}
+	}
+	for ref := range strings.FieldsSeq(string(out)) {
+		if !keep[ref] {
+			_, _ = r.run(ctx, "update-ref", "-d", ref)
+		}
+	}
+}
+
+// ApplyMerge writes a manual result and stages just that path. Before publishing
+// the file it verifies the operation, index stages and working copy again.
+func (r *Repo) ApplyMerge(ctx context.Context, f MergeFile, result string) error {
+	if !f.Editable() || !validMergeText(result) {
+		return errors.New("gitx: conflict requires a regular text result")
+	}
+	return r.write(ctx, func() error {
+		if _, err := r.checkMergeVersion(ctx, f); err != nil {
+			return err
+		}
+		root, err := os.OpenRoot(r.root)
+		if err != nil {
+			return err
+		}
+		defer root.Close()
+		name := filepath.FromSlash(f.Path)
+		parent, err := root.OpenRoot(filepath.Dir(name))
+		if err != nil {
+			return err
+		}
+		defer parent.Close()
+		perm := os.FileMode(0644)
+		if f.Ours.Mode == "100755" {
+			perm = 0755
+		}
+		_, err = fsutil.WriteRootAtomic(parent, filepath.Base(name), []byte(result), fsutil.AtomicWriteOptions{Perm: perm, BeforeCommit: func() error { _, err := r.checkMergeVersion(ctx, f); return err }})
+		if err != nil {
+			return err
+		}
+		if _, err = r.run(ctx, "--literal-pathspecs", "add", "--", f.Path); err != nil {
+			return fmt.Errorf("gitx: result saved to working tree; staging failed: %w", err)
+		}
+		_, _ = r.run(ctx, "update-ref", "-d", draftRef(f.Path))
+		return nil
+	})
+}
+
+// ResolveConflict selects "ours", "theirs", "delete", or "mark-resolved".
+// Selecting a missing side records its deletion. Marking a working copy with
+// conflict markers returns ErrConflictMarkers unless choice is "mark-with-markers".
+func (r *Repo) ResolveConflict(ctx context.Context, f MergeFile, choice string) error {
+	return r.write(ctx, func() error {
+		v, err := r.checkMergeVersion(ctx, f)
+		if err != nil {
+			return err
+		}
+		if v.resolved {
+			return ErrConflictChanged
+		}
+		args := []string{"--literal-pathspecs"}
+		write := func(cmd ...string) error { _, err := r.run(ctx, append(args, cmd...)...); return err }
+		switch choice {
+		case "ours", "theirs":
+			stage := 2
+			if choice == "theirs" {
+				stage = 3
+			}
+			if v.entries[stage].Hash == "" {
+				return write("rm", "-q", "--", f.Path)
+			}
+			if v.entries[stage].Mode == "160000" {
+				return errors.New("gitx: resolve submodule conflicts in the submodule")
+			}
+			if err := write("checkout", "--"+choice, "--", f.Path); err != nil {
+				return err
+			}
+		case "delete":
+			return write("rm", "-q", "--", f.Path)
+		case "mark-resolved":
+			_, err := r.run(ctx, "--literal-pathspecs", "grep", "-q", "-I", "-E", "-e", "^(<{7,}|={7,}|>{7,}|[|]{7,})([[:space:]]|$)", "--", f.Path)
+			if err == nil {
+				return ErrConflictMarkers
+			}
+			if !hasExitCode(err, 1) {
+				return err
+			}
+		case "mark-with-markers":
+		default:
+			return fmt.Errorf("gitx: invalid conflict resolution %q", choice)
+		}
+		return write("add", "--", f.Path)
+	})
+}
+
+// UnresolveConflict reopens a resolved two-sided path using Git's resolve-undo
+// information. It refuses to overwrite worktree changes since review.
+func (r *Repo) UnresolveConflict(ctx context.Context, f MergeFile) error {
+	return r.write(ctx, func() error {
+		v, err := r.checkMergeVersion(ctx, f)
+		if err != nil {
+			return err
+		}
+		if !v.resolved {
+			return ErrConflictChanged
+		}
+		_, err = r.run(ctx, "--literal-pathspecs", "checkout", "-m", "--", f.Path)
+		return err
+	})
+}
