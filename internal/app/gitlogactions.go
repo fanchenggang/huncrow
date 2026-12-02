@@ -206,9 +206,8 @@ func (w *Workbench) historyAction(id string, cm gitx.LogCommit, s gitx.CommitAct
 			op = "cherry-pick"
 		}
 		w.askGitForm(gitForm{title: label, hint: subject, accept: label, fields: []gitField{{label: locales.GitRefSmartStash(), check: true}}, submit: func(a []string) {
-			w.gitMutation(op, func(ctx context.Context, r *gitx.Repo) error {
-				_, err := r.Integrate(ctx, gitx.IntegrationRequest{Operation: op, Revision: cm.Hash, Stash: a[0] == "true"})
-				return err
+			w.integrateGit(op, func(ctx context.Context, r *gitx.Repo) (gitx.IntegrationResult, error) {
+				return r.Integrate(ctx, gitx.IntegrationRequest{Operation: op, Revision: cm.Hash, Stash: a[0] == "true"})
 			})
 		}})
 	case "resetTo":
@@ -254,9 +253,8 @@ func (w *Workbench) historyAction(id string, cm gitx.LogCommit, s gitx.CommitAct
 			if len(a) > 1 {
 				msg = a[1]
 			}
-			w.gitMutation("rebase", func(ctx context.Context, r *gitx.Repo) error {
-				_, err := r.FixupCommit(ctx, cm.Hash, paths, kind, msg, a[0] == "true")
-				return err
+			w.integrateGit("rebase", func(ctx context.Context, r *gitx.Repo) (gitx.IntegrationResult, error) {
+				return r.FixupCommit(ctx, cm.Hash, paths, kind, msg, a[0] == "true")
 			})
 		}})
 	case "createPatch":

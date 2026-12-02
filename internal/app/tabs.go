@@ -178,6 +178,9 @@ type docTab struct {
 }
 
 func (t *docTab) dirty() bool {
+	if m := t.mergeDoc(); m != nil {
+		return m.dirty()
+	}
 	if t.recovered {
 		return true
 	}

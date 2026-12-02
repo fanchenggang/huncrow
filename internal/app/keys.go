@@ -233,6 +233,16 @@ func (w *Workbench) declareKeys(c *ui.Context) {
 	if w.hasModalDialog() || w.termHasFocus && !w.omni.open {
 		return
 	}
+	if !c.FocusTakesText() && !w.hasModalOrOverlay() && !w.editorIsFocused(c) {
+		for _, chord := range w.keys.KeysFor("git.openLogFromWorkspace") {
+			if len(chord) != 1 {
+				continue
+			}
+			if m, k, ok := uiKey(chord[0]); ok {
+				c.OnWindowShortcut(m, k, w.showGitLog)
+			}
+		}
+	}
 	logFocus := w.leftOpen && w.view == viewGit && w.git.historyList.Focused(c)
 	for _, p := range w.keyIdx.firsts {
 		if logFocus {
@@ -389,6 +399,15 @@ func (w *Workbench) gitShortcut(action string, pressed func(ui.Modifiers, ui.Key
 		}
 		m, k, ok := uiKey(chord[0])
 		if ok && pressed(m, k) {
+			return true
+		}
+	}
+	return false
+}
+
+func (w *Workbench) editorIsFocused(c *ui.Context) bool {
+	for gi := range 2 {
+		if t := w.activeTabIn(gi); t != nil && t.st != nil && t.editorHandle.FocusWithin(c) {
 			return true
 		}
 	}

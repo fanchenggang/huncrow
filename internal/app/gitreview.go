@@ -19,18 +19,21 @@ type reviewRow struct {
 	menu                []menuEntry
 }
 type reviewResult struct {
-	plain   *editor.State
-	blame   bool
-	rebase  *rebaseWorkspace
-	merge   *mergeWorkspace
-	rows    []reviewRow
-	hint    string
-	actions []menuEntry
-	more    reviewSource
-	replace bool
+	conflictList bool
+	plain        *editor.State
+	blame        bool
+	rebase       *rebaseWorkspace
+	merge        *mergeWorkspace
+	rows         []reviewRow
+	hint         string
+	actions      []menuEntry
+	more         reviewSource
+	replace      bool
 }
 type reviewSource func(context.Context) (reviewResult, error)
 type gitReview struct {
+	selected   ui.Selection[string]
+	mergeQueue []string
 	title      string
 	repo       *gitx.Repo
 	source     reviewSource
@@ -108,6 +111,20 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		if d.result.blame {
 			IconButton{Icon: icons.Blame, Label: locales.GitBlameDetails(), On: d.detailed}.Build(c.Key("blame-details")).OnClick(func() { d.detailed = !d.detailed })
 		}
+		if d.result.conflictList {
+			selected := func() []string {
+				var files []string
+				for _, row := range d.result.rows {
+					if row.note == locales.GitUnresolvedPaths() && d.selected.Has(row.title) {
+						files = append(files, row.title)
+					}
+				}
+				return files
+			}
+			files := selected()
+			IconButton{Icon: icons.Files, Label: locales.GitReviewSelectedConflicts(), Disabled: d.busy || len(files) == 0}.Build(c.Key("review-selected")).OnClick(func() { t.preview = false; w.openMergeQueue(files, 0) })
+			IconButton{Icon: icons.Check, Label: locales.GitResolveSelectedSimple(), Disabled: d.busy || len(files) == 0}.Build(c.Key("resolve-selected")).OnClick(func() { w.resolveSimple(files) })
+		}
 		for i, a := range d.result.actions {
 			if a.Sep || a.Do == nil {
 				continue
@@ -139,6 +156,10 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	} else {
 		rows := d.result.rows
 		selected := keyboardRows(&d.list)
+		if d.result.conflictList {
+			d.list.Key = func(i int) any { return rows[i].title }
+			d.list.Selection = &d.selected
+		}
 		d.list.Label = func(i int) string { return rows[i].annotation + " " + rows[i].title }
 		listTheme(c, p).Children(func() {
 			list := ui.List(c.Key("review-list"), &d.list, len(rows)).Grow(1).MinHeight(0).Label(d.title)
@@ -162,6 +183,16 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 					color = p.AccentText
 				}
 				e.Children(func() {
+					if d.result.conflictList && item.note == locales.GitUnresolvedPaths() {
+						checked := d.selected.Has(item.title)
+						if ui.Checkbox(rc.Key("queue-select"), &checked, "").Label(locales.GitReviewSelectedConflicts() + " · " + item.title).Cursor(ui.CursorPointer).Changed() {
+							if checked {
+								d.selected.Add(item.title)
+							} else {
+								d.selected.Remove(item.title)
+							}
+						}
+					}
 					if item.code {
 						label, width := item.annotation, theme.TabTitleMax
 						if d.detailed {
@@ -181,7 +212,7 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 						w.popupMenu(rc, p, b, popupMenuOptions{ID: "review-row-" + strconv.Itoa(t.id) + "-" + strconv.Itoa(r.Index), At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd}, func() []menuEntry { return item.menu })
 					}
 				})
-				if e.RowClicked() && item.open != nil {
+				if item.open != nil && (e.RowClicked() && (!d.result.conflictList || rc.Modifiers()&(ui.Super|ui.Ctrl|ui.Shift) == 0)) {
 					t.preview = false
 					item.open()
 				}

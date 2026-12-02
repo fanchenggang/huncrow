@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
@@ -42,7 +43,9 @@ var errDiffPatchEncoding = errors.New("diff patch contains bytes that are not UT
 
 // diffDoc is what a diff tab compares, and its viewer's state.
 type diffDoc struct {
-	mode diffMode
+	origin string
+	files  []gitx.CommitFile
+	mode   diffMode
 	// file is the file compared, as the workbench names it.
 	file string
 	// Commit metadata for diffCommit tabs.
@@ -160,14 +163,66 @@ func (w *Workbench) openRevisionDiffAt(mode diffMode, from, to, caption string, 
 }
 
 func (w *Workbench) openDiffDoc(path string, d *diffDoc) {
+	if source := w.activeTab(); source != nil && source.path != path {
+		d.origin = source.path
+		if source.review != nil || source.commit != nil {
+			source.preview = false
+		}
+		if prior := source.diff; prior != nil && prior.mode == d.mode && prior.commitHash == d.commitHash && prior.parentHash == d.parentHash {
+			d.origin = prior.origin
+			d.files = prior.files
+		}
+	}
 	if t := w.tabFor(path); t != nil {
 		t.diff.goLine = d.goLine
+		if d.origin != "" {
+			t.diff.origin = d.origin
+		}
 		w.activate(t.id, true)
 		return
 	}
 	w.nav.Visit(w.place())
 	t := w.insertDocTab(docTab{group: w.activeGroup, path: path, kind: kindDiff, preview: true, diff: d})
 	w.loadDiff(t)
+	if d.mode == diffCommit && d.files == nil {
+		use := func(detail gitx.CommitDetail) {
+			if !w.hasTab(t) || t.diff != d {
+				return
+			}
+			for _, group := range detail.ParentGroups {
+				if group.Parent.Hash == d.parentHash {
+					for _, f := range group.Files {
+						d.files = append(d.files, f.CommitFile)
+					}
+					break
+				}
+			}
+		}
+		if detail, ok := w.git.details[d.commitHash]; ok {
+			use(detail)
+		} else {
+			gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.CommitDetail, error) {
+				return r.CommitDetailsLimit(ctx, d.commitHash, commitDetailFileLimit)
+			}, use)
+		}
+	}
+}
+
+func (w *Workbench) leaveReadOnlyDiff() {
+	t := w.activeTab()
+	if t == nil || t.diff == nil || t.diff.st != nil && t.diff.st.Editable {
+		return
+	}
+	origin := t.diff.origin
+	if prev := w.tabFor(origin); prev != nil && prev != t {
+		w.activate(prev.id, true)
+		return
+	}
+	if origin != "" && !strings.HasPrefix(origin, "\x00") {
+		w.openFile(origin, true)
+		return
+	}
+	w.showGitLog()
 }
 
 // diffSides is the texts a diff compares, as read in the background: a
@@ -463,6 +518,7 @@ func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		})
 		return
 	case d.notText:
+		w.diffToolbar(c, p, t, nil)
 		notice(c, p, icons.Binary, locales.DiffNotText(), diffPatchSummary(d.patch), nil)
 		return
 	case d.projecting:
@@ -492,7 +548,10 @@ func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	st.Wrap = w.wrap
 	st.Theme = w.editorTheme(p)
 	toolbar := w.diffToolbar(c, p, t, st)
-	editor.DiffView(c.Key("diff-"+strconv.Itoa(t.id)), st).Bind(&d.viewport).Grow(1).MinHeight(0)
+	view := editor.DiffView(c.Key("diff-"+strconv.Itoa(t.id)), st).Bind(&d.viewport).Grow(1).MinHeight(0)
+	if !st.Editable && view.FocusWithin() && !w.hasModalOrOverlay() && w.gitShortcut("git.diffBack", c.Shortcut) {
+		w.leaveReadOnlyDiff()
+	}
 	// Build change controls after DiffView has registered the window for
 	// background comparison of large documents.
 	toolbar.Children(func() { w.diffNavigation(c, p, st) })

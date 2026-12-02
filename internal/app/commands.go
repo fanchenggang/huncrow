@@ -18,25 +18,27 @@ const (
 // keymap does. Actions of features still to come say so.
 func (w *Workbench) commands() map[string]func() {
 	cmds := map[string]func(){
-		actionCheckUpdates: w.checkForUpdates,
-		actionOnboarding:   w.openOnboarding,
-		actionImportVSCode: w.openVSCodeImport,
-		"omnibar.files":    func() { w.openOmni("") },
-		"omnibar.commands": func() { w.openOmni(prefixCommands) },
-		"omnibar.symbols":  func() { w.openOmni(prefixSymbols) },
-		"omnibar.line":     func() { w.openOmni(prefixLine) },
-		"file.save":        w.saveActive,
-		actionSaveAs:       w.saveAsActive,
-		"file.saveAll":     w.saveAll,
-		"tab.close":        w.closeActive,
-		"file.new":         func() { w.startCreate(false) },
-		actionWindowNew:    w.newWindow,
-		"folder.open":      w.chooseFolder,
-		"view.files":       func() { w.showView(viewFiles) },
-		"view.search":      w.focusSearch,
-		"git.openLog":      w.showGitLog,
-		"view.git":         func() { w.showView(viewGit) },
-		"panel.left":       func() { w.leftOpen = !w.leftOpen },
+		actionCheckUpdates:         w.checkForUpdates,
+		actionOnboarding:           w.openOnboarding,
+		actionImportVSCode:         w.openVSCodeImport,
+		"omnibar.files":            func() { w.openOmni("") },
+		"omnibar.commands":         func() { w.openOmni(prefixCommands) },
+		"omnibar.symbols":          func() { w.openOmni(prefixSymbols) },
+		"omnibar.line":             func() { w.openOmni(prefixLine) },
+		"file.save":                w.saveActive,
+		actionSaveAs:               w.saveAsActive,
+		"file.saveAll":             w.saveAll,
+		"tab.close":                w.closeActive,
+		"file.new":                 func() { w.startCreate(false) },
+		actionWindowNew:            w.newWindow,
+		"folder.open":              w.chooseFolder,
+		"view.files":               func() { w.showView(viewFiles) },
+		"view.search":              w.focusSearch,
+		"git.openLogFromWorkspace": w.showGitLog,
+		"git.diffBack":             w.leaveReadOnlyDiff,
+		"git.openLog":              w.showGitLog,
+		"view.git":                 func() { w.showView(viewGit) },
+		"panel.left":               func() { w.leftOpen = !w.leftOpen },
 		"panel.bottom": func() {
 			w.bottomOpen = !w.bottomOpen
 			if !w.bottomOpen {
@@ -65,6 +67,11 @@ func (w *Workbench) commands() map[string]func() {
 			if f.Query != "" {
 				f.Query = ""
 				w.setHistoryFilter(f)
+			}
+		},
+		"git.mergeBack": func() {
+			if t := w.activeTab(); t != nil && t.mergeDoc() != nil {
+				w.closeTabs([]int{t.id})
 			}
 		},
 		"git.mergeNext":     func() { w.navigateActiveMerge(false) },

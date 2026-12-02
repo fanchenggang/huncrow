@@ -252,7 +252,25 @@ func (w *Workbench) openStashes() {
 		for _, s := range entries {
 			show := func() { w.openStashDetails(s) }
 			change := func(pop bool) {
-				w.gitMutation("stash", func(ctx context.Context, r *gitx.Repo) error { _, err := r.ApplyStashID(ctx, s.Hash, pop); return err })
+				var result gitx.StashApplyResult
+				w.mutateGitThen(func(ctx context.Context, r *gitx.Repo) error {
+					var err error
+					result, err = r.ApplyStashID(ctx, s.Hash, pop)
+					return err
+				}, func(err error) {
+					if err != nil {
+						w.gitFailed(err, "stash")
+						return
+					}
+					note := locales.GitStashRestored()
+					if !result.IndexRestored {
+						note = locales.GitStashIndexNotRestored()
+					}
+					if pop && !result.Dropped {
+						note += " · " + locales.GitStashRetained()
+					}
+					w.toast(note)
+				})
 			}
 			menu := []menuEntry{{Icon: icons.Files, Label: locales.GitShowSavedChanges(), Do: show}, {Icon: icons.Restore, Label: locales.GitApplyStash(), Do: func() { change(false) }}, {Icon: icons.Restore, Label: locales.GitPopStash(), Do: func() { w.confirmGit(locales.GitPopStash(), s.Message, false, func() { change(true) }) }}, {Icon: icons.Branch, Label: locales.GitBranchFromStash(), Do: func() {
 				label := locales.GitBranchFromStash()

@@ -475,6 +475,13 @@ func (w *Workbench) saveAll() {
 // changes only once the user kept theirs, and as a new file once it was
 // deleted.
 func (w *Workbench) save(t *docTab) {
+	if m := t.mergeDoc(); m != nil {
+		w.captureMergeInput(t, m)
+		if m.dirty() {
+			w.saveMergeDraft(t, m)
+		}
+		return
+	}
 	w.saveTab(t, false)
 }
 

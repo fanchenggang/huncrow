@@ -2,6 +2,7 @@ package app
 
 import (
 	"path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -261,18 +262,17 @@ func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 	}
 
 	tip := commitTooltip(cm, time.Now())
-	height := theme.GitGraphRowHeight
+	height := theme.GitGraphRowHeight + theme.FontCaption + theme.Space2
 	if w.set.GitCompact {
-		height = theme.GitRowHeight
+		height = theme.GitGraphRowHeight
 	}
+
 	e := ui.Row(c).Height(height).Padding(0, theme.Space6, 0, 0).Gap(theme.Space4).
 		Radius(theme.RadiusS).FontSize(theme.FontUI).TextColor(p.Text).
 		Cursor(ui.CursorPointer).Label(cm.Subject).Tooltip(tip).Expanded(expanded)
 	if hovered {
 		e.Background(p.Hover)
 	}
-
-	primaryRef, hasPrimaryRef := primaryCommitRef(cm.Refs)
 
 	e.Children(func() {
 		if idx < len(g.historyGraph) {
@@ -281,30 +281,42 @@ func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 			ui.Box(c).Width(graphW).Height(theme.GitGraphRowHeight).Shrink(0).Draw(func(pt *ui.Painter, rect ui.Rect) {
 				drawCommitGraph(pt, rect, gr, p, rowBg)
 			})
-		} else {
-			ui.Text(c, cm.Short).Padding(0, theme.Space4).Font(theme.CodeFont).FontSize(theme.FontCaption).
-				TextColor(p.Text3).Shrink(0)
 		}
-		subj := ui.Text(c, cm.Subject).FontSize(theme.FontUI).TextColor(p.Text).SingleLine().MinWidth(0).Shrink(1).Grow(1)
-		if expanded || row.Selected() {
-			subj.TextColor(p.AccentText)
-		}
-		if cm.IsHead {
-			subj.FontWeight(theme.WeightSemibold)
-		}
-		if hasPrimaryRef {
-			refBg, refColor := p.Hover, p.Text2
-			if primaryRef.Kind == gitx.RefHead {
-				refBg, refColor = p.Select, p.AccentText
-			} else if primaryRef.Kind == gitx.RefTag {
-				refBg, refColor = p.WarnSoft, p.Warning
-			}
-			ui.Row(c).Height(theme.GitRefHeight).MaxWidth(theme.GitRefMaxWidth).Padding(0, theme.Space5).
-				Center().Radius(theme.RadiusS).Background(refBg).Shrink(0).Children(func() {
-				ui.Text(c, primaryRef.Name).FontSize(theme.FontCount).FontWeight(theme.WeightSemibold).
-					TextColor(refColor).SingleLine().MinWidth(0).Shrink(1)
+		ui.Column(c).Grow(1).MinWidth(0).Justify(ui.Center).Children(func() {
+			ui.Row(c).MinWidth(0).Gap(theme.Space4).Children(func() {
+				subj := ui.Text(c, cm.Subject).SingleLine().Grow(1).MinWidth(0).TextColor(p.Text)
+				if row.Selected() || expanded {
+					subj.TextColor(p.AccentText)
+				}
+				if cm.IsHead {
+					subj.FontWeight(theme.WeightSemibold)
+				}
+				for _, ref := range cm.Refs[:min(3, len(cm.Refs))] {
+					color, bg := p.Text2, p.Hover
+					if ref.Kind == gitx.RefHead {
+						color, bg = p.AccentText, p.Select
+					} else if ref.Kind == gitx.RefTag {
+						color, bg = p.Warning, p.WarnSoft
+					}
+					ui.Text(c, ref.Name).Padding(0, theme.Space2).FontSize(theme.FontCount).TextColor(color).Background(bg).MaxWidth(theme.GitRefMaxWidth).SingleLine().Tooltip(ref.Name)
+				}
+				if len(cm.Refs) > 3 {
+					names := make([]string, 0, len(cm.Refs)-3)
+					for _, ref := range cm.Refs[3:] {
+						names = append(names, ref.Name)
+					}
+					ui.Text(c, "+"+strconv.Itoa(len(names))).FontSize(theme.FontCount).TextColor(p.Text2).Tooltip(strings.Join(names, ", "))
+				}
 			})
-		}
+			if !w.set.GitCompact {
+				ui.Row(c).Gap(theme.Space4).Children(func() {
+					ui.Text(c, cm.Short).Font(theme.CodeFont).FontSize(theme.FontCaption).TextColor(p.Text3).Shrink(0)
+					ui.Text(c, cm.Author).FontSize(theme.FontCaption).TextColor(p.Text2).Grow(1).MinWidth(0).SingleLine()
+					ui.Text(c, w.gitDisplayDate(cm.When)).FontSize(theme.FontCaption).TextColor(p.Text3).SingleLine().Shrink(0)
+				})
+			}
+		})
+
 	})
 	if e.RowDoubleClicked() {
 		w.openFirstCommitDiff(cm)

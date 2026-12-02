@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -20,6 +21,26 @@ func (w *Workbench) diffToolbar(c *ui.Context, p *theme.Palette, t *docTab, st *
 	var nav ui.Element
 	ui.Row(c.Key("diff-tools-"+strconv.Itoa(t.id))).Height(theme.TabHeight).Shrink(0).
 		Padding(0, theme.Space6).Gap(theme.Space2).Role(ui.RoleToolbar).Label(locales.DiffOptions()).Children(func() {
+		if d.st == nil || !d.st.Editable {
+			IconButton{Icon: icons.ArrowLeft, Label: locales.ActionGoBack(), Keys: w.shortcut("git.diffBack")}.Build(c.Key("diff-source")).OnClick(w.leaveReadOnlyDiff)
+		}
+		if len(d.files) > 1 {
+			idx := slices.IndexFunc(d.files, func(f gitx.CommitFile) bool { return f.Path == d.relPath })
+			open := func(f gitx.CommitFile) { w.openRevisionDiff(d.mode, d.parentHash, d.commitHash, d.commitShort, f) }
+			b := IconButton{Icon: icons.Files, Label: locales.GitDiffFiles()}.Build(c.Key("diff-select-file"))
+			w.popupMenu(c, p, b, popupMenuOptions{ID: "diff-select-file-" + strconv.Itoa(t.id), At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd}, func() []menuEntry {
+				entries := make([]menuEntry, 0, len(d.files))
+				for i, f := range d.files {
+					entries = append(entries, menuEntry{Label: f.Path, Checked: i == idx, Do: func() { open(f) }})
+				}
+				return entries
+			})
+			IconButton{Icon: icons.ArrowLeft, Label: locales.GitPreviousFile(), Disabled: idx <= 0}.Build(c.Key("diff-previous-file")).OnClick(func() { open(d.files[idx-1]) })
+			IconButton{Icon: icons.ChevronRight, Label: locales.GitNextFile(), Disabled: idx < 0 || idx+1 >= len(d.files)}.Build(c.Key("diff-next-file")).OnClick(func() { open(d.files[idx+1]) })
+		}
+		if name, ok := w.git.relPath(d.file); ok {
+			IconButton{Icon: icons.Copy, Label: locales.ActionCopyRelativePath()}.Build(c.Key("diff-copy-path")).OnClick(func() { w.services.WriteClipboard(name) })
+		}
 		split, words, full := true, true, false
 		if st != nil {
 			split, words, full = st.Layout == editor.DiffSplit, st.Inline != editor.DiffInlineNone, st.ExpandUnchanged

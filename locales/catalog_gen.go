@@ -9222,6 +9222,148 @@ func (msgs Messages) GitJumpNotFound() string {
 	return Catalog.Format(msgs.locale, "gitJumpNotFound", nil)
 }
 
+// GitOpenLogFromWorkspace says "Open Git Log outside the text editor"
+// in the language the app shows.
+//
+// Git workbench action or field: Open Git Log outside the text editor.
+func GitOpenLogFromWorkspace() string { return In(i18n.Locale()).GitOpenLogFromWorkspace() }
+
+// GitOpenLogFromWorkspace says "Open Git Log outside the text editor"
+// in the language of msgs.
+//
+// Git workbench action or field: Open Git Log outside the text editor.
+func (msgs Messages) GitOpenLogFromWorkspace() string {
+	return Catalog.Format(msgs.locale, "gitOpenLogFromWorkspace", nil)
+}
+
+// GitStashRestored says "Restored stashed changes."
+// in the language the app shows.
+//
+// Git workbench action or field: Restored stashed changes..
+func GitStashRestored() string { return In(i18n.Locale()).GitStashRestored() }
+
+// GitStashRestored says "Restored stashed changes."
+// in the language of msgs.
+//
+// Git workbench action or field: Restored stashed changes..
+func (msgs Messages) GitStashRestored() string {
+	return Catalog.Format(msgs.locale, "gitStashRestored", nil)
+}
+
+// GitStashRetained says "The stash entry was retained."
+// in the language the app shows.
+//
+// Git workbench action or field: The stash entry was retained..
+func GitStashRetained() string { return In(i18n.Locale()).GitStashRetained() }
+
+// GitStashRetained says "The stash entry was retained."
+// in the language of msgs.
+//
+// Git workbench action or field: The stash entry was retained..
+func (msgs Messages) GitStashRetained() string {
+	return Catalog.Format(msgs.locale, "gitStashRetained", nil)
+}
+
+// GitStashIndexNotRestored says "Restored file contents. The previous staging state could not be restored."
+// in the language the app shows.
+//
+// Git workbench action or field: Restored file contents. The previous
+// staging state could not be restored..
+func GitStashIndexNotRestored() string { return In(i18n.Locale()).GitStashIndexNotRestored() }
+
+// GitStashIndexNotRestored says "Restored file contents. The previous staging state could not be restored."
+// in the language of msgs.
+//
+// Git workbench action or field: Restored file contents. The previous
+// staging state could not be restored..
+func (msgs Messages) GitStashIndexNotRestored() string {
+	return Catalog.Format(msgs.locale, "gitStashIndexNotRestored", nil)
+}
+
+// GitDiffFiles says "Choose a changed file"
+// in the language the app shows.
+//
+// Git workbench action or field: Choose a changed file.
+func GitDiffFiles() string { return In(i18n.Locale()).GitDiffFiles() }
+
+// GitDiffFiles says "Choose a changed file"
+// in the language of msgs.
+//
+// Git workbench action or field: Choose a changed file.
+func (msgs Messages) GitDiffFiles() string {
+	return Catalog.Format(msgs.locale, "gitDiffFiles", nil)
+}
+
+// GitPreviousFile says "Previous changed file"
+// in the language the app shows.
+//
+// Git workbench action or field: Previous changed file.
+func GitPreviousFile() string { return In(i18n.Locale()).GitPreviousFile() }
+
+// GitPreviousFile says "Previous changed file"
+// in the language of msgs.
+//
+// Git workbench action or field: Previous changed file.
+func (msgs Messages) GitPreviousFile() string {
+	return Catalog.Format(msgs.locale, "gitPreviousFile", nil)
+}
+
+// GitNextFile says "Next changed file"
+// in the language the app shows.
+//
+// Git workbench action or field: Next changed file.
+func GitNextFile() string { return In(i18n.Locale()).GitNextFile() }
+
+// GitNextFile says "Next changed file"
+// in the language of msgs.
+//
+// Git workbench action or field: Next changed file.
+func (msgs Messages) GitNextFile() string {
+	return Catalog.Format(msgs.locale, "gitNextFile", nil)
+}
+
+// GitReviewSelectedConflicts says "Review selected conflicts in order"
+// in the language the app shows.
+//
+// Git workbench action or field: Review selected conflicts in order.
+func GitReviewSelectedConflicts() string { return In(i18n.Locale()).GitReviewSelectedConflicts() }
+
+// GitReviewSelectedConflicts says "Review selected conflicts in order"
+// in the language of msgs.
+//
+// Git workbench action or field: Review selected conflicts in order.
+func (msgs Messages) GitReviewSelectedConflicts() string {
+	return Catalog.Format(msgs.locale, "gitReviewSelectedConflicts", nil)
+}
+
+// GitResolveSelectedSimple says "Resolve simple conflicts in the selection"
+// in the language the app shows.
+//
+// Git workbench action or field: Resolve simple conflicts in the selection.
+func GitResolveSelectedSimple() string { return In(i18n.Locale()).GitResolveSelectedSimple() }
+
+// GitResolveSelectedSimple says "Resolve simple conflicts in the selection"
+// in the language of msgs.
+//
+// Git workbench action or field: Resolve simple conflicts in the selection.
+func (msgs Messages) GitResolveSelectedSimple() string {
+	return Catalog.Format(msgs.locale, "gitResolveSelectedSimple", nil)
+}
+
+// GitReviewNextConflict says "Continue to the adjacent conflict file?"
+// in the language the app shows.
+//
+// Git workbench action or field: Continue to the adjacent conflict file?.
+func GitReviewNextConflict() string { return In(i18n.Locale()).GitReviewNextConflict() }
+
+// GitReviewNextConflict says "Continue to the adjacent conflict file?"
+// in the language of msgs.
+//
+// Git workbench action or field: Continue to the adjacent conflict file?.
+func (msgs Messages) GitReviewNextConflict() string {
+	return Catalog.Format(msgs.locale, "gitReviewNextConflict", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

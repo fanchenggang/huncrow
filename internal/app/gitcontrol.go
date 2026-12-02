@@ -102,6 +102,7 @@ func (w *Workbench) openConflictList() {
 		if err != nil {
 			return res, err
 		}
+		res.conflictList = true
 		res.hint = operationCaption(op)
 		res.actions = w.operationActions(op)
 		for _, paths := range []struct {
@@ -114,4 +115,17 @@ func (w *Workbench) openConflictList() {
 		}
 		return res, nil
 	})
+}
+
+// Some Git commands exit nonzero after successfully handing conflicts to the user.
+func (w *Workbench) integrateGit(op string, run func(context.Context, *gitx.Repo) (gitx.IntegrationResult, error)) {
+	w.mutateGitThen(func(ctx context.Context, r *gitx.Repo) error {
+		result, err := run(ctx, r)
+		if err != nil && result.Open {
+			if state, check := r.OperationState(ctx); check == nil && len(state.Conflicts) > 0 {
+				return nil
+			}
+		}
+		return err
+	}, func(err error) { w.gitFailed(err, op) })
 }

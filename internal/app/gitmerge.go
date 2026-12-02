@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +18,18 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
+func (t *docTab) mergeDoc() *mergeWorkspace {
+	if t == nil || t.review == nil {
+		return nil
+	}
+	return t.review.result.merge
+}
+func (m *mergeWorkspace) dirty() bool {
+	return !m.file.Resolved && (m.savedGeneration != m.generation || m.result != nil && m.result.Buffer.Version() != m.version)
+}
+
 type mergeWorkspace struct {
+	savedGeneration            uint64
 	top                        map[*editor.State]int
 	file                       gitx.MergeFile
 	model                      gitx.MergeEditor
@@ -30,6 +42,47 @@ type mergeWorkspace struct {
 	saving, queued             bool
 }
 
+func (w *Workbench) openMergeQueue(files []string, index int) {
+	if index < 0 || index >= len(files) {
+		return
+	}
+	w.openMergeFile(files[index])
+	if t := w.activeTab(); t != nil && t.review != nil {
+		t.review.mergeQueue = files
+	}
+}
+func (w *Workbench) nextMergeFile(t *docTab, m *mergeWorkspace, back, ask bool) bool {
+	if t.mergeDoc() != m {
+		return false
+	}
+	queue := t.review.mergeQueue
+	i := slices.Index(queue, m.file.Path)
+	if i < 0 {
+		return false
+	}
+	if back {
+		i--
+	} else {
+		i++
+	}
+	if i < 0 || i >= len(queue) {
+		return false
+	}
+	run := func() { w.openMergeQueue(queue, i) }
+	if ask {
+		w.confirmGit(locales.GitReviewNextConflict(), queue[i], false, run)
+	} else {
+		run()
+	}
+	return true
+}
+func (w *Workbench) navigateMerge(t *docTab, m *mergeWorkspace, back bool) {
+	next := m.model.NextPending(m.index, back)
+	if (next < 0 || back && next >= m.index || !back && next <= m.index) && w.nextMergeFile(t, m, back, true) {
+		return
+	}
+	m.navigate(next)
+}
 func (w *Workbench) openMergeFile(name string) {
 	r := w.git.repo
 	if r == nil {
@@ -107,6 +160,7 @@ func (w *Workbench) changeMerge(t *docTab, m *mergeWorkspace, next gitx.MergeEdi
 func (w *Workbench) setMergeModel(t *docTab, m *mergeWorkspace, next gitx.MergeEditor, fromInput bool) {
 	m.model = next
 	m.generation++
+	t.metaVer++
 	t.preview = false
 	if !fromInput {
 		m.result.Buffer = editor.NewBuffer(next.Draft.Result)
@@ -121,6 +175,9 @@ func (w *Workbench) setMergeModel(t *docTab, m *mergeWorkspace, next gitx.MergeE
 	repo := doc.repo
 	m.timer = time.AfterFunc(300*time.Millisecond, func() {
 		w.updateLive(func() {
+			if req := w.pendingClose(); req != nil && slices.Contains(req.ids, t.id) {
+				return
+			}
 			if repo == w.git.repo && gen == m.generation && w.hasTab(t) && t.review == doc && doc.gen == docGen && doc.result.merge == m && !doc.busy {
 				w.saveMergeDraft(t, m)
 			}
@@ -135,14 +192,21 @@ func (w *Workbench) saveMergeDraft(t *docTab, m *mergeWorkspace) {
 		m.queued = true
 		return
 	}
+	if m.timer != nil {
+		m.timer.Stop()
+	}
 	m.saving = true
 	repo, ctx, draft, file, gen := w.git.repo, w.git.ctx, m.model.Draft, m.file, m.generation
 	go func() {
 		err := repo.SaveMergeDraft(ctx, file, draft)
 		w.updateLive(func() {
 			m.saving = false
-			if repo != w.git.repo {
+			if repo != w.git.repo || t.mergeDoc() != m {
+				w.continueClose()
 				return
+			}
+			if err == nil {
+				m.savedGeneration = gen
 			}
 			if m.queued {
 				m.queued = false
@@ -151,9 +215,20 @@ func (w *Workbench) saveMergeDraft(t *docTab, m *mergeWorkspace) {
 			}
 			if err != nil && m.generation == gen && w.hasTab(t) && t.review != nil && t.review.result.merge == m {
 				w.gitFailed(err, "merge")
+				w.abortClose(t)
 			}
+			w.continueClose()
 		})
 	}()
+}
+func (w *Workbench) captureMergeInput(t *docTab, m *mergeWorkspace) {
+	if m.result == nil {
+		return
+	}
+	if v := m.result.Buffer.Version(); v != m.version {
+		m.version = v
+		w.changeMerge(t, m, m.model.EditResult(m.result.Buffer.String()), true)
+	}
 }
 func (w *Workbench) mergeWorkspaceView(c *ui.Context, p *theme.Palette, t *docTab, m *mergeWorkspace) {
 	f := m.file
@@ -162,12 +237,23 @@ func (w *Workbench) mergeWorkspaceView(c *ui.Context, p *theme.Palette, t *docTa
 	refresh := func() { w.loadGitReview(t, t.review.source, true) }
 	if editable {
 		m.initialize()
-		if v := m.result.Buffer.Version(); v != m.version {
-			m.version = v
-			var raw strings.Builder
-			_, _ = m.result.Buffer.WriteTo(&raw)
-			w.changeMerge(t, m, m.model.EditResult(raw.String()), true)
+		if m.result.OnInput == nil {
+			bindings := editor.DefaultBindings()
+			m.result.OnInput = func(ev ui.InputEvent) bool {
+				if ev.Kind != ui.InputKeyDown || m.file.Resolved {
+					return false
+				}
+				for _, b := range bindings {
+					if b.ThenKey == 0 && b.Mods == ev.Mods && b.Key == ev.Key && (b.Command == editor.Undo || b.Command == editor.Redo) {
+						w.captureMergeInput(t, m)
+						w.mergeUndoRedo(t, m, b.Command == editor.Redo)
+						return true
+					}
+				}
+				return false
+			}
 		}
+		w.captureMergeInput(t, m)
 	}
 	ui.Row(c).Padding(theme.Space4, theme.Space8).Gap(theme.Space6).Children(func() {
 		ui.Text(c, f.Path).Grow(1).MinWidth(0).SingleLine().Tooltip(f.Path).TextColor(p.Text).FontSize(theme.FontTitle)
@@ -183,7 +269,7 @@ func (w *Workbench) mergeWorkspaceView(c *ui.Context, p *theme.Palette, t *docTa
 				if back {
 					action = "git.mergePrevious"
 				}
-				IconButton{Icon: icon, Label: label, Keys: w.shortcut(action), Disabled: pending == 0}.Build(c.Key(label)).OnClick(func() { m.navigate(m.model.NextPending(m.index, back)) })
+				IconButton{Icon: icon, Label: label, Keys: w.shortcut(action), Disabled: pending == 0 && len(t.review.mergeQueue) < 2}.Build(c.Key(label)).OnClick(func() { w.navigateMerge(t, m, back) })
 			}
 		}
 		b := IconButton{Icon: icons.More, Label: locales.GitOperationActions(), Disabled: disabled}.Build(c.Key("merge-menu"))
@@ -235,11 +321,15 @@ func (w *Workbench) mergeWorkspaceView(c *ui.Context, p *theme.Palette, t *docTa
 				st.Font = w.codeFont()
 				view := editor.View(c.Key(st.Label), st).Grow(1).MinHeight(0).MinWidth(0)
 				if view.FocusWithin() && !disabled {
+					if w.gitShortcut("git.mergeBack", c.Shortcut) {
+						w.closeTabs([]int{t.id})
+						return
+					}
 					if w.gitShortcut("git.mergeNext", c.Shortcut) {
-						m.navigate(m.model.NextPending(m.index, false))
+						w.navigateMerge(t, m, false)
 					}
 					if w.gitShortcut("git.mergePrevious", c.Shortcut) {
-						m.navigate(m.model.NextPending(m.index, true))
+						w.navigateMerge(t, m, true)
 					}
 				}
 				top, _ := st.VisibleLines()
@@ -262,7 +352,15 @@ func (w *Workbench) mergeActions(t *docTab, m *mergeWorkspace) []menuEntry {
 	f := m.file
 	var items []menuEntry
 	reload := func() {
-		if w.hasTab(t) {
+		if w.hasTab(t) && t.mergeDoc() == m && !m.file.Resolved {
+			if w.nextMergeFile(t, m, false, false) {
+				if t.mergeDoc() == m {
+					w.loadGitReview(t, t.review.source, true)
+				}
+				return
+			}
+		}
+		if w.hasTab(t) && t.mergeDoc() == m {
 			w.loadGitReview(t, t.review.source, true)
 		}
 	}
@@ -350,19 +448,7 @@ func (w *Workbench) mergeActions(t *docTab, m *mergeWorkspace) []menuEntry {
 		add(locales.GitMergeRevert(), func() {
 			w.confirmGit(locales.GitMergeRevert(), f.Path, true, func() { w.changeMerge(t, m, m.model.Revert(), false) })
 		})
-		items = append(items, menuEntry{Icon: icons.ArrowLeft, Label: locales.ActionUndo(), Disabled: len(m.undo) == 0, Do: func() {
-			n := len(m.undo) - 1
-			m.redo = append(m.redo, m.model)
-			next := m.undo[n]
-			m.undo = m.undo[:n]
-			w.setMergeModel(t, m, next, false)
-		}}, menuEntry{Icon: icons.ArrowRight, Label: locales.GitMergeRedo(), Disabled: len(m.redo) == 0, Do: func() {
-			n := len(m.redo) - 1
-			m.undo = append(m.undo, m.model)
-			next := m.redo[n]
-			m.redo = m.redo[:n]
-			w.setMergeModel(t, m, next, false)
-		}})
+		items = append(items, menuEntry{Icon: icons.ArrowLeft, Label: locales.ActionUndo(), Disabled: len(m.undo) == 0, Do: func() { w.mergeUndoRedo(t, m, false) }}, menuEntry{Icon: icons.ArrowRight, Label: locales.GitMergeRedo(), Disabled: len(m.redo) == 0, Do: func() { w.mergeUndoRedo(t, m, true) }})
 	} else if f.Special != "submodule" {
 		for _, id := range []string{"ours", "theirs"} {
 			items = append(items, menuEntry{Icon: icons.Check, Label: mergeActionName(id), Do: func() { write(id) }})
@@ -403,6 +489,21 @@ func (w *Workbench) navigateActiveMerge(back bool) {
 		return
 	}
 	if m := t.review.result.merge; m != nil && m.result != nil {
-		m.navigate(m.model.NextPending(m.index, back))
+		w.navigateMerge(t, m, back)
 	}
+}
+
+func (w *Workbench) mergeUndoRedo(t *docTab, m *mergeWorkspace, redo bool) {
+	src, dst := &m.undo, &m.redo
+	if redo {
+		src, dst = dst, src
+	}
+	n := len(*src)
+	if n == 0 {
+		return
+	}
+	next := (*src)[n-1]
+	*src = (*src)[:n-1]
+	*dst = append(*dst, m.model)
+	w.setMergeModel(t, m, next, false)
 }

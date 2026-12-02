@@ -247,14 +247,12 @@ func (w *Workbench) refAction(id string, f browserRef, op gitx.OperationState) {
 		w.services.WriteClipboard(f.Name)
 	case "copyRef":
 		w.services.WriteClipboard(f.full)
-	case "filterLog", "showInLog":
+	case "showInLog":
+		w.locateLogSHA(f.hash)
+	case "filterLog":
 		w.showView(viewGit)
-		filter := gitx.LogFilter{}
-		if id == "filterLog" {
-			filter.Branches = []string{f.full}
-		} else {
-			filter.Query = f.hash
-		}
+		filter := w.git.historyFilter
+		filter.Branches = []string{f.full}
 		w.setHistoryFilter(filter)
 	case "compareWithCurrent":
 		w.openComparison(f.full, "HEAD")
@@ -391,20 +389,19 @@ func (w *Workbench) integrateRef(kind, rev string) {
 			fields = append(fields, gitField{label: locales.GitRefStrategy(), value: p.Merge, choices: []string{"default", "noFf", "squash", "noCommit"}, display: strategyName})
 		}
 		w.askGitForm(gitForm{title: label, hint: rev, accept: label, fields: fields, submit: func(a []string) {
-			w.gitMutation(kind, func(ctx context.Context, r *gitx.Repo) error {
+			w.integrateGit(kind, func(ctx context.Context, r *gitx.Repo) (gitx.IntegrationResult, error) {
 				req := gitx.IntegrationRequest{Operation: "rebase", Revision: rev, Stash: a[0] == "true"}
 				if kind == "merge" {
 					var err error
 					req, err = gitx.MergeRequest(rev, a[1], req.Stash)
 					if err != nil {
-						return err
+						return gitx.IntegrationResult{}, err
 					}
 					if err = gitx.RememberIntegrationOption(dir, "merge", a[1]); err != nil {
-						return err
+						return gitx.IntegrationResult{}, err
 					}
 				}
-				_, err := r.Integrate(ctx, req)
-				return err
+				return r.Integrate(ctx, req)
 			})
 		}})
 	})
@@ -440,16 +437,14 @@ func (w *Workbench) pullForm(ref string, update bool) {
 			fields = append(fields, gitField{label: locales.GitRefRemoteName(), value: p.Remote}, gitField{label: locales.GitBranchName(), value: p.Branch})
 		}
 		w.askGitForm(gitForm{title: label, accept: label, fields: fields, submit: func(a []string) {
-			w.gitMutation("pull", func(ctx context.Context, r *gitx.Repo) error {
+			w.integrateGit("pull", func(ctx context.Context, r *gitx.Repo) (gitx.IntegrationResult, error) {
 				if err := gitx.RememberIntegrationOption(dir, kind, a[0]); err != nil {
-					return err
+					return gitx.IntegrationResult{}, err
 				}
 				if update {
-					_, err := r.UpdateProject(ctx, a[0], a[1] == "true")
-					return err
+					return r.UpdateProject(ctx, a[0], a[1] == "true")
 				}
-				_, err := r.PullFrom(ctx, a[2], a[3], a[0], a[1] == "true")
-				return err
+				return r.PullFrom(ctx, a[2], a[3], a[0], a[1] == "true")
 			})
 		}})
 	})

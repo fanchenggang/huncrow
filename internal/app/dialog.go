@@ -159,7 +159,7 @@ func (w *Workbench) continueClose() {
 
 func (w *Workbench) closeBlockedByIO(ids []int) bool {
 	for _, id := range ids {
-		if t := w.tab(id); t != nil && (w.savingTab(t) != nil || w.tree.changingPath(t.path)) {
+		if t := w.tab(id); t != nil && (w.savingTab(t) != nil || t.mergeDoc() != nil && t.mergeDoc().saving || w.tree.changingPath(t.path)) {
 			return true
 		}
 	}
@@ -226,7 +226,7 @@ func (w *Workbench) confirmDialog(c *ui.Context, p *theme.Palette) {
 	for _, id := range req.dirty {
 		if t := w.tab(id); t != nil {
 			names = append(names, t.name())
-			canSave = canSave && t.canSaveOriginal() && (!t.conflict || t.deleted)
+			canSave = canSave && (t.canSaveOriginal() && (!t.conflict || t.deleted) || t.mergeDoc() != nil && t.review.repo == w.git.repo)
 		}
 	}
 	ui.DialogBase(c.Key("confirm-close"), &req.open, func(backdrop, panel ui.Element) {
@@ -302,7 +302,7 @@ func (w *Workbench) askDialog(c *ui.Context, p *theme.Palette) {
 		panel.Children(func() {
 			ui.Text(c, req.title).FontSize(theme.FontTitle).FontWeight(theme.WeightSemibold).TextColor(p.Text)
 			if req.body != "" {
-				ui.Text(c, req.body).FontSize(theme.FontUI).TextColor(p.Text2)
+				ui.Scroll(c.Key("message")).MaxHeight(theme.DialogListMax).Children(func() { ui.Text(c, req.body).FontSize(theme.FontUI).TextColor(p.Text2) })
 			}
 			ui.Row(c).Gap(theme.Space8).Margin(theme.Space12, 0, 0, 0).Children(func() {
 				ui.Spacer(c)

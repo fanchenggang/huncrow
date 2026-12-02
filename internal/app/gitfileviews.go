@@ -72,6 +72,8 @@ func (w *Workbench) openFileHistory(name, rev string) {
 				}
 				diff := func() { w.openRevisionDiff(diffCommit, parent, cm.Hash, cm.Short, e.CommitFile) }
 				res.rows = append(res.rows, reviewRow{title: cm.Subject, note: cm.Short + " · " + cm.Author + " · " + e.Path + " " + changeCount(e.FileChange), open: diff, menu: []menuEntry{
+					{Icon: icons.Recent, Label: locales.GitOpenLog(), Do: func() { w.locateLogSHA(cm.Hash) }},
+					{Icon: icons.Copy, Label: locales.ActionCopyPath(), Do: func() { w.services.WriteClipboard(e.Path) }},
 					{Icon: icons.Commit, Label: locales.GitOpenCommitDetails(), Do: func() { w.openCommitTab(cm) }},
 					{Icon: icons.Blame, Label: locales.GitFileBlame(), Disabled: e.Status == 'D', Do: func() { w.openBlame(e.Path, cm.Hash) }},
 					{Icon: icons.Diff, Label: locales.GitCompareWorking(), Do: func() {
@@ -239,7 +241,7 @@ func (w *Workbench) openComparison(left, right string) {
 				}
 			}
 			for _, cm := range page.Commits {
-				res.rows = append(res.rows, reviewRow{title: cm.Subject, note: cm.Short + " · " + cm.Author + " · " + cm.When.Local().Format(time.DateOnly), open: func() { w.openCommitTab(cm) }})
+				res.rows = append(res.rows, reviewRow{title: cm.Subject, note: cm.Short + " · " + cm.Author + " · " + cm.When.Local().Format(time.DateOnly), open: func() { w.locateLogSHA(cm.Hash) }, menu: []menuEntry{{Icon: icons.Commit, Label: locales.GitOpenCommitDetails(), Do: func() { w.openCommitTab(cm) }}}})
 			}
 			if page.Next > 0 {
 				res.more = load(page.Left, page.Right, page.Next)

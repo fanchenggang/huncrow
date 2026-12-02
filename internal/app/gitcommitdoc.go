@@ -178,6 +178,21 @@ func (w *Workbench) commitArea(c *ui.Context, p *theme.Palette, t *docTab) {
 					})
 				}
 			})
+			if row.file != nil {
+				f := *row.file
+				w.contextMenu(e, func() []menuEntry {
+					return []menuEntry{
+						{Icon: icons.Diff, Label: locales.GitOpenChanges(), Do: func() { activate(row) }},
+						{Icon: icons.Recent, Label: locales.GitFileHistory(), Do: func() { t.preview = false; w.openFileHistory(f.Path, detail.Hash) }},
+						{Icon: icons.Blame, Label: locales.GitFileBlame(), Disabled: f.Status == 'D', Do: func() { t.preview = false; w.openBlame(f.Path, detail.Hash) }},
+						{Icon: icons.Diff, Label: locales.GitCompareWorking(), Do: func() {
+							t.preview = false
+							w.openRevisionDiff(diffRange, detail.Hash, "", detail.Short, gitx.CommitFile{Path: f.Path})
+						}},
+						{Icon: icons.Copy, Label: locales.ActionCopyPath(), Do: func() { w.services.WriteClipboard(f.Path) }},
+					}
+				})
+			}
 			if e.RowClicked() {
 				activate(row)
 			}
