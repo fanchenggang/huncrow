@@ -828,9 +828,9 @@
   "@actionEditorDefinition": {
     "description": "The command going to the definition of the symbol under the caret."
   },
-  "actionGitCommit": "Git: Commit",
+  "actionGitCommit": "Git: Commit Selected Files",
   "@actionGitCommit": {
-    "description": "The command committing the staged changes."
+    "description": "The keyboard command committing the selected files."
   },
   "actionSettingsOpen": "Open Settings",
   "@actionSettingsOpen": {
@@ -1725,9 +1725,69 @@
   "@gitGroupUntracked": {
     "description": "The Git view's group of new files Git does not track yet."
   },
+  "gitFullyStaged": "Staged",
+  "gitPartiallyStaged": "Partially staged",
+  "@gitFullyStaged": {
+    "description": "Row indicator for a file with only staged changes."
+  },
+  "@gitPartiallyStaged": {
+    "description": "Row indicator for a file with both staged and unstaged changes."
+  },
+  "gitSelectForCommit": "Select {name} for commit",
+  "@gitSelectForCommit": {
+    "description": "Checkbox selecting a file's working copy for commit.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "gitUnstageFile": "Unstage {name}",
+  "@gitUnstageFile": {
+    "description": "Row action removing the file from the index.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "gitCommitSelected": "{count, plural, one {Commit # Selected File} other {Commit # Selected Files}}",
+  "@gitCommitSelected": {
+    "description": "Commits the working copies of the selected files.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "gitCommitStaged": "{count, plural, one {Commit Staged Changes (# File)} other {Commit Staged Changes (# Files)}}",
+  "@gitCommitStaged": {
+    "description": "Commits only the existing index.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "gitSelectedOptions": "Selected File Commit Options",
+  "@gitSelectedOptions": {
+    "description": "More actions using the selected files."
+  },
+  "gitStagedOptions": "Staged Commit Options",
+  "@gitStagedOptions": {
+    "description": "More actions using the index."
+  },
+  "gitSelectFilesToCommit": "Select files to commit.",
+  "@gitSelectFilesToCommit": {
+    "description": "Shown when a selected-files commit is invoked with an empty selection."
+  },
   "gitStageFile": "Stage {name}",
   "@gitStageFile": {
-    "description": "The check box of a file in the Git view, checked while it is staged.",
+    "description": "Row action adding the file's changes to the index.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -1771,7 +1831,7 @@
   "@gitStatusConflict": {
     "description": "Names the status letter ! of a file with merge conflicts."
   },
-  "gitCommitPlaceholder": "Message ({keys} to commit)",
+  "gitCommitPlaceholder": "Message ({keys} to commit selected files)",
   "@gitCommitPlaceholder": {
     "description": "The placeholder of the commit message box, with the keys committing.",
     "placeholders": {

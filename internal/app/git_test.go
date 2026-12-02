@@ -100,6 +100,23 @@ func TestIndexStatusGroupsAndMarks(t *testing.T) {
 	}
 }
 
+func TestRefreshCommitSelection(t *testing.T) {
+	w := &Workbench{}
+	g := &w.git
+	g.wsRoot = t.TempDir()
+	g.real, g.sub = g.wsRoot, "."
+	g.selectedFiles = map[string]bool{"partial": true, "resolved-away": true, "conflict": true}
+	g.status.Files = []gitx.FileStatus{
+		{Path: "partial", Index: 'M', Worktree: 'M'},
+		{Path: "unselected", Index: 'M', Worktree: '.'},
+		{Path: "conflict", Conflict: true, Index: 'U', Worktree: 'U'},
+	}
+	w.indexStatus()
+	if len(g.selectedFiles) != 1 || !g.selectedFiles["partial"] || g.staged != 2 {
+		t.Fatalf("selection %v and staged file count %d after refresh", g.selectedFiles, g.staged)
+	}
+}
+
 func TestRepoPaths(t *testing.T) {
 	bin, err := gitx.Detect(os.Environ(), "")
 	if err != nil {

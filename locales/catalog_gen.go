@@ -2662,16 +2662,16 @@ func (msgs Messages) ActionEditorDefinition() string {
 	return Catalog.Format(msgs.locale, "actionEditorDefinition", nil)
 }
 
-// ActionGitCommit says "Git: Commit"
+// ActionGitCommit says "Git: Commit Selected Files"
 // in the language the app shows.
 //
-// The command committing the staged changes.
+// The keyboard command committing the selected files.
 func ActionGitCommit() string { return In(i18n.Locale()).ActionGitCommit() }
 
-// ActionGitCommit says "Git: Commit"
+// ActionGitCommit says "Git: Commit Selected Files"
 // in the language of msgs.
 //
-// The command committing the staged changes.
+// The keyboard command committing the selected files.
 func (msgs Messages) ActionGitCommit() string {
 	return Catalog.Format(msgs.locale, "actionGitCommit", nil)
 }
@@ -5226,16 +5226,142 @@ func (msgs Messages) GitGroupUntracked() string {
 	return Catalog.Format(msgs.locale, "gitGroupUntracked", nil)
 }
 
+// GitFullyStaged says "Staged"
+// in the language the app shows.
+//
+// Row indicator for a file with only staged changes.
+func GitFullyStaged() string { return In(i18n.Locale()).GitFullyStaged() }
+
+// GitFullyStaged says "Staged"
+// in the language of msgs.
+//
+// Row indicator for a file with only staged changes.
+func (msgs Messages) GitFullyStaged() string {
+	return Catalog.Format(msgs.locale, "gitFullyStaged", nil)
+}
+
+// GitPartiallyStaged says "Partially staged"
+// in the language the app shows.
+//
+// Row indicator for a file with both staged and unstaged changes.
+func GitPartiallyStaged() string { return In(i18n.Locale()).GitPartiallyStaged() }
+
+// GitPartiallyStaged says "Partially staged"
+// in the language of msgs.
+//
+// Row indicator for a file with both staged and unstaged changes.
+func (msgs Messages) GitPartiallyStaged() string {
+	return Catalog.Format(msgs.locale, "gitPartiallyStaged", nil)
+}
+
+// GitSelectForCommit says "Select {name} for commit"
+// in the language the app shows.
+//
+// Checkbox selecting a file's working copy for commit.
+func GitSelectForCommit(name string) string { return In(i18n.Locale()).GitSelectForCommit(name) }
+
+// GitSelectForCommit says "Select {name} for commit"
+// in the language of msgs.
+//
+// Checkbox selecting a file's working copy for commit.
+func (msgs Messages) GitSelectForCommit(name string) string {
+	return Catalog.Format(msgs.locale, "gitSelectForCommit", map[string]any{"name": name})
+}
+
+// GitUnstageFile says "Unstage {name}"
+// in the language the app shows.
+//
+// Row action removing the file from the index.
+func GitUnstageFile(name string) string { return In(i18n.Locale()).GitUnstageFile(name) }
+
+// GitUnstageFile says "Unstage {name}"
+// in the language of msgs.
+//
+// Row action removing the file from the index.
+func (msgs Messages) GitUnstageFile(name string) string {
+	return Catalog.Format(msgs.locale, "gitUnstageFile", map[string]any{"name": name})
+}
+
+// GitCommitSelected says "{count, plural, one {Commit # Selected File} other {Commit # Selected Files}}"
+// in the language the app shows.
+//
+// Commits the working copies of the selected files.
+func GitCommitSelected(count int) string { return In(i18n.Locale()).GitCommitSelected(count) }
+
+// GitCommitSelected says "{count, plural, one {Commit # Selected File} other {Commit # Selected Files}}"
+// in the language of msgs.
+//
+// Commits the working copies of the selected files.
+func (msgs Messages) GitCommitSelected(count int) string {
+	return Catalog.Format(msgs.locale, "gitCommitSelected", map[string]any{"count": count})
+}
+
+// GitCommitStaged says "{count, plural, one {Commit Staged Changes (# File)} other {Commit Staged Changes (# Files)}}"
+// in the language the app shows.
+//
+// Commits only the existing index.
+func GitCommitStaged(count int) string { return In(i18n.Locale()).GitCommitStaged(count) }
+
+// GitCommitStaged says "{count, plural, one {Commit Staged Changes (# File)} other {Commit Staged Changes (# Files)}}"
+// in the language of msgs.
+//
+// Commits only the existing index.
+func (msgs Messages) GitCommitStaged(count int) string {
+	return Catalog.Format(msgs.locale, "gitCommitStaged", map[string]any{"count": count})
+}
+
+// GitSelectedOptions says "Selected File Commit Options"
+// in the language the app shows.
+//
+// More actions using the selected files.
+func GitSelectedOptions() string { return In(i18n.Locale()).GitSelectedOptions() }
+
+// GitSelectedOptions says "Selected File Commit Options"
+// in the language of msgs.
+//
+// More actions using the selected files.
+func (msgs Messages) GitSelectedOptions() string {
+	return Catalog.Format(msgs.locale, "gitSelectedOptions", nil)
+}
+
+// GitStagedOptions says "Staged Commit Options"
+// in the language the app shows.
+//
+// More actions using the index.
+func GitStagedOptions() string { return In(i18n.Locale()).GitStagedOptions() }
+
+// GitStagedOptions says "Staged Commit Options"
+// in the language of msgs.
+//
+// More actions using the index.
+func (msgs Messages) GitStagedOptions() string {
+	return Catalog.Format(msgs.locale, "gitStagedOptions", nil)
+}
+
+// GitSelectFilesToCommit says "Select files to commit."
+// in the language the app shows.
+//
+// Shown when a selected-files commit is invoked with an empty selection.
+func GitSelectFilesToCommit() string { return In(i18n.Locale()).GitSelectFilesToCommit() }
+
+// GitSelectFilesToCommit says "Select files to commit."
+// in the language of msgs.
+//
+// Shown when a selected-files commit is invoked with an empty selection.
+func (msgs Messages) GitSelectFilesToCommit() string {
+	return Catalog.Format(msgs.locale, "gitSelectFilesToCommit", nil)
+}
+
 // GitStageFile says "Stage {name}"
 // in the language the app shows.
 //
-// The check box of a file in the Git view, checked while it is staged.
+// Row action adding the file's changes to the index.
 func GitStageFile(name string) string { return In(i18n.Locale()).GitStageFile(name) }
 
 // GitStageFile says "Stage {name}"
 // in the language of msgs.
 //
-// The check box of a file in the Git view, checked while it is staged.
+// Row action adding the file's changes to the index.
 func (msgs Messages) GitStageFile(name string) string {
 	return Catalog.Format(msgs.locale, "gitStageFile", map[string]any{"name": name})
 }
@@ -5366,13 +5492,13 @@ func (msgs Messages) GitStatusConflict() string {
 	return Catalog.Format(msgs.locale, "gitStatusConflict", nil)
 }
 
-// GitCommitPlaceholder says "Message ({keys} to commit)"
+// GitCommitPlaceholder says "Message ({keys} to commit selected files)"
 // in the language the app shows.
 //
 // The placeholder of the commit message box, with the keys committing.
 func GitCommitPlaceholder(keys string) string { return In(i18n.Locale()).GitCommitPlaceholder(keys) }
 
-// GitCommitPlaceholder says "Message ({keys} to commit)"
+// GitCommitPlaceholder says "Message ({keys} to commit selected files)"
 // in the language of msgs.
 //
 // The placeholder of the commit message box, with the keys committing.

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -165,6 +166,7 @@ type gitState struct {
 	// Git tracks (which committing all takes), conflicts those
 	// conflicting.
 	staged, tracked, conflicts int
+	selectedFiles              map[string]bool
 	// headRead tells that the gutters' bases are of the HEAD of the
 	// status, head.
 	headRead bool
@@ -405,6 +407,7 @@ func (w *Workbench) closeRepo() {
 	g.staged, g.tracked, g.conflicts = 0, 0, 0
 	g.headRead, g.head = false, ""
 	g.pending = map[string]bool{}
+	g.selectedFiles = nil
 	g.busy, g.remote = false, nil
 	g.conflictList.ScrollTo(0, ui.Start)
 	g.trackedList.ScrollTo(0, ui.Start)
@@ -838,6 +841,10 @@ func (w *Workbench) indexStatus() {
 			tracked = append(tracked, gitRow{file: f})
 		}
 	}
+	maps.DeleteFunc(g.selectedFiles, func(path string, _ bool) bool {
+		f, ok := g.byRel[path]
+		return !ok || f.Conflict
+	})
 	g.rows = g.rows[:0]
 	for _, grp := range []struct {
 		title    string
@@ -944,14 +951,12 @@ func shellLine(argv []string, goos string) string {
 	return strings.Join(parts, " ")
 }
 
-// toggleStage stages f, or unstages it once staged: its check box's
-// click.
-func (w *Workbench) toggleStage(f gitx.FileStatus) {
+// setFileStage changes the Git index independently of commit selection.
+func (w *Workbench) setFileStage(f gitx.FileStatus, unstage bool) {
 	g := &w.git
-	if g.repo == nil || g.pending[f.Path] {
+	if g.repo == nil || g.busy || g.pending[f.Path] {
 		return
 	}
-	unstage := checkOf(f) == ui.CheckOn
 	paths := []string{f.Path}
 	if unstage && f.OrigPath != "" {
 		paths = append(paths, f.OrigPath)
@@ -1121,11 +1126,17 @@ const (
 	commitSignoff
 )
 
-// commit commits the staged changes with the message typed, or every
-// tracked change when none is staged.
-func (w *Workbench) commit(mode commitMode) {
+// commitScope identifies the source of a commit independently of its options.
+type commitScope int
+
+const (
+	commitSelection commitScope = iota
+	commitIndex
+)
+
+func (w *Workbench) commit(scope commitScope, mode commitMode) {
 	g := &w.git
-	if g.repo == nil || g.busy {
+	if g.repo == nil || g.busy || len(g.pending) != 0 || g.conflicts != 0 {
 		w.showView(viewGit)
 		return
 	}
@@ -1137,22 +1148,33 @@ func (w *Workbench) commit(mode commitMode) {
 		return
 	}
 	o := gitx.CommitOptions{Amend: mode == commitAmend, Signoff: mode == commitSignoff}
-	if g.staged == 0 && !o.Amend {
-		if g.tracked == 0 {
-			w.toast(locales.GitNothingToCommit())
+	var paths []string
+	if scope == commitSelection {
+		paths = slices.Sorted(maps.Keys(g.selectedFiles))
+		if len(paths) == 0 {
+			w.showView(viewGit)
+			w.toast(locales.GitSelectFilesToCommit())
 			return
 		}
-		o.All = true
+	} else if g.staged == 0 && !o.Amend {
+		w.toast(locales.GitNothingToCommit())
+		return
 	}
 	g.busy = true
 	w.logf(outputGit, false, locales.OutputGitCommand("commit"))
 	w.gitWrite(func(ctx context.Context, r *gitx.Repo) error {
+		if scope == commitSelection {
+			return r.CommitFiles(ctx, paths, msg, o)
+		}
 		return r.Commit(ctx, msg, o)
 	}, func(err error) {
 		w.git.busy = false
 		if err != nil {
 			w.gitFailed(err, "commit")
 			return
+		}
+		for _, path := range paths {
+			delete(w.git.selectedFiles, path)
 		}
 		if w.git.msg == msg {
 			w.git.msg = ""

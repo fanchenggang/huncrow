@@ -54,7 +54,7 @@ func (w *Workbench) commands() map[string]func() {
 		"editor.suggest":          func() { w.runEditor(editor.ShowCompletions) },
 		"editor.definition":       func() { w.runEditor(editor.GoToDefinition) },
 		// The commit box lands with M3.
-		"git.commit":       func() { w.commit(commitPlain) },
+		"git.commit":       func() { w.commit(commitSelection, commitPlain) },
 		"settings.open":    w.openSettingsPage,
 		"tree.rename":      func() { w.startRename(w.selectedPath()) },
 		"tree.open":        w.openSelected,

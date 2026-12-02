@@ -504,7 +504,7 @@ func (w *Workbench) gitFileList(c *ui.Context, p *theme.Palette, files []gitx.Fi
 	})
 }
 
-// gitFileRow is a changed file's row: its check box, staging it; its icon,
+// gitFileRow is a changed file's row: its commit selection box; its icon,
 // name and folder, which open its diff; the actions under the pointer;
 // and its letter.
 func (w *Workbench) gitFileRow(row ui.ListRow, p *theme.Palette, f gitx.FileStatus) {
@@ -523,7 +523,7 @@ func (w *Workbench) gitFileRow(row ui.ListRow, p *theme.Palette, f gitx.FileStat
 		e.Background(p.Hover)
 	}
 	e.Children(func() {
-		w.stageBox(c, p, f, name)
+		w.selectionBox(c, p, f)
 		ui.Image(c, fileicons.Lookup(name, false, false)).Size(theme.FileIconSize, theme.FileIconSize).Shrink(0)
 		title := ui.Text(c, name).TextColor(markColor(p, mark.kind)).SingleLine().MinWidth(0).Shrink(0).
 			MaxWidth(theme.TabTitleMax)
@@ -535,12 +535,29 @@ func (w *Workbench) gitFileRow(row ui.ListRow, p *theme.Palette, f gitx.FileStat
 		}
 		ui.Text(c, dir).FontSize(theme.FontCaption).TextColor(p.Text3).SingleLine().MinWidth(0).Shrink(1)
 		ui.Spacer(c)
-		if hovered {
+		stage := checkOf(f)
+		if stage != ui.CheckOff {
+			icon, stateLabel := icons.Check, locales.GitFullyStaged()
+			if stage == ui.CheckMixed {
+				icon, stateLabel = icons.Minus, locales.GitPartiallyStaged()
+			}
+			ui.Icon(c, icon).FontSize(theme.IconSmall).TextColor(p.Text2).Label(stateLabel).Tooltip(stateLabel)
+		}
+		if hovered || row.Selected() {
 			if mark.kind != markDeleted {
 				IconButton{Icon: icons.OpenFile, Label: locales.GitOpenFile()}.Build(c.Key("open")).
 					Cursor(ui.CursorPointer).OnClick(func() { w.openFile(abs, false) })
 			}
 			if !f.Conflict {
+				disabled := g.busy || g.pending[f.Path]
+				if stage != ui.CheckOn {
+					IconButton{Icon: icons.Add, Label: locales.GitStageFile(name), Disabled: disabled}.
+						Build(c.Key("stage")).OnClick(func() { w.setFileStage(f, false) })
+				}
+				if stage != ui.CheckOff {
+					IconButton{Icon: icons.Minus, Label: locales.GitUnstageFile(name), Disabled: disabled}.
+						Build(c.Key("unstage")).OnClick(func() { w.setFileStage(f, true) })
+				}
 				db := IconButton{Icon: icons.Discard, Label: locales.GitDiscard(), Danger: true, Disabled: g.busy}.
 					Build(c.Key("discard"))
 				if g.busy {
@@ -567,32 +584,34 @@ func (w *Workbench) openGitFileDiff(f gitx.FileStatus) {
 	w.openDiff(mode, w.git.absPath(f.Path), 0)
 }
 
-// stageBox is a file's check box: checked once staged, mixed while part
-// of its changes are; a click stages or unstages it.
-func (w *Workbench) stageBox(c *ui.Context, p *theme.Palette, f gitx.FileStatus, name string) {
-	state := checkOf(f)
-	pending := w.git.pending[f.Path]
-	b := ui.CheckboxStateBase(c.Key("stage"), &state).Size(theme.CheckSize, theme.CheckSize).Shrink(0).Center().
-		Radius(theme.RadiusCheck).Border(theme.CheckBorder, p.Text3).Label(locales.GitStageFile(name)).
-		Tooltip(locales.GitStageFile(name)).Disabled(pending)
-	if pending {
+// selectionBox selects the complete working copy of a file for a path-limited commit.
+func (w *Workbench) selectionBox(c *ui.Context, p *theme.Palette, f gitx.FileStatus) {
+	g := &w.git
+	selected := g.selectedFiles[f.Path]
+	label := locales.GitSelectForCommit(f.Path)
+	disabled := g.busy || f.Conflict
+	b := ui.CheckboxBase(c.Key("commit-selection"), &selected).Size(theme.CheckSize, theme.CheckSize).Shrink(0).Center().
+		Radius(theme.RadiusCheck).Border(theme.CheckBorder, p.Text3).Label(label).
+		Tooltip(label).Disabled(disabled)
+	if disabled {
 		b.Cursor(ui.CursorDefault)
 	} else {
 		b.Cursor(ui.CursorPointer)
 	}
-	if state != ui.CheckOff {
-		b.Background(p.Accent).BorderColor(p.Accent)
-	}
-	b.Children(func() {
-		switch state {
-		case ui.CheckOn:
+	if selected {
+		b.Background(p.Accent).BorderColor(p.Accent).Children(func() {
 			ui.Icon(c, icons.Check).FontSize(theme.CheckIcon).TextColor(p.OnAccent)
-		case ui.CheckMixed:
-			ui.Icon(c, icons.Minus).FontSize(theme.CheckIcon).TextColor(p.OnAccent)
-		}
-	})
+		})
+	}
 	if b.Changed() {
-		w.toggleStage(f)
+		if selected {
+			if g.selectedFiles == nil {
+				g.selectedFiles = make(map[string]bool)
+			}
+			g.selectedFiles[f.Path] = true
+		} else {
+			delete(g.selectedFiles, f.Path)
+		}
 	}
 }
 
@@ -625,83 +644,86 @@ func (w *Workbench) commitBox(c *ui.Context, p *theme.Palette) {
 			g.focusMsg = false
 			g.msgInput.Focus()
 		}
-		ui.Row(c).Gap(theme.Space6).Children(func() {
-			w.commitButton(c, p)
-			moreBtn := IconButton{Icon: icons.ChevronDown, Label: locales.GitCommitOptions(), Framed: true, Disabled: g.busy}.
-				Build(c.Key("commit-more"))
-			if g.busy {
-				moreBtn.Cursor(ui.CursorDefault)
-			} else {
-				moreBtn.Cursor(ui.CursorPointer)
-			}
-			w.popupMenu(c, p, moreBtn, popupMenuOptions{
-				ID:           "commit-more",
-				At:           ui.AnchorTopEnd,
-				Self:         ui.AnchorBottomEnd,
-				MarginBottom: theme.Space4,
-			}, w.commitMenuEntries)
-		})
+		w.commitRow(c, p, commitSelection)
+		w.commitRow(c, p, commitIndex)
 	})
 }
 
-// commitButton commits the staged files, or every tracked change when
-// none is staged.
-func (w *Workbench) commitButton(c *ui.Context, p *theme.Palette) {
+func (w *Workbench) commitRow(c *ui.Context, p *theme.Palette, scope commitScope) {
 	g := &w.git
-	label := locales.GitCommitFiles(g.staged)
-	switch {
-	case g.busy:
-		label = locales.GitCommitting()
-	case g.staged == 0 && g.tracked > 0:
-		label = locales.GitCommitAll(g.tracked)
+	key := "commit-selected"
+	label := locales.GitCommitSelected(len(g.selectedFiles))
+	options := locales.GitSelectedOptions()
+	count := len(g.selectedFiles)
+	if scope == commitIndex {
+		key = "commit-staged"
+		label = locales.GitCommitStaged(g.staged)
+		options = locales.GitStagedOptions()
+		count = g.staged
 	}
-	disabled := g.busy || g.staged == 0 && g.tracked == 0
-	b := ui.ButtonBase(c.Key("commit")).Height(theme.CommitButtonH).Grow(1).MinWidth(0).Justify(ui.Center).
-		Gap(theme.Space6).Radius(theme.RadiusM).Background(p.Accent).Label(label).Disabled(disabled)
-	color := p.OnAccent
-	if disabled {
-		b.Background(p.Hover)
-		color = p.Text3
-	} else {
-		b.Cursor(ui.CursorPointer)
-		if b.Hovered() || b.Pressed() {
-			b.Background(p.Hover.Over(p.Accent))
+	blocked := g.busy || len(g.pending) != 0 || g.conflicts != 0
+	ui.Row(c.Key(key)).Gap(theme.Space6).Children(func() {
+		disabled := blocked || count == 0
+		b := ui.ButtonBase(c.Key("commit")).Height(theme.CommitButtonH).Grow(1).MinWidth(0).Justify(ui.Center).
+			Gap(theme.Space6).Radius(theme.RadiusM).Label(label).Disabled(disabled)
+		bg, color := p.Accent, p.OnAccent
+		if scope == commitIndex {
+			bg, color = p.Base, p.Text
+			b.Border(theme.Hairline, p.Line)
 		}
-	}
-	if s := w.shortcut("git.commit"); !s.IsZero() {
-		b.Tooltip(locales.TooltipWithShortcut(label, s.Text))
-	}
-	b.Children(func() {
-		ui.Icon(c, icons.Check).FontSize(theme.IconSize).TextColor(color)
-		ui.Text(c, label).FontSize(theme.FontUI).FontWeight(theme.WeightSemibold).TextColor(color).SingleLine().
-			MinWidth(0).Shrink(1)
+		if disabled {
+			bg, color = p.Hover, p.Text3
+			b.Cursor(ui.CursorDefault)
+		} else {
+			b.Cursor(ui.CursorPointer)
+			if b.Hovered() || b.Pressed() {
+				bg = p.Hover.Over(bg)
+			}
+		}
+		b.Background(bg).Tooltip(label)
+		if scope == commitSelection {
+			b.Tooltip(w.withKeys(label, "git.commit"))
+		}
+		b.Children(func() {
+			ui.Icon(c, icons.Check).FontSize(theme.IconSize).TextColor(color)
+			ui.Text(c, label).FontSize(theme.FontUI).FontWeight(theme.WeightSemibold).TextColor(color).SingleLine().
+				MinWidth(0).Shrink(1)
+		})
+		b.OnClick(func() { w.commit(scope, commitPlain) })
+		more := IconButton{Icon: icons.ChevronDown, Label: options, Framed: true, Disabled: blocked}.
+			Build(c.Key("more"))
+		w.popupMenu(c, p, more, popupMenuOptions{
+			ID: key + "-more", At: ui.AnchorTopEnd, Self: ui.AnchorBottomEnd, MarginBottom: theme.Space4,
+		}, func() []menuEntry { return w.commitMenuEntries(scope) })
 	})
-	b.OnClick(func() { w.commit(commitPlain) })
 }
 
 // commitMenuEntries builds the menu beside the commit button: committing and
 // pushing, amending or undoing the last commit, and signing off.
-func (w *Workbench) commitMenuEntries() []menuEntry {
+func (w *Workbench) commitMenuEntries(scope commitScope) []menuEntry {
 	g := &w.git
-	none := g.staged == 0 && g.tracked == 0
+	none := len(g.selectedFiles) == 0
+	if scope == commitIndex {
+		none = g.staged == 0
+	}
 	return []menuEntry{
 		{
 			Icon:     icons.Push,
 			Label:    locales.GitCommitAndPush(),
 			Disabled: none,
-			Do:       func() { w.commit(commitAndPush) },
+			Do:       func() { w.commit(scope, commitAndPush) },
 		},
 		{
 			Icon:     icons.Commit,
 			Label:    locales.GitAmend(),
-			Disabled: !g.hasLast,
-			Do:       func() { w.commit(commitAmend) },
+			Disabled: !g.hasLast || scope == commitSelection && none,
+			Do:       func() { w.commit(scope, commitAmend) },
 		},
 		{
 			Icon:     icons.Signoff,
 			Label:    locales.GitCommitSignoff(),
 			Disabled: none,
-			Do:       func() { w.commit(commitSignoff) },
+			Do:       func() { w.commit(scope, commitSignoff) },
 		},
 		{Sep: true},
 		{
