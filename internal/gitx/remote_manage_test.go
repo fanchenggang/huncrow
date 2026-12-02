@@ -153,6 +153,54 @@ func TestTagWorkflowPreservesLocalOnRejection(t *testing.T) {
 	}
 }
 
+func TestPushWithPreviewedTrackingLease(t *testing.T) {
+	left, right := clonePair(t)
+	ctx := t.Context()
+	local := commitEmptyBranchTest(t, left, "local")
+	peer := commitEmptyBranchTest(t, right, "peer")
+	repoGit(t, right, "push", "origin", "HEAD:refs/heads/topic")
+	// The differently named destination uses a custom tracking namespace.
+	repoGit(t, left, "config", "remote.origin.fetch", "+refs/heads/*:refs/custom/*")
+	lease, err := left.PreviewPushLease(ctx, "origin", "topic")
+	if err != nil || lease != (PushLease{Remote: "origin", Branch: "topic"}) {
+		t.Fatalf("never-fetched lease: %+v %v", lease, err)
+	}
+	repoGit(t, left, "fetch", "origin")
+	request := PushRequest{Remote: "origin", Branch: "topic", ForceWithLease: true, TrackingLease: &lease}
+	var rejected *PushRejected
+	if changed, err := left.PushTo(ctx, request); changed || !errors.As(err, &rejected) || rejected.RemoteSHA != peer {
+		t.Fatalf("overwriting an unknown branch: %t %+v %v", changed, rejected, err)
+	}
+	lease, err = left.PreviewPushLease(ctx, "origin", "topic")
+	if err != nil || lease.SHA != peer {
+		t.Fatalf("custom tracking ref: %+v %v", lease, err)
+	}
+	newer := commitEmptyBranchTest(t, right, "peer again")
+	repoGit(t, right, "push", "origin", "HEAD:refs/heads/topic")
+	repoGit(t, left, "fetch", "origin")
+	if changed, err := left.PushTo(ctx, request); changed || !errors.As(err, &rejected) || rejected.RemoteSHA != newer {
+		t.Fatalf("fetch after preview: %t %+v %v", changed, rejected, err)
+	}
+	request.Branch = "new"
+	if changed, err := left.PushTo(ctx, request); err == nil || changed {
+		t.Fatal("accepted a snapshot for another destination")
+	}
+	lease, err = left.PreviewPushLease(ctx, "origin", "new")
+	if err != nil || lease.SHA != "" {
+		t.Fatalf("new destination: %+v %v", lease, err)
+	}
+	if changed, err := left.PushTo(ctx, request); !changed || err != nil {
+		t.Fatalf("create with absent lease: %t %v", changed, err)
+	}
+	request.Branch, request.TrackingLease = "topic", nil
+	if changed, err := left.PushTo(ctx, request); !changed || err != nil {
+		t.Fatalf("implicit lease using current tracking ref: %t %v", changed, err)
+	}
+	if actual := string(repoGit(t, right, "ls-remote", "--heads", "origin", "topic", "new")); strings.Count(actual, local+"\t") != 2 {
+		t.Fatalf("server tips after leased pushes: %s", actual)
+	}
+}
+
 func TestPushPreviewUntilAndPinnedLease(t *testing.T) {
 	left, right := clonePair(t)
 	ctx := t.Context()

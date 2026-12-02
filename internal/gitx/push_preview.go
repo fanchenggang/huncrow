@@ -19,6 +19,63 @@ type PushPreview struct {
 type PushRequest struct {
 	Remote, Branch, Revision, ExpectedRemoteSHA string
 	SetUpstream, ForceWithLease, Tags           bool
+	TrackingLease                               *PushLease
+}
+
+// PushLease pins the local tracking state of the exact destination selected
+// in the preview. An empty SHA permits creating an absent remote branch.
+type PushLease struct {
+	Remote, Branch, SHA string
+}
+
+// PreviewPushLease resolves the destination's local tracking ref without a fetch.
+func (r *Repo) PreviewPushLease(ctx context.Context, remote, branch string) (PushLease, error) {
+	if err := r.requireRemote(ctx, remote); err != nil {
+		return PushLease{}, err
+	}
+	if !r.ValidRefName(ctx, branch) {
+		return PushLease{}, errors.New("gitx: invalid push branch")
+	}
+	lease := PushLease{Remote: remote, Branch: branch}
+	// Ask Git to map the remote's configured fetch refspec to its local ref.
+	// The per-command branch name contains "..", so no local branch can own it.
+	const probe = "huncrow..push-preview"
+	out, err := r.run(ctx, "-c", "branch."+probe+".remote="+remote,
+		"-c", "branch."+probe+".merge="+localBranchPrefix+branch,
+		"rev-parse", "--verify", "--quiet", probe+"@{upstream}")
+	if hasExitCode(err, 1) {
+		return lease, nil
+	}
+	if err != nil {
+		return PushLease{}, err
+	}
+	lease.SHA = strings.TrimSpace(string(out))
+	if !validObjectID(lease.SHA) {
+		return PushLease{}, errors.New("gitx: invalid tracking object")
+	}
+	return lease, nil
+}
+
+func (o PushRequest) leaseOption(ref string) (string, error) {
+	if !o.ForceWithLease {
+		if o.ExpectedRemoteSHA != "" || o.TrackingLease != nil {
+			return "", errors.New("gitx: expected commit requires force-with-lease")
+		}
+		return "", nil
+	}
+	expected := o.ExpectedRemoteSHA
+	if lease := o.TrackingLease; lease != nil {
+		if expected != "" || lease.Branch != o.Branch || lease.Remote != o.Remote {
+			return "", errors.New("gitx: push destination does not match lease")
+		}
+		expected = lease.SHA
+	} else if expected == "" {
+		return "--force-with-lease", nil
+	}
+	if expected != "" && !validObjectID(expected) {
+		return "", errors.New("gitx: invalid expected remote commit")
+	}
+	return "--force-with-lease=" + ref + ":" + expected, nil
 }
 
 // PushRejected carries the observed remote tip to pin a user-approved retry.
@@ -155,13 +212,12 @@ func (r *Repo) PushTo(ctx context.Context, o PushRequest) (bool, error) {
 		}
 		ref := localBranchPrefix + o.Branch
 		args := []string{"push", "--porcelain"}
-		if o.ForceWithLease {
-			if !validObjectID(o.ExpectedRemoteSHA) {
-				return errors.New("gitx: force-with-lease requires the observed remote commit")
-			}
-			args = append(args, "--force-with-lease="+ref+":"+o.ExpectedRemoteSHA)
-		} else if o.ExpectedRemoteSHA != "" {
-			return errors.New("gitx: expected commit requires force-with-lease")
+		lease, err := o.leaseOption(ref)
+		if err != nil {
+			return err
+		}
+		if lease != "" {
+			args = append(args, lease)
 		}
 		if o.SetUpstream {
 			args = append(args, "--set-upstream")
