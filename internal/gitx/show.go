@@ -7,37 +7,66 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"strconv"
 	"strings"
 )
 
 // Show reads a blob by repository-relative path at rev, or from index stage
 // zero when rev is empty.
 func (r *Repo) Show(ctx context.Context, rev, name string) ([]byte, error) {
+	oid, err := r.showOID(ctx, rev, name)
+	if err != nil {
+		return nil, err
+	}
+	return r.run(ctx, "cat-file", "blob", oid)
+}
+
+// ShowLimited checks object size before decompressing a blob for a viewer.
+func (r *Repo) ShowLimited(ctx context.Context, rev, name string, maxBytes int) ([]byte, error) {
+	oid, err := r.showOID(ctx, rev, name)
+	if err != nil {
+		return nil, err
+	}
+	size, err := r.blobSize(ctx, oid)
+	if err != nil {
+		return nil, err
+	}
+	if size > int64(maxBytes) {
+		return nil, ErrDiffTooLarge
+	}
+	return r.runWith(ctx, commandOptions{outputLimit: max(1, maxBytes)}, "cat-file", "blob", oid)
+}
+
+func (r *Repo) blobSize(ctx context.Context, oid string) (int64, error) {
+	out, err := r.run(ctx, "cat-file", "-s", oid)
+	if err != nil {
+		return 0, err
+	}
+	return strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+}
+
+func (r *Repo) showOID(ctx context.Context, rev, name string) (string, error) {
 	if name == "" || name == "." || name == ".." || path.IsAbs(name) || path.Clean(name) != name ||
 		strings.HasPrefix(name, "../") || strings.IndexByte(name, 0) != -1 {
-		return nil, fmt.Errorf("gitx: invalid repository path %q", name)
+		return "", fmt.Errorf("gitx: invalid repository path %q", name)
 	}
 	if strings.HasPrefix(rev, "-") {
-		return nil, fmt.Errorf("gitx: invalid revision %q", rev)
+		return "", fmt.Errorf("gitx: invalid revision %q", rev)
 	}
 	args := []string{"--literal-pathspecs", "ls-tree", "-z", "--full-tree", rev, "--", name}
 	if rev == "" {
 		args = []string{"--literal-pathspecs", "ls-files", "--stage", "-z", "--", name}
 	}
-	out, err := r.run(ctx, args...)
+	out, err := r.runWith(ctx, commandOptions{outputLimit: DiffResponseMaxBytes}, args...)
 	if err != nil {
 		if rev == "HEAD" {
 			if _, headErr := r.head(ctx); errors.Is(headErr, ErrNoCommits) {
-				return nil, missingBlob(name)
+				return "", missingBlob(name)
 			}
 		}
-		return nil, err
+		return "", err
 	}
-	oid, err := showObject(out, name, rev == "")
-	if err != nil {
-		return nil, err
-	}
-	return r.run(ctx, "cat-file", "blob", oid)
+	return showObject(out, name, rev == "")
 }
 
 func showObject(output []byte, name string, index bool) (string, error) {

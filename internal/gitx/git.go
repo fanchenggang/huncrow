@@ -204,9 +204,10 @@ func (r *Repo) write(ctx context.Context, fn func() error) error {
 }
 
 type commandOptions struct {
-	stdin    io.Reader
-	progress func(string)
-	env      []string
+	stdin       io.Reader
+	progress    func(string)
+	env         []string
+	outputLimit int // Optional stdout and stderr byte limits. Abort the child on overflow.
 }
 
 func (r *Repo) run(ctx context.Context, args ...string) ([]byte, error) {
@@ -224,7 +225,13 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 	if err := g.validateExecutable(); err != nil {
 		return nil, err
 	}
-	cmd := exec.CommandContext(ctx, g.Path, append([]string{"-c", "core.quotepath=false"}, args...)...)
+	runCtx := ctx
+	var cancel context.CancelFunc
+	if opts.outputLimit > 0 {
+		runCtx, cancel = context.WithCancel(ctx)
+		defer cancel()
+	}
+	cmd := exec.CommandContext(runCtx, g.Path, append([]string{"-c", "core.quotepath=false"}, args...)...)
 	cmd.Dir = dir
 	cmd.Env = slices.Concat(g.Env, []string{
 		"GIT_TERMINAL_PROMPT=0", "LC_ALL=C", "GCM_INTERACTIVE=never", "GIT_ASKPASS=",
@@ -237,6 +244,12 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 	var stdout bytes.Buffer
 	stderr := progressWriter{progress: opts.progress}
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	var boundedOut, boundedErr *boundedCommandOutput
+	if opts.outputLimit > 0 {
+		boundedOut = &boundedCommandOutput{writer: &stdout, remaining: opts.outputLimit, cancel: cancel}
+		boundedErr = &boundedCommandOutput{writer: &stderr, remaining: opts.outputLimit, cancel: cancel}
+		cmd.Stdout, cmd.Stderr = boundedOut, boundedErr
+	}
 	started := time.Now()
 	err := cmd.Run()
 	if g.Commands != nil {
@@ -253,6 +266,12 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 		g.Commands.record(record)
 	}
 	stderr.emit()
+	if boundedOut != nil && (boundedOut.overflow || boundedErr.overflow) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return nil, ErrDiffTooLarge
+	}
 	if err != nil {
 		return stdout.Bytes(), commandFailure(ctx, err, stderr.buffer.String())
 	}
