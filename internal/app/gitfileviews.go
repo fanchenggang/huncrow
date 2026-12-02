@@ -140,9 +140,13 @@ func (w *Workbench) openComparison(left, right string) {
 				res.hint = locales.GitResultsTruncated()
 			}
 			if skip == 0 {
+				target := page.Left
+				if page.Right == "" {
+					target = ""
+				}
 				for _, f := range page.Files {
 					res.rows = append(res.rows, reviewRow{title: f.Path, note: changeCount(f), open: func() {
-						w.openRevisionDiff(diffRange, page.Base, page.Right, shortRevision(page.Left)+" ↔ "+shortRevision(page.Right), f.CommitFile)
+						w.openRevisionDiff(diffRange, page.Base, target, shortRevision(page.Left)+" ↔ "+shortRevision(page.Right), f.CommitFile)
 					}})
 				}
 			}
