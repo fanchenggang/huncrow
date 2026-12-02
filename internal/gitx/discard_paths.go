@@ -15,12 +15,13 @@ import (
 )
 
 type discardTarget struct {
-	name    string
-	info    fs.FileInfo
-	tracked bool
+	name      string
+	info      fs.FileInfo
+	tracked   bool
+	fromIndex bool
 }
 
-func (r *Repo) discardTargets(ctx context.Context, root *os.Root, paths []string, canTrash bool) ([]discardTarget, error) {
+func (r *Repo) discardTargets(ctx context.Context, root *os.Root, paths []string, canTrash bool, expectedTracked map[string]bool) ([]discardTarget, error) {
 	ignoreCase, err := r.discardIgnoreCase(ctx)
 	if err != nil {
 		return nil, err
@@ -54,8 +55,12 @@ func (r *Repo) discardTargets(ctx context.Context, root *os.Root, paths []string
 	}
 	for i := range targets {
 		target := &targets[i]
+		target.fromIndex = expectedTracked != nil
 		if err := modes.verifyTarget(target, head, canTrash); err != nil {
 			return nil, err
+		}
+		if expectedTracked != nil && expectedTracked[target.name] != target.tracked {
+			return nil, fmt.Errorf("gitx: changed rollback target %q", target.name)
 		}
 	}
 	return targets, nil
@@ -217,8 +222,11 @@ func (m discardModes) verifyTarget(target *discardTarget, head, canTrash bool) e
 		return fmt.Errorf("gitx: discard path %q is a directory in Git", target.name)
 	}
 	target.tracked = state.inIndex || state.inHead && target.info == nil
+	if target.fromIndex {
+		target.tracked = state.inIndex
+	}
 	if target.tracked {
-		if !head {
+		if !head && !target.fromIndex {
 			return fmt.Errorf("gitx: discard %q from HEAD: %w", target.name, ErrNoCommits)
 		}
 		return nil

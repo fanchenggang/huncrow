@@ -40,40 +40,44 @@ func (r *Repo) Discard(ctx context.Context, paths ...string) (Undo, error) {
 		return Undo{}, nil
 	}
 	var undo Undo
-	err := r.write(ctx, func() (err error) {
-		r.settingsMu.RLock()
-		trasher, backupDir, quarantine := r.trasher, r.backupDir, r.quarantine
-		r.settingsMu.RUnlock()
-		if quarantine == nil && recovery.Enabled {
-			quarantine = recovery.Quarantine
-		}
-		root, err := os.OpenRoot(r.root)
-		if err != nil {
-			return err
-		}
-		defer func() { err = errors.Join(err, root.Close()) }()
-		targets, err := r.discardTargets(ctx, root, paths, trasher != nil || quarantine != nil)
-		if err != nil {
-			return err
-		}
-		state := &discardUndo{repo: r}
-		backups, err := state.backupTargets(ctx, root, targets, backupDir)
-		if err == nil {
-			err = r.applyDiscard(ctx, root, targets, backups, trasher, quarantine, state)
-		}
-		if len(state.backups) == 0 {
-			err = errors.Join(err, state.cleanup())
-			if len(state.trashed) == 0 && len(state.quarantined) == 0 {
-				return err
-			}
-		}
-		undo = Undo{state: state}
-		return state.recoveryError(err)
-	})
+	err := r.write(ctx, func() error { return r.discard(ctx, paths, nil, &undo, nil) })
 	return undo, err
 }
 
-func (r *Repo) applyDiscard(ctx context.Context, root *os.Root, targets []discardTarget, backups map[string]discardBackup, trasher Trasher, quarantine recovery.QuarantineFunc, undo *discardUndo) error {
+// discard runs under the repository write lock. expectedTracked is present for an
+// index-based rollback already classified by porcelain; refuse changed path types.
+func (r *Repo) discard(ctx context.Context, paths []string, expectedTracked map[string]bool, undo *Undo, receipt *RollbackResult) (err error) {
+	r.settingsMu.RLock()
+	trasher, backupDir, quarantine := r.trasher, r.backupDir, r.quarantine
+	r.settingsMu.RUnlock()
+	if quarantine == nil && recovery.Enabled {
+		quarantine = recovery.Quarantine
+	}
+	root, err := os.OpenRoot(r.root)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+	targets, err := r.discardTargets(ctx, root, paths, trasher != nil || quarantine != nil, expectedTracked)
+	if err != nil {
+		return err
+	}
+	state := &discardUndo{repo: r}
+	backups, err := state.backupTargets(ctx, root, targets, backupDir)
+	if err == nil {
+		err = r.applyDiscard(ctx, root, targets, backups, trasher, quarantine, state, receipt)
+	}
+	if len(state.backups) == 0 {
+		err = errors.Join(err, state.cleanup())
+		if len(state.trashed) == 0 && len(state.quarantined) == 0 {
+			return err
+		}
+	}
+	*undo = Undo{state: state}
+	return state.recoveryError(err)
+}
+
+func (r *Repo) applyDiscard(ctx context.Context, root *os.Root, targets []discardTarget, backups map[string]discardBackup, trasher Trasher, quarantine recovery.QuarantineFunc, undo *discardUndo, receipt *RollbackResult) error {
 	for _, target := range targets {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -85,10 +89,16 @@ func (r *Repo) applyDiscard(ctx context.Context, root *os.Root, targets []discar
 			if err := r.discardTracked(ctx, root, target, backups[target.name], undo); err != nil {
 				return err
 			}
+			if receipt != nil {
+				receipt.Restored = append(receipt.Restored, target.name)
+			}
 			continue
 		}
 		if err := undo.trashUntracked(root, target, trasher, quarantine); err != nil {
 			return err
+		}
+		if receipt != nil {
+			receipt.Deleted = append(receipt.Deleted, target.name)
 		}
 	}
 	return nil
@@ -122,7 +132,11 @@ func (r *Repo) discardTracked(ctx context.Context, root *os.Root, target discard
 	if err := r.verifyDiscardFile(root, target.name, target.info); err != nil {
 		return err
 	}
-	if _, err := r.run(ctx, "--literal-pathspecs", "restore", "--worktree", "--source=HEAD", "--", target.name); err != nil {
+	args := []string{"--literal-pathspecs", "restore", "--worktree"}
+	if !target.fromIndex {
+		args = append(args, "--source=HEAD")
+	}
+	if _, err := r.run(ctx, append(args, "--", target.name)...); err != nil {
 		return err
 	}
 	info, err := r.discardFile(root, target.name)
