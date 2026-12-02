@@ -56,3 +56,32 @@ func TestCommandLogBoundsPrivacySubscription(t *testing.T) {
 	for range changes {
 	}
 }
+
+func TestConsoleWindowsClearRenderedRecordsOnly(t *testing.T) {
+	log := NewCommandLog(3)
+	left, right := log.NewConsoleView(), log.NewConsoleView()
+	log.record(CommandRecord{Args: []string{"status"}, Stdout: "clean"})
+	log.record(CommandRecord{Args: []string{"fetch"}, ExitCode: 1, Stderr: "access denied\nmore"})
+	first := left.Snapshot()
+	if len(first.Records) != 2 || first.FailedCount != 1 || first.Records[1].OutputSummary() != "access denied" {
+		t.Fatal(first)
+	}
+	left.ToggleExpanded(first.LastID)
+	left.SetPaused(true)
+	log.record(CommandRecord{Args: []string{"log"}})
+	if s := left.Snapshot(); !s.Paused || !s.Expanded[first.LastID] || len(s.Records) != 3 {
+		t.Fatal(s)
+	}
+	left.ClearThrough(first.LastID)
+	if s := left.Snapshot(); len(s.Records) != 1 || len(s.Expanded) != 0 || s.Evicted != 0 {
+		t.Fatal(s)
+	}
+	log.record(CommandRecord{Args: []string{"rev-parse"}})
+	log.record(CommandRecord{Args: []string{"show"}})
+	if s := right.Snapshot(); len(s.Records) != 3 || s.Evicted != 2 || s.Cleared {
+		t.Fatal(s)
+	}
+	if s := left.Snapshot(); len(s.Records) != 3 || s.Evicted != 0 {
+		t.Fatal(s)
+	}
+}

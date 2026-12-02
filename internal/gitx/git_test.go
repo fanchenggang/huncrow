@@ -300,11 +300,24 @@ func TestWriterSerializesLinkedWorktrees(t *testing.T) {
 	}
 	putGitFile(t, linked, "example", "content")
 	err = repo.write(t.Context(), func() error {
-		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Millisecond)
+		if linked.PendingWrites() != 1 {
+			t.Fatal("linked worktree did not see the active writer")
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 		defer cancel()
-		return linked.Stage(ctx, "example")
+		waiter := make(chan error, 1)
+		go func() { waiter <- linked.Stage(ctx, "example") }()
+		for repo.PendingWrites() != 2 {
+			select {
+			case err := <-waiter:
+				return fmt.Errorf("waiter returned before it was counted: %v", err)
+			case <-time.After(time.Millisecond):
+			}
+		}
+		cancel()
+		return <-waiter
 	})
-	if !errors.Is(err, context.DeadlineExceeded) {
+	if !errors.Is(err, context.Canceled) || linked.PendingWrites() != 0 {
 		t.Fatalf("Stage while the shared repository is locked = %v", err)
 	}
 	if err := linked.Stage(t.Context(), "example"); err != nil {

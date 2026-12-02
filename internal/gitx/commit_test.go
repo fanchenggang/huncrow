@@ -1,6 +1,7 @@
 package gitx
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +10,56 @@ import (
 	"testing"
 	"time"
 )
+
+func TestReviewedUndoAndAmend(t *testing.T) {
+	r, _ := clonePair(t)
+	ctx := t.Context()
+	published := readLastCommit(t, r).Hash
+	putGitFile(t, r, "selected", "working text")
+	for _, commit := range []func() error{
+		func() error { return r.Commit(ctx, "new message", CommitOptions{Amend: true, AmendHead: published}) },
+		func() error {
+			return r.CommitFiles(ctx, []string{"selected"}, "new message", CommitOptions{Amend: true, AmendHead: published})
+		},
+	} {
+		if err := commit(); !errors.Is(err, ErrPushed) {
+			t.Fatalf("unconfirmed published amendment: %v", err)
+		}
+	}
+	if got := repoGit(t, r, "ls-files", "--", "selected"); len(got) != 0 {
+		t.Fatalf("untracked file staged after rejected amendment: %q", got)
+	}
+	confirm := CommitOptions{Amend: true, AmendHead: published, AllowPushed: true}
+	if err := r.CommitFiles(ctx, []string{"selected"}, "confirmed", confirm); err != nil {
+		t.Fatal(err)
+	}
+	amended := readLastCommit(t, r).Hash
+	if amended == published {
+		t.Fatal("amend left HEAD unchanged")
+	}
+	if err := r.Commit(ctx, "outdated", confirm); !errors.Is(err, ErrCommitChanged) {
+		t.Fatalf("reused amendment approval: %v", err)
+	}
+	putGitFile(t, r, "one", "committed")
+	repoGit(t, r, "add", "--", "one")
+	second := commitEmptyBranchTest(t, r, "next")
+	putGitFile(t, r, "two", "index")
+	repoGit(t, r, "add", "--", "two")
+	putGitFile(t, r, "two", "working")
+	index := repoGit(t, r, "write-tree")
+	if err := r.UndoLastCommitAt(ctx, amended); !errors.Is(err, ErrCommitChanged) {
+		t.Fatalf("undo against outdated selection: %v", err)
+	}
+	if err := r.UndoLastCommitAt(ctx, second); err != nil {
+		t.Fatal(err)
+	}
+	if readLastCommit(t, r).Hash != amended || string(bytes.TrimSpace(repoGit(t, r, "rev-parse", "ORIG_HEAD"))) != second {
+		t.Fatal("undo failed to preserve the expected revisions")
+	}
+	if !bytes.Equal(index, repoGit(t, r, "write-tree")) || !strings.Contains(string(repoGit(t, r, "diff", "--", "two")), "+working") {
+		t.Fatal("soft undo lost staged or working-tree changes")
+	}
+}
 
 func TestCommitOptionsAndUndo(t *testing.T) {
 	repo := newTestRepo(t)
