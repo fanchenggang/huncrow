@@ -15,6 +15,44 @@ type RemoteOptions struct {
 	Force, Tags    bool
 }
 
+// A transport error retains the exact validated operation, so a terminal
+// retry uses the same branch, tag selection and force lease as the form.
+type authRetry struct {
+	cause error
+	argv  []string
+}
+
+func (e *authRetry) Error() string { return e.cause.Error() }
+func (e *authRetry) Unwrap() error { return e.cause }
+
+// AuthRetryCommand returns a command for PowerShell or a POSIX shell.
+// It returns an empty string when err has no credential-free retry.
+func AuthRetryCommand(err error, powerShell bool) string {
+	var retry *authRetry
+	if !errors.As(err, &retry) {
+		return ""
+	}
+	return terminalCommand(retry.argv, powerShell)
+}
+
+func (r *Repo) withAuthRetry(err error, args []string) error {
+	if !errors.Is(err, ErrAuthRequired) {
+		return err
+	}
+	argv := append([]string{r.git.Path, "-C", r.root}, args...)
+	for _, a := range argv {
+		if strings.ContainsAny(a, "\r\n\x00") || redactGitText(a) != a {
+			return err
+		}
+	}
+	return &authRetry{cause: err, argv: argv}
+}
+
+func (r *Repo) runNetwork(ctx context.Context, args ...string) ([]byte, error) {
+	out, err := r.run(ctx, args...)
+	return out, r.withAuthRetry(err, args)
+}
+
 // Fetch retrieves objects and updates remote-tracking refs. Progress runs
 // synchronously under the repository write lock and must not call a write
 // method on the same repository.
@@ -51,8 +89,8 @@ func (r *Repo) runRemote(ctx context.Context, op string, o RemoteOptions, progre
 		if err != nil {
 			return err
 		}
-		_, err = r.runWith(ctx, commandOptions{progress: progress}, slices.Insert(args, 1, "--progress")...)
-		return err
+		_, err = r.runWith(ctx, commandOptions{progress: progress}, slices.Insert(slices.Clone(args), 1, "--progress")...)
+		return r.withAuthRetry(err, args)
 	})
 }
 

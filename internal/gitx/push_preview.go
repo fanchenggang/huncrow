@@ -252,7 +252,10 @@ func (r *Repo) pushTo(ctx context.Context, o PushRequest) (bool, error) {
 	if o.Tags {
 		args = append(args, "--follow-tags")
 	}
-	out, pushErr := r.run(ctx, append(args, "--", o.Remote, source+":"+ref)...)
+	out, pushErr := r.runNetwork(ctx, append(args, "--", o.Remote, source+":"+ref)...)
+	if errors.Is(pushErr, ErrAuthRequired) {
+		return updated, pushErr
+	}
 	var rejected *PushRejected
 	updated, rejected = parsePushResponse(o.Remote, ref, out, pushErr)
 	if rejected != nil {

@@ -79,6 +79,14 @@ func (r *Repo) rebaseStop(conflicts bool) (string, error) {
 // ConflictCommand returns a copyable command for POSIX sh or PowerShell.
 // The shell runs the user's configured merge tool only after a successful status.
 func (r *Repo) ConflictCommand(powerShell bool) string {
+	git := terminalCommand([]string{r.git.Path, "-C", r.root}, powerShell)
+	if powerShell {
+		return git + " status; if ($LASTEXITCODE -eq 0) { " + git + " mergetool }"
+	}
+	return git + " status && " + git + " mergetool"
+}
+
+func terminalCommand(argv []string, powerShell bool) string {
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
 	if powerShell {
 		quote = func(s string) string {
@@ -86,13 +94,12 @@ func (r *Repo) ConflictCommand(powerShell bool) string {
 			return "'" + strings.NewReplacer("'", "''", "‘", "'‘", "’", "'’", "‚", "'‚", "‛", "'‛").Replace(s) + "'"
 		}
 	}
-	executable := quote(r.git.Path)
+	words := make([]string, 0, len(argv)+1)
 	if powerShell {
-		executable = "& " + executable
+		words = append(words, "&")
 	}
-	git := executable + " -C " + quote(r.root)
-	if powerShell {
-		return git + " status; if ($LASTEXITCODE -eq 0) { " + git + " mergetool }"
+	for _, a := range argv {
+		words = append(words, quote(a))
 	}
-	return git + " status && " + git + " mergetool"
+	return strings.Join(words, " ")
 }

@@ -99,7 +99,7 @@ func (r *Repo) EditRemote(ctx context.Context, o RemoteEdit) error {
 }
 
 func (r *Repo) remoteRefTip(ctx context.Context, remote, ref string) (string, error) {
-	out, err := r.run(ctx, "ls-remote", "--refs", "--", remote, ref)
+	out, err := r.runNetwork(ctx, "ls-remote", "--refs", "--", remote, ref)
 	if err != nil {
 		return "", remoteFailure(err)
 	}
@@ -151,7 +151,7 @@ func (r *Repo) updateRemoteRef(ctx context.Context, remote, prefix, name string,
 	if remove {
 		source = ""
 	}
-	out, err := r.run(ctx, append(args, "--", remote, source+":"+ref)...)
+	out, err := r.runNetwork(ctx, append(args, "--", remote, source+":"+ref)...)
 	if !errors.Is(err, ErrAuthRequired) {
 		_, rejected := parsePushResponse(remote, ref, out, err)
 		if rejected != nil {
@@ -179,7 +179,7 @@ func (r *Repo) DeleteRemoteBranch(ctx context.Context, remote, branch string) er
 
 func (r *Repo) fetchRemoteBranch(ctx context.Context, remote, branch string) (string, error) {
 	tracking := "refs/remotes/" + remote + "/" + branch
-	_, err := r.run(ctx, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--", remote, "+"+localBranchPrefix+branch+":"+tracking)
+	_, err := r.runNetwork(ctx, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--", remote, "+"+localBranchPrefix+branch+":"+tracking)
 	if err != nil {
 		return "", remoteFailure(err)
 	}

@@ -39,10 +39,10 @@ func (r *Repo) FetchRemotes(ctx context.Context, remote string, prune bool) (int
 			args = append(args, "--", remote)
 		}
 		modern := slices.Insert(slices.Clone(args), 1, "--porcelain")
-		out, err := r.run(ctx, modern...)
+		out, err := r.runNetwork(ctx, modern...)
 		if hasExitCode(err, 129) && strings.Contains(err.Error(), "porcelain") {
 			updated = -1
-			_, err = r.run(ctx, args...)
+			_, err = r.runNetwork(ctx, args...)
 			return remoteFailure(err)
 		}
 		if err != nil {
@@ -142,7 +142,7 @@ func (r *Repo) UpdateProject(ctx context.Context, mode string, stash bool) (Inte
 			if err != nil && !hasExitCode(err, 1) {
 				return err
 			}
-			if _, err = r.run(ctx, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--", tracking.Remote, "+"+tracking.RemoteRef+":"+tracking.Ref); err != nil {
+			if _, err = r.runNetwork(ctx, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--", tracking.Remote, "+"+tracking.RemoteRef+":"+tracking.Ref); err != nil {
 				return remoteFailure(err)
 			}
 			target, err := r.resolveRevision(ctx, tracking.Ref, "^{commit}")
