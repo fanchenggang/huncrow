@@ -84,6 +84,15 @@ func (r *Repo) RenameBranch(ctx context.Context, old, new string) error {
 // DeleteBranch deletes a local branch. A branch that is not merged into
 // its upstream or, without an upstream, into HEAD requires force.
 func (r *Repo) DeleteBranch(ctx context.Context, name string, force bool) error {
+	return r.DeleteBranchAt(ctx, name, force, "")
+}
+
+// DeleteBranchAt rechecks the tip shown at confirmation before invoking Git's
+// branch deletion, including its checked-out worktree and merge checks.
+func (r *Repo) DeleteBranchAt(ctx context.Context, name string, force bool, expected string) error {
+	if expected != "" && !validObjectID(expected) {
+		return errors.New("gitx: invalid expected branch tip")
+	}
 	if err := validateBranchArgument(name); err != nil {
 		return err
 	}
@@ -94,6 +103,15 @@ func (r *Repo) DeleteBranch(ctx context.Context, name string, force bool) error 
 		}
 		if current == localBranchPrefix+name {
 			return fmt.Errorf("gitx: cannot delete the current branch %q", name)
+		}
+		if expected != "" {
+			actual, err := r.resolveRevision(ctx, localBranchPrefix+name, "^{commit}")
+			if err != nil {
+				return err
+			}
+			if actual != expected {
+				return errors.New("gitx: branch tip changed since confirmation")
+			}
 		}
 		flag := "-d"
 		if force {
