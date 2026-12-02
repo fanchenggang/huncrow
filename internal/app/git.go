@@ -167,6 +167,7 @@ type gitState struct {
 	// conflicting.
 	staged, tracked, conflicts int
 	selectedFiles              map[string]bool
+	changelists                changelistPanel
 	// headRead tells that the gutters' bases are of the HEAD of the
 	// status, head.
 	headRead bool
@@ -412,6 +413,7 @@ func (w *Workbench) closeRepo() {
 	g.headRead, g.head = false, ""
 	g.pending = map[string]bool{}
 	g.selectedFiles = nil
+	g.changelists = changelistPanel{}
 	g.busy, g.remote = false, nil
 	g.conflictList.ScrollTo(0, ui.Start)
 	g.trackedList.ScrollTo(0, ui.Start)
@@ -547,6 +549,7 @@ func (w *Workbench) applyStatus(res statusResult) {
 	g.status, g.loaded = res.st, true
 	g.last, g.hasLast = res.last, res.lastErr == nil
 	w.indexStatus()
+	w.syncChangelists(false)
 	if !g.headRead || g.head != res.st.Head {
 		g.headRead, g.head = true, res.st.Head
 		for _, t := range w.tabs {

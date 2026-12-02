@@ -426,6 +426,7 @@ func (w *Workbench) View(c *ui.Context) {
 		w.statusBar(c, p)
 	})
 	w.historyFiltersDialog(c, p)
+	w.changelistsDialog(c, p)
 	w.confirmDialog(c, p)
 	w.askDialog(c, p)
 	w.gitRecoveryView(c, p)

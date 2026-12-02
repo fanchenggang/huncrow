@@ -232,6 +232,10 @@ func (w *Workbench) gitSummary(c *ui.Context, p *theme.Palette) {
 		}
 		ui.Text(c, text).SingleLine().MinWidth(0).Shrink(1)
 		ui.Spacer(c)
+		IconButton{Icon: icons.FolderOpen, Label: locales.GitChangelists()}.Build(c.Key("git-changelists")).OnClick(func() {
+			g.changelists.open = true
+			w.syncChangelists(true)
+		})
 		if n == 0 {
 			linkButton(c.Key("git-edit-files"), p, locales.ActionGoToFile(), false).
 				Tooltip(w.withKeys(locales.ActionGoToFile(), "omnibar.files")).

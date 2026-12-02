@@ -1717,6 +1717,58 @@
   "@gitGroupConflicts": {
     "description": "The Git view's group of files with merge conflicts."
   },
+  "gitChangelists": "Changelists",
+  "@gitChangelists": {
+    "description": "Manage named groups of changed files."
+  },
+  "gitDefaultChangelist": "Default",
+  "@gitDefaultChangelist": {
+    "description": "Display name of the default changelist."
+  },
+  "gitActiveChangelist": "Active list",
+  "@gitActiveChangelist": {
+    "description": "Indicates the list that receives new changes."
+  },
+  "gitMakeActive": "Set active",
+  "@gitMakeActive": {
+    "description": "Send newly changed files to this list."
+  },
+  "gitChangelistName": "New list name",
+  "@gitChangelistName": {
+    "description": "Name used for creating or renaming a changelist."
+  },
+  "gitAddChangelist": "Create changelist",
+  "@gitAddChangelist": {
+    "description": "Create a named changelist."
+  },
+  "gitRemoveChangelist": "Delete {name} and move its files to Default?",
+  "@gitRemoveChangelist": {
+    "description": "Confirm removal of a changelist.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "gitSelectChangelist": "Select all in list",
+  "@gitSelectChangelist": {
+    "description": "Add every member of the viewed group to the commit selection."
+  },
+  "gitDeselectChangelist": "Deselect list",
+  "@gitDeselectChangelist": {
+    "description": "Remove this group's files from the commit selection."
+  },
+  "gitMoveChangelist": "Move selected here ({count})",
+  "@gitMoveChangelist": {
+    "description": "Move selected files into the viewed changelist.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
   "gitGroupTracked": "Tracked",
   "@gitGroupTracked": {
     "description": "The Git view's group of changed files Git tracks."

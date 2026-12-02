@@ -5198,6 +5198,146 @@ func (msgs Messages) GitGroupConflicts() string {
 	return Catalog.Format(msgs.locale, "gitGroupConflicts", nil)
 }
 
+// GitChangelists says "Changelists"
+// in the language the app shows.
+//
+// Manage named groups of changed files.
+func GitChangelists() string { return In(i18n.Locale()).GitChangelists() }
+
+// GitChangelists says "Changelists"
+// in the language of msgs.
+//
+// Manage named groups of changed files.
+func (msgs Messages) GitChangelists() string {
+	return Catalog.Format(msgs.locale, "gitChangelists", nil)
+}
+
+// GitDefaultChangelist says "Default"
+// in the language the app shows.
+//
+// Display name of the default changelist.
+func GitDefaultChangelist() string { return In(i18n.Locale()).GitDefaultChangelist() }
+
+// GitDefaultChangelist says "Default"
+// in the language of msgs.
+//
+// Display name of the default changelist.
+func (msgs Messages) GitDefaultChangelist() string {
+	return Catalog.Format(msgs.locale, "gitDefaultChangelist", nil)
+}
+
+// GitActiveChangelist says "Active list"
+// in the language the app shows.
+//
+// Indicates the list that receives new changes.
+func GitActiveChangelist() string { return In(i18n.Locale()).GitActiveChangelist() }
+
+// GitActiveChangelist says "Active list"
+// in the language of msgs.
+//
+// Indicates the list that receives new changes.
+func (msgs Messages) GitActiveChangelist() string {
+	return Catalog.Format(msgs.locale, "gitActiveChangelist", nil)
+}
+
+// GitMakeActive says "Set active"
+// in the language the app shows.
+//
+// Send newly changed files to this list.
+func GitMakeActive() string { return In(i18n.Locale()).GitMakeActive() }
+
+// GitMakeActive says "Set active"
+// in the language of msgs.
+//
+// Send newly changed files to this list.
+func (msgs Messages) GitMakeActive() string {
+	return Catalog.Format(msgs.locale, "gitMakeActive", nil)
+}
+
+// GitChangelistName says "New list name"
+// in the language the app shows.
+//
+// Name used for creating or renaming a changelist.
+func GitChangelistName() string { return In(i18n.Locale()).GitChangelistName() }
+
+// GitChangelistName says "New list name"
+// in the language of msgs.
+//
+// Name used for creating or renaming a changelist.
+func (msgs Messages) GitChangelistName() string {
+	return Catalog.Format(msgs.locale, "gitChangelistName", nil)
+}
+
+// GitAddChangelist says "Create changelist"
+// in the language the app shows.
+//
+// Create a named changelist.
+func GitAddChangelist() string { return In(i18n.Locale()).GitAddChangelist() }
+
+// GitAddChangelist says "Create changelist"
+// in the language of msgs.
+//
+// Create a named changelist.
+func (msgs Messages) GitAddChangelist() string {
+	return Catalog.Format(msgs.locale, "gitAddChangelist", nil)
+}
+
+// GitRemoveChangelist says "Delete {name} and move its files to Default?"
+// in the language the app shows.
+//
+// Confirm removal of a changelist.
+func GitRemoveChangelist(name string) string { return In(i18n.Locale()).GitRemoveChangelist(name) }
+
+// GitRemoveChangelist says "Delete {name} and move its files to Default?"
+// in the language of msgs.
+//
+// Confirm removal of a changelist.
+func (msgs Messages) GitRemoveChangelist(name string) string {
+	return Catalog.Format(msgs.locale, "gitRemoveChangelist", map[string]any{"name": name})
+}
+
+// GitSelectChangelist says "Select all in list"
+// in the language the app shows.
+//
+// Add every member of the viewed group to the commit selection.
+func GitSelectChangelist() string { return In(i18n.Locale()).GitSelectChangelist() }
+
+// GitSelectChangelist says "Select all in list"
+// in the language of msgs.
+//
+// Add every member of the viewed group to the commit selection.
+func (msgs Messages) GitSelectChangelist() string {
+	return Catalog.Format(msgs.locale, "gitSelectChangelist", nil)
+}
+
+// GitDeselectChangelist says "Deselect list"
+// in the language the app shows.
+//
+// Remove this group's files from the commit selection.
+func GitDeselectChangelist() string { return In(i18n.Locale()).GitDeselectChangelist() }
+
+// GitDeselectChangelist says "Deselect list"
+// in the language of msgs.
+//
+// Remove this group's files from the commit selection.
+func (msgs Messages) GitDeselectChangelist() string {
+	return Catalog.Format(msgs.locale, "gitDeselectChangelist", nil)
+}
+
+// GitMoveChangelist says "Move selected here ({count})"
+// in the language the app shows.
+//
+// Move selected files into the viewed changelist.
+func GitMoveChangelist(count int) string { return In(i18n.Locale()).GitMoveChangelist(count) }
+
+// GitMoveChangelist says "Move selected here ({count})"
+// in the language of msgs.
+//
+// Move selected files into the viewed changelist.
+func (msgs Messages) GitMoveChangelist(count int) string {
+	return Catalog.Format(msgs.locale, "gitMoveChangelist", map[string]any{"count": count})
+}
+
 // GitGroupTracked says "Tracked"
 // in the language the app shows.
 //
