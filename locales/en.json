@@ -1717,6 +1717,38 @@
   "@gitGroupConflicts": {
     "description": "The Git view's group of files with merge conflicts."
   },
+  "gitGroupByChangelist": "Group files by changelist",
+  "@gitGroupByChangelist": {
+    "description": "Switch between status groups and changelists in the Git sidebar."
+  },
+  "gitCurrentChangelist": "Changelist · {name}",
+  "@gitCurrentChangelist": {
+    "description": "Accessible label identifying the currently displayed changelist.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "gitSelectGroup": "Select files in {name}",
+  "@gitSelectGroup": {
+    "description": "Tri-state checkbox for selecting a changelist’s files.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "gitMoveToChangelist": "Move to changelist",
+  "@gitMoveToChangelist": {
+    "description": "Submenu of changelists to move a file to."
+  },
+  "gitOpenChanges": "Open changes",
+  "@gitOpenChanges": {
+    "description": "Show the selected file’s diff."
+  },
   "gitChangelists": "Changelists",
   "@gitChangelists": {
     "description": "Manage named groups of changed files."

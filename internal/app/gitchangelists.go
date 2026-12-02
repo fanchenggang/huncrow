@@ -15,11 +15,16 @@ import (
 
 type changelistPanel struct {
 	open, busy, again bool
+	renameFocus       bool
 	deleting          string
 	view, name, err   string
 	state             gitx.ChangelistState
 	paths             []string
 	files             ui.ListState
+	groups            ui.ListState
+	collapsed         map[string]bool
+	groupRows         []changelistRow
+	members           map[string][]gitx.FileStatus
 }
 
 func (w *Workbench) syncChangelists(force bool) {
@@ -63,6 +68,7 @@ func (w *Workbench) editChangelists(edit func(*gitx.ChangelistState) error, done
 				d.paths = nil
 			} else {
 				d.state = next
+				d.rebuildGroups(g.status.Files)
 				d.err = ""
 				if done != nil {
 					done()
@@ -80,11 +86,11 @@ func (w *Workbench) editChangelists(edit func(*gitx.ChangelistState) error, done
 }
 
 func (d *changelistPanel) nameOf(id string) string {
+	if id == gitx.DefaultChangelist {
+		return locales.GitDefaultChangelist()
+	}
 	for _, list := range d.state.Lists {
 		if list.ID == id {
-			if id == gitx.DefaultChangelist {
-				return locales.GitDefaultChangelist()
-			}
 			return list.Name
 		}
 	}
@@ -111,7 +117,7 @@ func (w *Workbench) changelistsDialog(c *ui.Context, p *theme.Palette) {
 			}
 			ui.Row(c).Children(func() {
 				ui.Spacer(c)
-				textButton(c.Key("close"), p, locales.ActionClose(), buttonNormal).OnClick(func() { d.open = false; d.deleting = "" })
+				textButton(c.Key("close"), p, locales.ActionClose(), buttonNormal).OnClick(func() { d.open = false; d.deleting = ""; d.renameFocus = false })
 			})
 		})
 	})
@@ -126,7 +132,10 @@ func (w *Workbench) changelistControls(c *ui.Context, p *theme.Palette) {
 	}
 	ui.Row(c).Gap(theme.Space8).Children(func() {
 		old := d.view
-		trigger := selectControl(c.Key("list"), p, locales.GitChangelists(), &d.view, ids, d.nameOf, d.busy).AutoFocus()
+		trigger := selectControl(c.Key("list"), p, locales.GitCurrentChangelist(d.nameOf(d.view)), &d.view, ids, d.nameOf, d.busy)
+		if !d.renameFocus && d.deleting == "" {
+			trigger.AutoFocus()
+		}
 		if trigger.Changed() || old != d.view {
 			d.deleting = ""
 			d.files.ScrollTo(0, ui.Start)
@@ -144,6 +153,9 @@ func (w *Workbench) changelistControls(c *ui.Context, p *theme.Palette) {
 	id := d.view
 	ui.Row(c).Gap(theme.Space6).Children(func() {
 		input := ui.TextInputBase(c.Key("changelist-name"), &d.name).Grow(1).MinWidth(0).Height(theme.ButtonHeight)
+		if d.renameFocus {
+			input.AutoFocus()
+		}
 		input.Padding(theme.Space6).Background(p.Base).Border(theme.Hairline, p.Line).Radius(theme.RadiusM).
 			TextColor(p.Text).Label(locales.GitChangelistName()).Placeholder(locales.GitChangelistName()).PlaceholderColor(p.Text3)
 		name := strings.TrimSpace(d.name)
@@ -171,30 +183,15 @@ func (w *Workbench) changelistControls(c *ui.Context, p *theme.Palette) {
 			})
 		})
 	}
-	var members []gitx.FileStatus
-	all := true
-	for _, f := range g.status.Files {
-		if !f.Conflict && d.state.Assignment[f.Path] == id {
-			members = append(members, f)
-			all = all && g.selectedFiles[f.Path]
-		}
-	}
+	members := d.members[id]
+	all := groupCheck(g.selectedFiles, members) == ui.CheckOn
 	ui.Row(c).Gap(theme.Space6).Children(func() {
 		label := locales.GitSelectChangelist()
 		if all && len(members) > 0 {
 			label = locales.GitDeselectChangelist()
 		}
 		setButtonDisabled(textButton(c.Key("select-list"), p, label, buttonNormal), g.busy || d.busy || len(members) == 0).OnClick(func() {
-			if g.selectedFiles == nil {
-				g.selectedFiles = make(map[string]bool)
-			}
-			for _, f := range members {
-				if all {
-					delete(g.selectedFiles, f.Path)
-				} else {
-					g.selectedFiles[f.Path] = true
-				}
-			}
+			g.selectGroup(members, !all)
 		})
 		setButtonDisabled(textButton(c.Key("move-selected"), p, locales.GitMoveChangelist(len(g.selectedFiles)), buttonNormal), d.busy || len(g.selectedFiles) == 0).OnClick(func() {
 			paths := slices.Sorted(maps.Keys(g.selectedFiles))

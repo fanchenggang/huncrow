@@ -232,8 +232,14 @@ func (w *Workbench) gitSummary(c *ui.Context, p *theme.Palette) {
 		}
 		ui.Text(c, text).SingleLine().MinWidth(0).Shrink(1)
 		ui.Spacer(c)
+		IconButton{Icon: icons.Files, Label: locales.GitGroupByChangelist(), On: w.set.GitChangelistGrouping}.
+			Build(c.Key("git-group-by-list")).OnClick(func() {
+			w.set.GitChangelistGrouping = !w.set.GitChangelistGrouping
+			w.commitSettings()
+			w.syncChangelists(false)
+		})
 		IconButton{Icon: icons.FolderOpen, Label: locales.GitChangelists()}.Build(c.Key("git-changelists")).OnClick(func() {
-			g.changelists.open = true
+			g.changelists.open, g.changelists.renameFocus = true, false
 			w.syncChangelists(true)
 		})
 		if n == 0 {
@@ -321,7 +327,7 @@ func (w *Workbench) gitSections(c *ui.Context, p *theme.Palette) {
 		}
 		trackedOpen := !g.trackedCollapsed
 		untrackedOpen := !g.untrackedCollapsed
-		changesOpen := trackedOpen || untrackedOpen
+		changesOpen := trackedOpen || untrackedOpen || w.set.GitChangelistGrouping
 		graphOpen := !g.graphCollapsed
 
 		availH := g.graphArea.Bounds(c).H
@@ -329,7 +335,7 @@ func (w *Workbench) gitSections(c *ui.Context, p *theme.Palette) {
 			g.graphRatio = 0.45
 		}
 		minChanges := theme.GitSectionMin + theme.GitGroupHeight
-		if trackedOpen && untrackedOpen {
+		if trackedOpen && untrackedOpen && !w.set.GitChangelistGrouping {
 			minChanges = theme.GitSectionMin * 2
 		}
 		gSpec := computeGitGraphSplitLayout(availH, g.graphRatio, changesOpen, graphOpen, minChanges, theme.GitGraphMin)
@@ -383,6 +389,10 @@ func (w *Workbench) gitSections(c *ui.Context, p *theme.Palette) {
 }
 
 func (w *Workbench) gitChangesArea(c *ui.Context, p *theme.Palette, trackedOpen, untrackedOpen bool) {
+	if w.set.GitChangelistGrouping {
+		w.groupedChanges(c, p)
+		return
+	}
 	g := &w.git
 	availH := g.splitArea.Bounds(c).H
 	if g.trackedRatio <= 0 || g.trackedRatio >= 1 {
@@ -575,6 +585,9 @@ func (w *Workbench) gitFileRow(row ui.ListRow, p *theme.Palette, f gitx.FileStat
 		ui.Text(c, mark.letter).Font(theme.CodeFont).FontSize(theme.FontLetter).TextColor(markColor(p, mark.kind)).
 			Width(theme.GitLetterWidth).TextAlign(ui.Center).Shrink(0).Label(markName(mark)).Tooltip(markName(mark))
 	})
+	if !f.Conflict {
+		w.contextMenu(e, func() []menuEntry { return w.changedFileMenu(f) })
+	}
 	if e.RowClicked() {
 		w.openGitFileDiff(f)
 	}

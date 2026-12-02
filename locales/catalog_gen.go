@@ -5198,6 +5198,76 @@ func (msgs Messages) GitGroupConflicts() string {
 	return Catalog.Format(msgs.locale, "gitGroupConflicts", nil)
 }
 
+// GitGroupByChangelist says "Group files by changelist"
+// in the language the app shows.
+//
+// Switch between status groups and changelists in the Git sidebar.
+func GitGroupByChangelist() string { return In(i18n.Locale()).GitGroupByChangelist() }
+
+// GitGroupByChangelist says "Group files by changelist"
+// in the language of msgs.
+//
+// Switch between status groups and changelists in the Git sidebar.
+func (msgs Messages) GitGroupByChangelist() string {
+	return Catalog.Format(msgs.locale, "gitGroupByChangelist", nil)
+}
+
+// GitCurrentChangelist says "Changelist · {name}"
+// in the language the app shows.
+//
+// Accessible label identifying the currently displayed changelist.
+func GitCurrentChangelist(name string) string { return In(i18n.Locale()).GitCurrentChangelist(name) }
+
+// GitCurrentChangelist says "Changelist · {name}"
+// in the language of msgs.
+//
+// Accessible label identifying the currently displayed changelist.
+func (msgs Messages) GitCurrentChangelist(name string) string {
+	return Catalog.Format(msgs.locale, "gitCurrentChangelist", map[string]any{"name": name})
+}
+
+// GitSelectGroup says "Select files in {name}"
+// in the language the app shows.
+//
+// Tri-state checkbox for selecting a changelist’s files.
+func GitSelectGroup(name string) string { return In(i18n.Locale()).GitSelectGroup(name) }
+
+// GitSelectGroup says "Select files in {name}"
+// in the language of msgs.
+//
+// Tri-state checkbox for selecting a changelist’s files.
+func (msgs Messages) GitSelectGroup(name string) string {
+	return Catalog.Format(msgs.locale, "gitSelectGroup", map[string]any{"name": name})
+}
+
+// GitMoveToChangelist says "Move to changelist"
+// in the language the app shows.
+//
+// Submenu of changelists to move a file to.
+func GitMoveToChangelist() string { return In(i18n.Locale()).GitMoveToChangelist() }
+
+// GitMoveToChangelist says "Move to changelist"
+// in the language of msgs.
+//
+// Submenu of changelists to move a file to.
+func (msgs Messages) GitMoveToChangelist() string {
+	return Catalog.Format(msgs.locale, "gitMoveToChangelist", nil)
+}
+
+// GitOpenChanges says "Open changes"
+// in the language the app shows.
+//
+// Show the selected file’s diff.
+func GitOpenChanges() string { return In(i18n.Locale()).GitOpenChanges() }
+
+// GitOpenChanges says "Open changes"
+// in the language of msgs.
+//
+// Show the selected file’s diff.
+func (msgs Messages) GitOpenChanges() string {
+	return Catalog.Format(msgs.locale, "gitOpenChanges", nil)
+}
+
 // GitChangelists says "Changelists"
 // in the language the app shows.
 //

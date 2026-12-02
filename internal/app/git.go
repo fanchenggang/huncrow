@@ -554,6 +554,7 @@ func (w *Workbench) applyStatus(res statusResult) {
 	g.status, g.loaded = res.st, true
 	g.last, g.hasLast = res.last, res.lastErr == nil
 	w.indexStatus()
+	w.git.changelists.rebuildGroups(w.git.status.Files)
 	w.syncChangelists(false)
 	if !g.headRead || g.head != res.st.Head {
 		g.headRead, g.head = true, res.st.Head
