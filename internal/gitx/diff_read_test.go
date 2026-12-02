@@ -142,3 +142,40 @@ func TestUnbornWorkingAndDeletionDiff(t *testing.T) {
 		t.Fatalf("deletion %+v %v", gone, err)
 	}
 }
+
+func TestDiffGitlinksAndUntrackedRange(t *testing.T) {
+	r := newTestRepo(t)
+	ctx := t.Context()
+	base := commitEmptyBranchTest(t, r, "initial")
+	putGitFile(t, r, "untracked.txt", "local only\n")
+	got, err := r.ReadDiff(ctx, DiffQuery{Scope: "range", Path: "untracked.txt", From: base})
+	if err != nil || len(got.Hunks) != 0 || got.NewPath != "" {
+		t.Fatalf("range included untracked file: %+v %v", got, err)
+	}
+	childDir := filepath.Join(r.root, "child")
+	if err = r.git.Init(childDir); err != nil {
+		t.Fatal(err)
+	}
+	child, err := r.git.Open(childDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repoGit(t, child, "config", "user.name", "Child Author")
+	repoGit(t, child, "config", "user.email", "child@example.test")
+	first := commitEmptyBranchTest(t, child, "child first")
+	repoGit(t, r, "update-index", "--add", "--cacheinfo", "160000,"+first+",child")
+	staged, err := r.ReadDiff(ctx, DiffQuery{Scope: "staged", Path: "child"})
+	if err != nil || !staged.Gitlink || staged.NewOID != first || len(staged.Hunks) != 1 || staged.Hunks[0].Lines[0].Text != "Subproject commit "+first {
+		t.Fatalf("staged gitlink %+v %v", staged, err)
+	}
+	repoGit(t, r, "commit", "-m", "track module")
+	second := commitEmptyBranchTest(t, child, "child second")
+	working, err := r.ReadDiff(ctx, DiffQuery{Scope: "working", Path: "child"})
+	if err != nil || !working.Gitlink || len(working.Hunks) != 1 || working.OldOID != first || working.Hunks[0].Lines[1].Text != "Subproject commit "+second {
+		t.Fatalf("working gitlink %+v %v", working, err)
+	}
+	historical, err := r.ReadDiff(ctx, DiffQuery{Scope: "commit", Path: "child", To: "HEAD"})
+	if err != nil || !historical.Gitlink || historical.NewOID != first || len(historical.Hunks) != 1 {
+		t.Fatalf("historical gitlink %+v %v", historical, err)
+	}
+}

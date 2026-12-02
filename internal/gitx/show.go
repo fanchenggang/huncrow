@@ -69,6 +69,8 @@ func (r *Repo) showOID(ctx context.Context, rev, name string) (string, error) {
 	return showObject(out, name, rev == "")
 }
 
+var errGitlink = errors.New("gitx: submodule commit is not a file blob")
+
 func showObject(output []byte, name string, index bool) (string, error) {
 	unmerged := false
 	for len(output) > 0 {
@@ -93,11 +95,14 @@ func showObject(output []byte, name string, index bool) (string, error) {
 			default:
 				return "", fmt.Errorf("gitx: invalid stage in index record %q", record)
 			}
-		} else if fields[1] != "blob" {
+		} else if fields[1] != "blob" && fields[0] != "160000" {
 			return "", fmt.Errorf("gitx: %q is a %s, expected a blob", name, fields[1])
 		}
 		if !validObjectID(oid) {
 			return "", fmt.Errorf("gitx: invalid object ID in file record %q", record)
+		}
+		if fields[0] == "160000" {
+			return oid, errGitlink
 		}
 		return oid, nil
 	}

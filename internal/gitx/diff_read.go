@@ -111,8 +111,12 @@ func (r *Repo) diffEndpoints(ctx context.Context, q DiffQuery) (diffEndpoints, e
 	return e, nil
 }
 
-func (r *Repo) diffBlobInfo(ctx context.Context, rev, path string) (string, int64, error) {
+func (r *Repo) diffBlobInfo(ctx context.Context, rev, path string, gitlink *bool) (string, int64, error) {
 	oid, err := r.showOID(ctx, rev, path)
+	if errors.Is(err, errGitlink) {
+		*gitlink = true
+		return oid, 0, nil
+	}
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", 0, nil
 	}
@@ -123,7 +127,7 @@ func (r *Repo) diffBlobInfo(ctx context.Context, rev, path string) (string, int6
 	return oid, size, err
 }
 
-func (r *Repo) diffDiskInfo(path string) (size int64, exists bool, err error) {
+func (r *Repo) diffDiskInfo(ctx context.Context, path string, gitlink *bool) (size int64, exists bool, err error) {
 	if r.trust != nil {
 		if err = r.trust.Validate(); err != nil {
 			return
@@ -149,6 +153,16 @@ func (r *Repo) diffDiskInfo(path string) (size int64, exists bool, err error) {
 	}
 	if err != nil {
 		return
+	}
+	if entry.IsDir() {
+		_, err := r.showOID(ctx, "", path)
+		if errors.Is(err, errGitlink) {
+			*gitlink = true
+			return 0, true, nil
+		}
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return 0, false, err
+		}
 	}
 	if !entry.Mode().IsRegular() && entry.Mode()&os.ModeSymlink == 0 {
 		return 0, false, errors.New("gitx: diff requires a regular file or symbolic link")
@@ -194,7 +208,7 @@ func (r *Repo) ReadDiff(ctx context.Context, q DiffQuery) (DiffFile, error) {
 	if err != nil {
 		return d, err
 	}
-	d.OldOID, d.OldSize, err = r.diffBlobInfo(ctx, e.old, oldPath)
+	d.OldOID, d.OldSize, err = r.diffBlobInfo(ctx, e.old, oldPath, &d.Gitlink)
 	if err != nil {
 		return d, err
 	}
@@ -211,7 +225,7 @@ func (r *Repo) ReadDiff(ctx context.Context, q DiffQuery) (DiffFile, error) {
 			if err = validateDiffPath(r, oldPath); err != nil {
 				return d, err
 			}
-			d.OldOID, d.OldSize, err = r.diffBlobInfo(ctx, e.old, oldPath)
+			d.OldOID, d.OldSize, err = r.diffBlobInfo(ctx, e.old, oldPath, &d.Gitlink)
 			if err != nil {
 				return d, err
 			}
@@ -222,7 +236,7 @@ func (r *Repo) ReadDiff(ctx context.Context, q DiffQuery) (DiffFile, error) {
 	}
 	if e.disk {
 		var exists bool
-		d.NewSize, exists, err = r.diffDiskInfo(q.Path)
+		d.NewSize, exists, err = r.diffDiskInfo(ctx, q.Path, &d.Gitlink)
 		if err != nil {
 			return d, err
 		}
@@ -230,7 +244,7 @@ func (r *Repo) ReadDiff(ctx context.Context, q DiffQuery) (DiffFile, error) {
 			d.NewPath = q.Path
 		}
 	} else {
-		d.NewOID, d.NewSize, err = r.diffBlobInfo(ctx, e.new, q.Path)
+		d.NewOID, d.NewSize, err = r.diffBlobInfo(ctx, e.new, q.Path, &d.Gitlink)
 		if err != nil {
 			return d, err
 		}
@@ -245,6 +259,10 @@ func (r *Repo) ReadDiff(ctx context.Context, q DiffQuery) (DiffFile, error) {
 			return d, err
 		}
 		if string(out) == q.Path+"\x00" {
+			// A revision-range comparison only includes Git-tracked files.
+			if q.Scope == "range" {
+				return DiffFile{}, nil
+			}
 			err = r.readDiffPatch(ctx, &d, true, append(args, "--no-index", "--", "/dev/null", q.Path))
 			return d, err
 		}

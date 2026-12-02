@@ -46,6 +46,7 @@ type DiffFile struct {
 	OldSize, NewSize                 int64
 	Hunks                            []DiffPatchHunk
 	Binary                           bool
+	Gitlink                          bool   // Render pointer changes from Hunks, without opening submodule contents.
 	TruncatedReason                  string // "bytes", "lines", or empty
 }
 type DiffPatchHunk struct {
