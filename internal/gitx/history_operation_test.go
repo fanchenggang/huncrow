@@ -6,7 +6,7 @@ import (
 )
 
 func TestSequencerFinishesSmartStash(t *testing.T) {
-	for _, action := range []string{"abort", "continue"} {
+	for _, action := range []string{"abort", "continue", "external-abort"} {
 		t.Run(action, func(t *testing.T) {
 			r := newTestRepo(t)
 			ctx := t.Context()
@@ -37,7 +37,16 @@ func TestSequencerFinishesSmartStash(t *testing.T) {
 				putGitFile(t, r, "f", "resolved")
 				repoGit(t, r, "add", "f")
 			}
-			if err := r.ControlOperation(ctx, s, action); err != nil {
+			control := action
+			if action == "external-abort" {
+				repoGit(t, r, "merge", "--abort")
+				s, err = r.OperationState(ctx)
+				if err != nil || s.Kind != "" || !s.PendingStash {
+					t.Fatal(s, err)
+				}
+				control = "continue"
+			}
+			if err := r.ControlOperation(ctx, s, control); err != nil {
 				t.Fatal(err)
 			}
 			if got := string(repoGit(t, r, "show", ":local")); got != "staged" {

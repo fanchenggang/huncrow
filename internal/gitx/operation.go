@@ -25,7 +25,7 @@ type OperationState struct {
 	Conflicts, Resolved                       []string
 	RebaseStop                                string
 	PendingStash                              bool
-	identity                                  string
+	identity, pendingID                       string
 }
 
 func (r *Repo) operationIdentity(ctx context.Context) (OperationState, error) {
@@ -142,6 +142,7 @@ func (r *Repo) OperationState(ctx context.Context) (OperationState, error) {
 		return s, err
 	}
 	s.PendingStash = pending.Hash != ""
+	s.pendingID = pending.Hash
 	if s.Kind == "rebase" {
 		s.RebaseStop, err = r.rebaseStop(len(s.Conflicts) > 0)
 		if err != nil {
@@ -198,6 +199,13 @@ func (r *Repo) finishOperation(ctx context.Context, expected OperationState, act
 		s, err := r.OperationState(ctx)
 		if err != nil {
 			return err
+		}
+		if s.Kind == "" && action == "continue" && s.pendingID != "" && s.pendingID == expected.pendingID {
+			if err := r.restorePendingIntegrationStash(ctx); err != nil {
+				return err
+			}
+			r.pruneMergeDrafts(ctx, s)
+			return nil
 		}
 		if expected.identity == "" || s.identity != expected.identity {
 			return ErrOperationChanged
