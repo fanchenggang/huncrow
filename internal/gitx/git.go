@@ -37,6 +37,8 @@ var (
 type Git struct {
 	Path, Version string
 	Env           []string
+	// Commands optionally records completed invocations for the workbench console.
+	Commands *CommandLog
 }
 
 // Detect finds Git and checks that it meets the minimum supported version.
@@ -228,7 +230,15 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 	var stdout bytes.Buffer
 	stderr := progressWriter{progress: opts.progress}
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	started := time.Now()
 	err := cmd.Run()
+	if g.Commands != nil {
+		code := -1
+		if cmd.ProcessState != nil {
+			code = cmd.ProcessState.ExitCode()
+		}
+		g.Commands.record(CommandRecord{At: started, Dir: dir, Args: cmd.Args[1:], Duration: time.Since(started), ExitCode: code, StdoutBytes: stdout.Len(), StderrBytes: stderr.buffer.Len()})
+	}
 	stderr.emit()
 	if err != nil {
 		return stdout.Bytes(), commandFailure(ctx, err, stderr.buffer.String())
