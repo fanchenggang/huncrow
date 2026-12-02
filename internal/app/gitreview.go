@@ -16,6 +16,7 @@ type reviewRow struct {
 	menu        []menuEntry
 }
 type reviewResult struct {
+	rebase  *rebaseWorkspace
 	merge   *mergeWorkspace
 	rows    []reviewRow
 	hint    string
@@ -86,6 +87,10 @@ func (w *Workbench) gitReviewArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	d := t.review
 	if d.repo != w.git.repo {
 		notice(c, p, icons.Git, locales.GitCommitRepoClosed(), "", nil)
+		return
+	}
+	if v := d.result.rebase; v != nil && d.err == "" {
+		w.rebaseWorkspaceView(c, p, t, v)
 		return
 	}
 	if m := d.result.merge; m != nil && d.err == "" {

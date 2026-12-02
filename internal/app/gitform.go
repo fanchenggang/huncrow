@@ -34,7 +34,7 @@ func (w *Workbench) gitFormView(c *ui.Context, p *theme.Palette) {
 		panel.Children(func() {
 			ui.Text(c, f.title).FontSize(theme.FontTitle).FontWeight(theme.WeightSemibold).TextColor(p.Text)
 			if f.hint != "" {
-				ui.Text(c, f.hint).FontSize(theme.FontUI).TextColor(p.Text2)
+				ui.Scroll(c.Key("git-form-hint")).MaxHeight(theme.DialogListMax).Children(func() { ui.Text(c, f.hint).FontSize(theme.FontUI).TextColor(p.Text2) })
 			}
 			valid := true
 			for i := range f.fields {

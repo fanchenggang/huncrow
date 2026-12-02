@@ -2557,6 +2557,198 @@
   "@gitMergeDraftDifferent": {
     "description": "Git workbench action or field: Saved edits differ from the current result or no longer align with its chunks.."
   },
+  "gitOpenLog": "Open Git Log",
+  "@gitOpenLog": {
+    "description": "Git workbench action or field: Open Git Log."
+  },
+  "gitHistoryCopyShort": "Copy Short Hash",
+  "@gitHistoryCopyShort": {
+    "description": "Git workbench action or field: Copy Short Hash."
+  },
+  "gitHistoryPick": "Cherry-pick Commit",
+  "@gitHistoryPick": {
+    "description": "Git workbench action or field: Cherry-pick Commit."
+  },
+  "gitHistoryRevert": "Revert Commit",
+  "@gitHistoryRevert": {
+    "description": "Git workbench action or field: Revert Commit."
+  },
+  "gitHistoryReset": "Reset Current Branch to Here",
+  "@gitHistoryReset": {
+    "description": "Git workbench action or field: Reset Current Branch to Here."
+  },
+  "gitHistoryParent": "Go to Parent Commit",
+  "@gitHistoryParent": {
+    "description": "Git workbench action or field: Go to Parent Commit."
+  },
+  "gitHistoryChild": "Go to Child Commit",
+  "@gitHistoryChild": {
+    "description": "Git workbench action or field: Go to Child Commit."
+  },
+  "gitHistoryCompare": "Compare Selected Commits",
+  "@gitHistoryCompare": {
+    "description": "Git workbench action or field: Compare Selected Commits."
+  },
+  "gitHistoryRebase": "Interactive Rebase",
+  "@gitHistoryRebase": {
+    "description": "Git workbench action or field: Interactive Rebase."
+  },
+  "gitHistoryReword": "Reword Commit",
+  "@gitHistoryReword": {
+    "description": "Git workbench action or field: Reword Commit."
+  },
+  "gitHistoryDrop": "Drop Commit",
+  "@gitHistoryDrop": {
+    "description": "Git workbench action or field: Drop Commit."
+  },
+  "gitHistorySquash": "Squash Selected Commits",
+  "@gitHistorySquash": {
+    "description": "Git workbench action or field: Squash Selected Commits."
+  },
+  "gitHistoryPush": "Push up to Here",
+  "@gitHistoryPush": {
+    "description": "Git workbench action or field: Push up to Here."
+  },
+  "gitHistoryFixup": "Fix Up Selected Files into Commit",
+  "@gitHistoryFixup": {
+    "description": "Git workbench action or field: Fix Up Selected Files into Commit."
+  },
+  "gitHistoryFold": "Squash Selected Files into Commit",
+  "@gitHistoryFold": {
+    "description": "Git workbench action or field: Squash Selected Files into Commit."
+  },
+  "gitHistoryReasonMerge": "Requires a non-merge commit",
+  "@gitHistoryReasonMerge": {
+    "description": "Git workbench action or field: Requires a non-merge commit."
+  },
+  "gitHistoryReasonParent": "No parent commit available here",
+  "@gitHistoryReasonParent": {
+    "description": "Git workbench action or field: No parent commit available here."
+  },
+  "gitHistoryReasonChild": "No loaded child commit",
+  "@gitHistoryReasonChild": {
+    "description": "Git workbench action or field: No loaded child commit."
+  },
+  "gitHistoryReasonTwo": "Select exactly two commits",
+  "@gitHistoryReasonTwo": {
+    "description": "Git workbench action or field: Select exactly two commits."
+  },
+  "gitHistoryReasonChain": "Requires the current branch’s first-parent history",
+  "@gitHistoryReasonChain": {
+    "description": "Git workbench action or field: Requires the current branch’s first-parent history."
+  },
+  "gitHistoryReasonHead": "Available only at HEAD",
+  "@gitHistoryReasonHead": {
+    "description": "Git workbench action or field: Available only at HEAD."
+  },
+  "gitHistoryReasonFiles": "Select changed files in the sidebar",
+  "@gitHistoryReasonFiles": {
+    "description": "Git workbench action or field: Select changed files in the sidebar."
+  },
+  "gitHistoryReasonAdjacent": "Select adjacent commits on the current branch",
+  "@gitHistoryReasonAdjacent": {
+    "description": "Git workbench action or field: Select adjacent commits on the current branch."
+  },
+  "gitResetHard": "Hard reset discards tracked working changes.",
+  "@gitResetHard": {
+    "description": "Git workbench action or field: Hard reset discards tracked working changes.."
+  },
+  "gitResetTracked": "Modified tracked files",
+  "@gitResetTracked": {
+    "description": "Git workbench action or field: Modified tracked files."
+  },
+  "gitRebaseEarlier": "Move Earlier",
+  "@gitRebaseEarlier": {
+    "description": "Git workbench action or field: Move Earlier."
+  },
+  "gitRebaseLater": "Move Later",
+  "@gitRebaseLater": {
+    "description": "Git workbench action or field: Move Later."
+  },
+  "gitRebaseAction": "Rebase action",
+  "@gitRebaseAction": {
+    "description": "Git workbench action or field: Rebase action."
+  },
+  "gitRebaseMessage": "Edit Resulting Message",
+  "@gitRebaseMessage": {
+    "description": "Git workbench action or field: Edit Resulting Message."
+  },
+  "gitRebasePreview": "Preview Git Todo",
+  "@gitRebasePreview": {
+    "description": "Git workbench action or field: Preview Git Todo."
+  },
+  "gitRebaseRun": "Start Rebase",
+  "@gitRebaseRun": {
+    "description": "Git workbench action or field: Start Rebase."
+  },
+  "gitRebasePushed": "Allow rewriting already-pushed commits",
+  "@gitRebasePushed": {
+    "description": "Git workbench action or field: Allow rewriting already-pushed commits."
+  },
+  "gitRebaseRefs": "Update other affected local branches",
+  "@gitRebaseRefs": {
+    "description": "Git workbench action or field: Update other affected local branches."
+  },
+  "gitRebaseStaying": "Branches that will stay at their old commits",
+  "@gitRebaseStaying": {
+    "description": "Git workbench action or field: Branches that will stay at their old commits."
+  },
+  "gitRebaseUnchanged": "Make a change before starting.",
+  "@gitRebaseUnchanged": {
+    "description": "Git workbench action or field: Make a change before starting.."
+  },
+  "gitRebaseEmpty": "There are no commits to rebase.",
+  "@gitRebaseEmpty": {
+    "description": "Git workbench action or field: There are no commits to rebase.."
+  },
+  "gitRebaseTooMany": "Choose a shorter range of commits.",
+  "@gitRebaseTooMany": {
+    "description": "Git workbench action or field: Choose a shorter range of commits.."
+  },
+  "gitRebaseMissing": "Enter the resulting commit message.",
+  "@gitRebaseMissing": {
+    "description": "Git workbench action or field: Enter the resulting commit message.."
+  },
+  "gitRebaseLeading": "The first remaining commit cannot use squash or fixup.",
+  "@gitRebaseLeading": {
+    "description": "Git workbench action or field: The first remaining commit cannot use squash or fixup.."
+  },
+  "gitRebaseInvalid": "This rebase plan is invalid.",
+  "@gitRebaseInvalid": {
+    "description": "Git workbench action or field: This rebase plan is invalid.."
+  },
+  "gitPushLease": "Force with lease",
+  "@gitPushLease": {
+    "description": "Git workbench action or field: Force with lease."
+  },
+  "gitPushTags": "Include tags",
+  "@gitPushTags": {
+    "description": "Git workbench action or field: Include tags."
+  },
+  "gitPushTrack": "Set the upstream tracking branch",
+  "@gitPushTrack": {
+    "description": "Git workbench action or field: Set the upstream tracking branch."
+  },
+  "gitPushPreview": "Push Preview",
+  "@gitPushPreview": {
+    "description": "Git workbench action or field: Push Preview."
+  },
+  "gitPushRejected": "Push Rejected",
+  "@gitPushRejected": {
+    "description": "Git workbench action or field: Push Rejected."
+  },
+  "gitPushNoRemote": "Configure a remote before pushing.",
+  "@gitPushNoRemote": {
+    "description": "Git workbench action or field: Configure a remote before pushing.."
+  },
+  "gitPushBlocked": "Review the destination branch and selected commits.",
+  "@gitPushBlocked": {
+    "description": "Git workbench action or field: Review the destination branch and selected commits.."
+  },
+  "gitPushedMarker": "Pushed",
+  "@gitPushedMarker": {
+    "description": "Git workbench action or field: Pushed."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

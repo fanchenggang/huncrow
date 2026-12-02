@@ -156,11 +156,12 @@ func (w *Workbench) unshelveForm(s gitx.ShelfEntry) {
 func (w *Workbench) exportPatch(source func(context.Context, *gitx.Repo) ([]byte, error)) {
 	gitReadUI(w, source, w.savePatch)
 }
-func (w *Workbench) savePatch(patch []byte) {
+func (w *Workbench) savePatch(patch []byte) { w.saveNamedPatch("changes.patch", patch) }
+func (w *Workbench) saveNamedPatch(name string, patch []byte) {
 	if w.win == nil {
 		return
 	}
-	opts := mygo.SaveDialogOptions{Parent: w.win, Title: locales.GitExportPatch(), DefaultPath: "changes.patch", ButtonLabel: locales.ActionSave()}
+	opts := mygo.SaveDialogOptions{Parent: w.win, Title: locales.GitExportPatch(), DefaultPath: name, ButtonLabel: locales.ActionSave()}
 	gen := w.git.gen
 	go func() {
 		name, err := mygo.Dialog.Save(opts)

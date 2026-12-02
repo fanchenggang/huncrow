@@ -7740,6 +7740,690 @@ func (msgs Messages) GitMergeDraftDifferent() string {
 	return Catalog.Format(msgs.locale, "gitMergeDraftDifferent", nil)
 }
 
+// GitOpenLog says "Open Git Log"
+// in the language the app shows.
+//
+// Git workbench action or field: Open Git Log.
+func GitOpenLog() string { return In(i18n.Locale()).GitOpenLog() }
+
+// GitOpenLog says "Open Git Log"
+// in the language of msgs.
+//
+// Git workbench action or field: Open Git Log.
+func (msgs Messages) GitOpenLog() string {
+	return Catalog.Format(msgs.locale, "gitOpenLog", nil)
+}
+
+// GitHistoryCopyShort says "Copy Short Hash"
+// in the language the app shows.
+//
+// Git workbench action or field: Copy Short Hash.
+func GitHistoryCopyShort() string { return In(i18n.Locale()).GitHistoryCopyShort() }
+
+// GitHistoryCopyShort says "Copy Short Hash"
+// in the language of msgs.
+//
+// Git workbench action or field: Copy Short Hash.
+func (msgs Messages) GitHistoryCopyShort() string {
+	return Catalog.Format(msgs.locale, "gitHistoryCopyShort", nil)
+}
+
+// GitHistoryPick says "Cherry-pick Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Cherry-pick Commit.
+func GitHistoryPick() string { return In(i18n.Locale()).GitHistoryPick() }
+
+// GitHistoryPick says "Cherry-pick Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Cherry-pick Commit.
+func (msgs Messages) GitHistoryPick() string {
+	return Catalog.Format(msgs.locale, "gitHistoryPick", nil)
+}
+
+// GitHistoryRevert says "Revert Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Revert Commit.
+func GitHistoryRevert() string { return In(i18n.Locale()).GitHistoryRevert() }
+
+// GitHistoryRevert says "Revert Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Revert Commit.
+func (msgs Messages) GitHistoryRevert() string {
+	return Catalog.Format(msgs.locale, "gitHistoryRevert", nil)
+}
+
+// GitHistoryReset says "Reset Current Branch to Here"
+// in the language the app shows.
+//
+// Git workbench action or field: Reset Current Branch to Here.
+func GitHistoryReset() string { return In(i18n.Locale()).GitHistoryReset() }
+
+// GitHistoryReset says "Reset Current Branch to Here"
+// in the language of msgs.
+//
+// Git workbench action or field: Reset Current Branch to Here.
+func (msgs Messages) GitHistoryReset() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReset", nil)
+}
+
+// GitHistoryParent says "Go to Parent Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Go to Parent Commit.
+func GitHistoryParent() string { return In(i18n.Locale()).GitHistoryParent() }
+
+// GitHistoryParent says "Go to Parent Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Go to Parent Commit.
+func (msgs Messages) GitHistoryParent() string {
+	return Catalog.Format(msgs.locale, "gitHistoryParent", nil)
+}
+
+// GitHistoryChild says "Go to Child Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Go to Child Commit.
+func GitHistoryChild() string { return In(i18n.Locale()).GitHistoryChild() }
+
+// GitHistoryChild says "Go to Child Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Go to Child Commit.
+func (msgs Messages) GitHistoryChild() string {
+	return Catalog.Format(msgs.locale, "gitHistoryChild", nil)
+}
+
+// GitHistoryCompare says "Compare Selected Commits"
+// in the language the app shows.
+//
+// Git workbench action or field: Compare Selected Commits.
+func GitHistoryCompare() string { return In(i18n.Locale()).GitHistoryCompare() }
+
+// GitHistoryCompare says "Compare Selected Commits"
+// in the language of msgs.
+//
+// Git workbench action or field: Compare Selected Commits.
+func (msgs Messages) GitHistoryCompare() string {
+	return Catalog.Format(msgs.locale, "gitHistoryCompare", nil)
+}
+
+// GitHistoryRebase says "Interactive Rebase"
+// in the language the app shows.
+//
+// Git workbench action or field: Interactive Rebase.
+func GitHistoryRebase() string { return In(i18n.Locale()).GitHistoryRebase() }
+
+// GitHistoryRebase says "Interactive Rebase"
+// in the language of msgs.
+//
+// Git workbench action or field: Interactive Rebase.
+func (msgs Messages) GitHistoryRebase() string {
+	return Catalog.Format(msgs.locale, "gitHistoryRebase", nil)
+}
+
+// GitHistoryReword says "Reword Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Reword Commit.
+func GitHistoryReword() string { return In(i18n.Locale()).GitHistoryReword() }
+
+// GitHistoryReword says "Reword Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Reword Commit.
+func (msgs Messages) GitHistoryReword() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReword", nil)
+}
+
+// GitHistoryDrop says "Drop Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Drop Commit.
+func GitHistoryDrop() string { return In(i18n.Locale()).GitHistoryDrop() }
+
+// GitHistoryDrop says "Drop Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Drop Commit.
+func (msgs Messages) GitHistoryDrop() string {
+	return Catalog.Format(msgs.locale, "gitHistoryDrop", nil)
+}
+
+// GitHistorySquash says "Squash Selected Commits"
+// in the language the app shows.
+//
+// Git workbench action or field: Squash Selected Commits.
+func GitHistorySquash() string { return In(i18n.Locale()).GitHistorySquash() }
+
+// GitHistorySquash says "Squash Selected Commits"
+// in the language of msgs.
+//
+// Git workbench action or field: Squash Selected Commits.
+func (msgs Messages) GitHistorySquash() string {
+	return Catalog.Format(msgs.locale, "gitHistorySquash", nil)
+}
+
+// GitHistoryPush says "Push up to Here"
+// in the language the app shows.
+//
+// Git workbench action or field: Push up to Here.
+func GitHistoryPush() string { return In(i18n.Locale()).GitHistoryPush() }
+
+// GitHistoryPush says "Push up to Here"
+// in the language of msgs.
+//
+// Git workbench action or field: Push up to Here.
+func (msgs Messages) GitHistoryPush() string {
+	return Catalog.Format(msgs.locale, "gitHistoryPush", nil)
+}
+
+// GitHistoryFixup says "Fix Up Selected Files into Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Fix Up Selected Files into Commit.
+func GitHistoryFixup() string { return In(i18n.Locale()).GitHistoryFixup() }
+
+// GitHistoryFixup says "Fix Up Selected Files into Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Fix Up Selected Files into Commit.
+func (msgs Messages) GitHistoryFixup() string {
+	return Catalog.Format(msgs.locale, "gitHistoryFixup", nil)
+}
+
+// GitHistoryFold says "Squash Selected Files into Commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Squash Selected Files into Commit.
+func GitHistoryFold() string { return In(i18n.Locale()).GitHistoryFold() }
+
+// GitHistoryFold says "Squash Selected Files into Commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Squash Selected Files into Commit.
+func (msgs Messages) GitHistoryFold() string {
+	return Catalog.Format(msgs.locale, "gitHistoryFold", nil)
+}
+
+// GitHistoryReasonMerge says "Requires a non-merge commit"
+// in the language the app shows.
+//
+// Git workbench action or field: Requires a non-merge commit.
+func GitHistoryReasonMerge() string { return In(i18n.Locale()).GitHistoryReasonMerge() }
+
+// GitHistoryReasonMerge says "Requires a non-merge commit"
+// in the language of msgs.
+//
+// Git workbench action or field: Requires a non-merge commit.
+func (msgs Messages) GitHistoryReasonMerge() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReasonMerge", nil)
+}
+
+// GitHistoryReasonParent says "No parent commit available here"
+// in the language the app shows.
+//
+// Git workbench action or field: No parent commit available here.
+func GitHistoryReasonParent() string { return In(i18n.Locale()).GitHistoryReasonParent() }
+
+// GitHistoryReasonParent says "No parent commit available here"
+// in the language of msgs.
+//
+// Git workbench action or field: No parent commit available here.
+func (msgs Messages) GitHistoryReasonParent() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReasonParent", nil)
+}
+
+// GitHistoryReasonChild says "No loaded child commit"
+// in the language the app shows.
+//
+// Git workbench action or field: No loaded child commit.
+func GitHistoryReasonChild() string { return In(i18n.Locale()).GitHistoryReasonChild() }
+
+// GitHistoryReasonChild says "No loaded child commit"
+// in the language of msgs.
+//
+// Git workbench action or field: No loaded child commit.
+func (msgs Messages) GitHistoryReasonChild() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReasonChild", nil)
+}
+
+// GitHistoryReasonTwo says "Select exactly two commits"
+// in the language the app shows.
+//
+// Git workbench action or field: Select exactly two commits.
+func GitHistoryReasonTwo() string { return In(i18n.Locale()).GitHistoryReasonTwo() }
+
+// GitHistoryReasonTwo says "Select exactly two commits"
+// in the language of msgs.
+//
+// Git workbench action or field: Select exactly two commits.
+func (msgs Messages) GitHistoryReasonTwo() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReasonTwo", nil)
+}
+
+// GitHistoryReasonChain says "Requires the current branch’s first-parent history"
+// in the language the app shows.
+//
+// Git workbench action or field: Requires the current branch’s
+// first-parent history.
+func GitHistoryReasonChain() string { return In(i18n.Locale()).GitHistoryReasonChain() }
+
+// GitHistoryReasonChain says "Requires the current branch’s first-parent history"
+// in the language of msgs.
+//
+// Git workbench action or field: Requires the current branch’s
+// first-parent history.
+func (msgs Messages) GitHistoryReasonChain() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReasonChain", nil)
+}
+
+// GitHistoryReasonHead says "Available only at HEAD"
+// in the language the app shows.
+//
+// Git workbench action or field: Available only at HEAD.
+func GitHistoryReasonHead() string { return In(i18n.Locale()).GitHistoryReasonHead() }
+
+// GitHistoryReasonHead says "Available only at HEAD"
+// in the language of msgs.
+//
+// Git workbench action or field: Available only at HEAD.
+func (msgs Messages) GitHistoryReasonHead() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReasonHead", nil)
+}
+
+// GitHistoryReasonFiles says "Select changed files in the sidebar"
+// in the language the app shows.
+//
+// Git workbench action or field: Select changed files in the sidebar.
+func GitHistoryReasonFiles() string { return In(i18n.Locale()).GitHistoryReasonFiles() }
+
+// GitHistoryReasonFiles says "Select changed files in the sidebar"
+// in the language of msgs.
+//
+// Git workbench action or field: Select changed files in the sidebar.
+func (msgs Messages) GitHistoryReasonFiles() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReasonFiles", nil)
+}
+
+// GitHistoryReasonAdjacent says "Select adjacent commits on the current branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Select adjacent commits on the current
+// branch.
+func GitHistoryReasonAdjacent() string { return In(i18n.Locale()).GitHistoryReasonAdjacent() }
+
+// GitHistoryReasonAdjacent says "Select adjacent commits on the current branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Select adjacent commits on the current
+// branch.
+func (msgs Messages) GitHistoryReasonAdjacent() string {
+	return Catalog.Format(msgs.locale, "gitHistoryReasonAdjacent", nil)
+}
+
+// GitResetHard says "Hard reset discards tracked working changes."
+// in the language the app shows.
+//
+// Git workbench action or field: Hard reset discards tracked working
+// changes..
+func GitResetHard() string { return In(i18n.Locale()).GitResetHard() }
+
+// GitResetHard says "Hard reset discards tracked working changes."
+// in the language of msgs.
+//
+// Git workbench action or field: Hard reset discards tracked working
+// changes..
+func (msgs Messages) GitResetHard() string {
+	return Catalog.Format(msgs.locale, "gitResetHard", nil)
+}
+
+// GitResetTracked says "Modified tracked files"
+// in the language the app shows.
+//
+// Git workbench action or field: Modified tracked files.
+func GitResetTracked() string { return In(i18n.Locale()).GitResetTracked() }
+
+// GitResetTracked says "Modified tracked files"
+// in the language of msgs.
+//
+// Git workbench action or field: Modified tracked files.
+func (msgs Messages) GitResetTracked() string {
+	return Catalog.Format(msgs.locale, "gitResetTracked", nil)
+}
+
+// GitRebaseEarlier says "Move Earlier"
+// in the language the app shows.
+//
+// Git workbench action or field: Move Earlier.
+func GitRebaseEarlier() string { return In(i18n.Locale()).GitRebaseEarlier() }
+
+// GitRebaseEarlier says "Move Earlier"
+// in the language of msgs.
+//
+// Git workbench action or field: Move Earlier.
+func (msgs Messages) GitRebaseEarlier() string {
+	return Catalog.Format(msgs.locale, "gitRebaseEarlier", nil)
+}
+
+// GitRebaseLater says "Move Later"
+// in the language the app shows.
+//
+// Git workbench action or field: Move Later.
+func GitRebaseLater() string { return In(i18n.Locale()).GitRebaseLater() }
+
+// GitRebaseLater says "Move Later"
+// in the language of msgs.
+//
+// Git workbench action or field: Move Later.
+func (msgs Messages) GitRebaseLater() string {
+	return Catalog.Format(msgs.locale, "gitRebaseLater", nil)
+}
+
+// GitRebaseAction says "Rebase action"
+// in the language the app shows.
+//
+// Git workbench action or field: Rebase action.
+func GitRebaseAction() string { return In(i18n.Locale()).GitRebaseAction() }
+
+// GitRebaseAction says "Rebase action"
+// in the language of msgs.
+//
+// Git workbench action or field: Rebase action.
+func (msgs Messages) GitRebaseAction() string {
+	return Catalog.Format(msgs.locale, "gitRebaseAction", nil)
+}
+
+// GitRebaseMessage says "Edit Resulting Message"
+// in the language the app shows.
+//
+// Git workbench action or field: Edit Resulting Message.
+func GitRebaseMessage() string { return In(i18n.Locale()).GitRebaseMessage() }
+
+// GitRebaseMessage says "Edit Resulting Message"
+// in the language of msgs.
+//
+// Git workbench action or field: Edit Resulting Message.
+func (msgs Messages) GitRebaseMessage() string {
+	return Catalog.Format(msgs.locale, "gitRebaseMessage", nil)
+}
+
+// GitRebasePreview says "Preview Git Todo"
+// in the language the app shows.
+//
+// Git workbench action or field: Preview Git Todo.
+func GitRebasePreview() string { return In(i18n.Locale()).GitRebasePreview() }
+
+// GitRebasePreview says "Preview Git Todo"
+// in the language of msgs.
+//
+// Git workbench action or field: Preview Git Todo.
+func (msgs Messages) GitRebasePreview() string {
+	return Catalog.Format(msgs.locale, "gitRebasePreview", nil)
+}
+
+// GitRebaseRun says "Start Rebase"
+// in the language the app shows.
+//
+// Git workbench action or field: Start Rebase.
+func GitRebaseRun() string { return In(i18n.Locale()).GitRebaseRun() }
+
+// GitRebaseRun says "Start Rebase"
+// in the language of msgs.
+//
+// Git workbench action or field: Start Rebase.
+func (msgs Messages) GitRebaseRun() string {
+	return Catalog.Format(msgs.locale, "gitRebaseRun", nil)
+}
+
+// GitRebasePushed says "Allow rewriting already-pushed commits"
+// in the language the app shows.
+//
+// Git workbench action or field: Allow rewriting already-pushed commits.
+func GitRebasePushed() string { return In(i18n.Locale()).GitRebasePushed() }
+
+// GitRebasePushed says "Allow rewriting already-pushed commits"
+// in the language of msgs.
+//
+// Git workbench action or field: Allow rewriting already-pushed commits.
+func (msgs Messages) GitRebasePushed() string {
+	return Catalog.Format(msgs.locale, "gitRebasePushed", nil)
+}
+
+// GitRebaseRefs says "Update other affected local branches"
+// in the language the app shows.
+//
+// Git workbench action or field: Update other affected local branches.
+func GitRebaseRefs() string { return In(i18n.Locale()).GitRebaseRefs() }
+
+// GitRebaseRefs says "Update other affected local branches"
+// in the language of msgs.
+//
+// Git workbench action or field: Update other affected local branches.
+func (msgs Messages) GitRebaseRefs() string {
+	return Catalog.Format(msgs.locale, "gitRebaseRefs", nil)
+}
+
+// GitRebaseStaying says "Branches that will stay at their old commits"
+// in the language the app shows.
+//
+// Git workbench action or field: Branches that will stay at their old
+// commits.
+func GitRebaseStaying() string { return In(i18n.Locale()).GitRebaseStaying() }
+
+// GitRebaseStaying says "Branches that will stay at their old commits"
+// in the language of msgs.
+//
+// Git workbench action or field: Branches that will stay at their old
+// commits.
+func (msgs Messages) GitRebaseStaying() string {
+	return Catalog.Format(msgs.locale, "gitRebaseStaying", nil)
+}
+
+// GitRebaseUnchanged says "Make a change before starting."
+// in the language the app shows.
+//
+// Git workbench action or field: Make a change before starting..
+func GitRebaseUnchanged() string { return In(i18n.Locale()).GitRebaseUnchanged() }
+
+// GitRebaseUnchanged says "Make a change before starting."
+// in the language of msgs.
+//
+// Git workbench action or field: Make a change before starting..
+func (msgs Messages) GitRebaseUnchanged() string {
+	return Catalog.Format(msgs.locale, "gitRebaseUnchanged", nil)
+}
+
+// GitRebaseEmpty says "There are no commits to rebase."
+// in the language the app shows.
+//
+// Git workbench action or field: There are no commits to rebase..
+func GitRebaseEmpty() string { return In(i18n.Locale()).GitRebaseEmpty() }
+
+// GitRebaseEmpty says "There are no commits to rebase."
+// in the language of msgs.
+//
+// Git workbench action or field: There are no commits to rebase..
+func (msgs Messages) GitRebaseEmpty() string {
+	return Catalog.Format(msgs.locale, "gitRebaseEmpty", nil)
+}
+
+// GitRebaseTooMany says "Choose a shorter range of commits."
+// in the language the app shows.
+//
+// Git workbench action or field: Choose a shorter range of commits..
+func GitRebaseTooMany() string { return In(i18n.Locale()).GitRebaseTooMany() }
+
+// GitRebaseTooMany says "Choose a shorter range of commits."
+// in the language of msgs.
+//
+// Git workbench action or field: Choose a shorter range of commits..
+func (msgs Messages) GitRebaseTooMany() string {
+	return Catalog.Format(msgs.locale, "gitRebaseTooMany", nil)
+}
+
+// GitRebaseMissing says "Enter the resulting commit message."
+// in the language the app shows.
+//
+// Git workbench action or field: Enter the resulting commit message..
+func GitRebaseMissing() string { return In(i18n.Locale()).GitRebaseMissing() }
+
+// GitRebaseMissing says "Enter the resulting commit message."
+// in the language of msgs.
+//
+// Git workbench action or field: Enter the resulting commit message..
+func (msgs Messages) GitRebaseMissing() string {
+	return Catalog.Format(msgs.locale, "gitRebaseMissing", nil)
+}
+
+// GitRebaseLeading says "The first remaining commit cannot use squash or fixup."
+// in the language the app shows.
+//
+// Git workbench action or field: The first remaining commit cannot use
+// squash or fixup..
+func GitRebaseLeading() string { return In(i18n.Locale()).GitRebaseLeading() }
+
+// GitRebaseLeading says "The first remaining commit cannot use squash or fixup."
+// in the language of msgs.
+//
+// Git workbench action or field: The first remaining commit cannot use
+// squash or fixup..
+func (msgs Messages) GitRebaseLeading() string {
+	return Catalog.Format(msgs.locale, "gitRebaseLeading", nil)
+}
+
+// GitRebaseInvalid says "This rebase plan is invalid."
+// in the language the app shows.
+//
+// Git workbench action or field: This rebase plan is invalid..
+func GitRebaseInvalid() string { return In(i18n.Locale()).GitRebaseInvalid() }
+
+// GitRebaseInvalid says "This rebase plan is invalid."
+// in the language of msgs.
+//
+// Git workbench action or field: This rebase plan is invalid..
+func (msgs Messages) GitRebaseInvalid() string {
+	return Catalog.Format(msgs.locale, "gitRebaseInvalid", nil)
+}
+
+// GitPushLease says "Force with lease"
+// in the language the app shows.
+//
+// Git workbench action or field: Force with lease.
+func GitPushLease() string { return In(i18n.Locale()).GitPushLease() }
+
+// GitPushLease says "Force with lease"
+// in the language of msgs.
+//
+// Git workbench action or field: Force with lease.
+func (msgs Messages) GitPushLease() string {
+	return Catalog.Format(msgs.locale, "gitPushLease", nil)
+}
+
+// GitPushTags says "Include tags"
+// in the language the app shows.
+//
+// Git workbench action or field: Include tags.
+func GitPushTags() string { return In(i18n.Locale()).GitPushTags() }
+
+// GitPushTags says "Include tags"
+// in the language of msgs.
+//
+// Git workbench action or field: Include tags.
+func (msgs Messages) GitPushTags() string {
+	return Catalog.Format(msgs.locale, "gitPushTags", nil)
+}
+
+// GitPushTrack says "Set the upstream tracking branch"
+// in the language the app shows.
+//
+// Git workbench action or field: Set the upstream tracking branch.
+func GitPushTrack() string { return In(i18n.Locale()).GitPushTrack() }
+
+// GitPushTrack says "Set the upstream tracking branch"
+// in the language of msgs.
+//
+// Git workbench action or field: Set the upstream tracking branch.
+func (msgs Messages) GitPushTrack() string {
+	return Catalog.Format(msgs.locale, "gitPushTrack", nil)
+}
+
+// GitPushPreview says "Push Preview"
+// in the language the app shows.
+//
+// Git workbench action or field: Push Preview.
+func GitPushPreview() string { return In(i18n.Locale()).GitPushPreview() }
+
+// GitPushPreview says "Push Preview"
+// in the language of msgs.
+//
+// Git workbench action or field: Push Preview.
+func (msgs Messages) GitPushPreview() string {
+	return Catalog.Format(msgs.locale, "gitPushPreview", nil)
+}
+
+// GitPushRejected says "Push Rejected"
+// in the language the app shows.
+//
+// Git workbench action or field: Push Rejected.
+func GitPushRejected() string { return In(i18n.Locale()).GitPushRejected() }
+
+// GitPushRejected says "Push Rejected"
+// in the language of msgs.
+//
+// Git workbench action or field: Push Rejected.
+func (msgs Messages) GitPushRejected() string {
+	return Catalog.Format(msgs.locale, "gitPushRejected", nil)
+}
+
+// GitPushNoRemote says "Configure a remote before pushing."
+// in the language the app shows.
+//
+// Git workbench action or field: Configure a remote before pushing..
+func GitPushNoRemote() string { return In(i18n.Locale()).GitPushNoRemote() }
+
+// GitPushNoRemote says "Configure a remote before pushing."
+// in the language of msgs.
+//
+// Git workbench action or field: Configure a remote before pushing..
+func (msgs Messages) GitPushNoRemote() string {
+	return Catalog.Format(msgs.locale, "gitPushNoRemote", nil)
+}
+
+// GitPushBlocked says "Review the destination branch and selected commits."
+// in the language the app shows.
+//
+// Git workbench action or field: Review the destination branch and selected
+// commits..
+func GitPushBlocked() string { return In(i18n.Locale()).GitPushBlocked() }
+
+// GitPushBlocked says "Review the destination branch and selected commits."
+// in the language of msgs.
+//
+// Git workbench action or field: Review the destination branch and selected
+// commits..
+func (msgs Messages) GitPushBlocked() string {
+	return Catalog.Format(msgs.locale, "gitPushBlocked", nil)
+}
+
+// GitPushedMarker says "Pushed"
+// in the language the app shows.
+//
+// Git workbench action or field: Pushed.
+func GitPushedMarker() string { return In(i18n.Locale()).GitPushedMarker() }
+
+// GitPushedMarker says "Pushed"
+// in the language of msgs.
+//
+// Git workbench action or field: Pushed.
+func (msgs Messages) GitPushedMarker() string {
+	return Catalog.Format(msgs.locale, "gitPushedMarker", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

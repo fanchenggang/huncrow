@@ -47,6 +47,7 @@ func (w *Workbench) reloadHistorySelection() {
 	g.expandedHash, g.historyErr, g.detailErr = "", "", ""
 	g.historyMore, g.historyLoaded, g.detailLoading = false, false, false
 	g.detailGen++
+	g.logSelection.Clear()
 	g.historyList.ScrollTo(0, ui.Start)
 	w.loadGitHistory(true)
 }

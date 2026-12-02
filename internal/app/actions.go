@@ -23,6 +23,7 @@ var actionNames = map[string]func() string{
 	"folder.open":               locales.ActionFolderOpen,
 	"view.files":                locales.ActionViewFiles,
 	"view.search":               locales.ActionViewSearch,
+	"git.openLog":               locales.GitOpenLog,
 	"view.git":                  locales.ActionViewGit,
 	"panel.left":                locales.ActionPanelLeft,
 	"panel.bottom":              locales.ActionPanelBottom,

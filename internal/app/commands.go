@@ -34,6 +34,7 @@ func (w *Workbench) commands() map[string]func() {
 		"folder.open":      w.chooseFolder,
 		"view.files":       func() { w.showView(viewFiles) },
 		"view.search":      w.focusSearch,
+		"git.openLog":      w.showGitLog,
 		"view.git":         func() { w.showView(viewGit) },
 		"panel.left":       func() { w.leftOpen = !w.leftOpen },
 		"panel.bottom": func() {

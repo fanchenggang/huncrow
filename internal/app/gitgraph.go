@@ -151,6 +151,7 @@ func (w *Workbench) gitGraphPane(c *ui.Context, p *theme.Palette, fixedH float32
 func (w *Workbench) gitGraphList(c *ui.Context, p *theme.Palette) {
 	g := &w.git
 	rows := g.graphRows
+	g.historyList.Selection = &g.logSelection
 	selected := keyboardRows(&g.historyList)
 	g.historyList.Key = func(i int) any {
 		r := rows[i]
@@ -187,6 +188,10 @@ func (w *Workbench) gitGraphList(c *ui.Context, p *theme.Palette) {
 		list := ui.List(c.Key("git-list-graph"), &g.historyList, len(rows)).Grow(1).MinHeight(0).
 			Padding(0, theme.ScrollbarGutter, theme.Space4, 0).
 			Label(locales.GitGroupGraph())
+		if g.focusHistory {
+			g.focusHistory = false
+			g.historyList.Focus(c)
+		}
 		if list.Focused() && list.Shortcut(0, ui.KeyEnter) && *selected >= 0 && *selected < len(rows) {
 			w.activateGitGraphRow(rows[*selected])
 		}
@@ -285,51 +290,10 @@ func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 			})
 		}
 	})
-	if e.RowClicked() {
+	if e.RowClicked() && c.Modifiers()&(ui.Super|ui.Shift|ui.Ctrl) == 0 {
 		w.openCommitTab(cm)
 	}
 	w.contextMenu(e, func() []menuEntry { return w.commitContextMenuEntries(cm) })
-}
-
-func (w *Workbench) commitContextMenuEntries(cm gitx.LogCommit) []menuEntry {
-	entries := []menuEntry{
-		{Icon: icons.Diff, Label: locales.GitCompareWorking(), Do: func() { w.openComparison(cm.Hash, "") }},
-		{Icon: icons.Diff, Label: locales.GitCompareRefs(), Do: func() { w.compareForm(cm.Hash, "HEAD") }},
-		{Icon: icons.Commit, Label: locales.GitOpenCommitDetails(), Do: func() { w.openCommitTab(cm) }},
-		{Icon: icons.Files, Label: locales.GitSidebarCommitFiles(), Checked: w.git.expandedHash == cm.Hash, Do: func() { w.toggleCommitExpand(cm.Hash) }},
-		{Sep: true},
-		{
-			Icon:  icons.Copy,
-			Label: locales.GitCopyHash(),
-			Note:  cm.Short,
-			Do: func() {
-				w.services.WriteClipboard(cm.Hash)
-				w.toast(locales.GitHashCopied(cm.Short))
-			},
-		},
-		{
-			Icon:  icons.Copy,
-			Label: locales.GitCopyMessage(),
-			Do: func() {
-				msg := cm.Subject
-				if d, ok := w.git.details[cm.Hash]; ok && d.Body != "" {
-					msg = d.Subject + "\n\n" + d.Body
-				}
-				w.services.WriteClipboard(msg)
-			},
-		},
-	}
-	if cm.IsHead && w.git.hasLast && !w.git.busy {
-		entries = append(entries,
-			menuEntry{Sep: true},
-			menuEntry{
-				Icon:  icons.Discard,
-				Label: locales.GitUndoCommitLabel(),
-				Do:    w.undoCommit,
-			},
-		)
-	}
-	return entries
 }
 
 func (w *Workbench) gitCommitLoadingRow(row ui.ListRow, p *theme.Palette) {

@@ -130,9 +130,11 @@ type statusResult struct {
 // the status last read, and what runs on it. Its methods run on the main
 // thread, but for seq, which the reads take in the background.
 type gitState struct {
-	operation  gitx.OperationState
-	stashCount int
-	repo       *gitx.Repo
+	focusHistory bool
+	logSelection ui.Selection[string]
+	operation    gitx.OperationState
+	stashCount   int
+	repo         *gitx.Repo
 	// failure tells why there is no repository, failMsg in Git's words.
 	failure gitFailure
 	failMsg string
@@ -439,6 +441,7 @@ func (w *Workbench) closeRepo() {
 	g.historyMore, g.historyLoaded, g.historyLoading, g.historyMoreBusy = false, false, false, false
 	g.historyErr, g.historyKey = "", ""
 	g.historyDirty.Store(false)
+	g.logSelection.Clear()
 	g.historyList.ScrollTo(0, ui.Start)
 	g.detailGen++
 	g.expandedHash, g.detailLoading, g.detailErr = "", false, ""
@@ -1241,6 +1244,14 @@ func (w *Workbench) undoCommit() {
 // runRemote pushes, pulls, fetches or syncs in the background, showing
 // its progress in the branch card until it is done or canceled.
 func (w *Workbench) runRemote(kind remoteKind) {
+	if kind == remotePush {
+		w.openPushForm("")
+		return
+	}
+	if kind == remotePull {
+		w.pullForm("", false)
+		return
+	}
 	g := &w.git
 	if g.repo == nil || g.remote != nil {
 		return
