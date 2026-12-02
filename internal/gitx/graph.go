@@ -35,15 +35,28 @@ type graphLane struct {
 	color int
 }
 
+// GraphState holds the lanes and next color at the end of a log page.
+// Its zero value starts a new graph. It is immutable and safe to share.
+type GraphState struct {
+	lanes     []graphLane
+	nextColor int
+}
+
 // BuildGraph computes topological lane assignments and continuous per-row edges
 // for commits ordered as returned by Repo.Log.
 func BuildGraph(commits []LogCommit) []GraphRow {
+	rows, _ := (GraphState{}).Append(commits)
+	return rows
+}
+
+// Append lays out only the next page of commits in log order and returns the
+// state for the following page. Earlier rows and states remain valid.
+func (s GraphState) Append(commits []LogCommit) ([]GraphRow, GraphState) {
 	if len(commits) == 0 {
-		return nil
+		return nil, s
 	}
 	rows := make([]GraphRow, len(commits))
-	var inLanes []graphLane
-	nextColor := 0
+	inLanes, nextColor := s.lanes, s.nextColor
 
 	for i, c := range commits {
 		// 1. Find all active incoming lanes waiting for c.Hash.
@@ -190,5 +203,5 @@ func BuildGraph(commits []LogCommit) []GraphRow {
 		}
 		inLanes = compacted
 	}
-	return rows
+	return rows, GraphState{lanes: inLanes, nextColor: nextColor}
 }

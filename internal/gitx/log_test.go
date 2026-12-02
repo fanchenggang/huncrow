@@ -1,6 +1,7 @@
 package gitx
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -139,6 +140,41 @@ func TestLogAndCommitDetails(t *testing.T) {
 	// Invalid revision is rejected.
 	if _, err := repo.CommitDetails(ctx, "--bad"); err == nil {
 		t.Error("CommitDetails accepted flag-like revision")
+	}
+}
+
+func TestGraphStateAppend(t *testing.T) {
+	commits := []LogCommit{
+		{Hash: "merge", Parents: []string{"a", "b", "c"}, IsHead: true},
+		{Hash: "other-tip", Parents: []string{"other-root"}},
+		{Hash: "b", Parents: []string{"base"}},
+		{Hash: "c", Parents: []string{"c-parent"}},
+		{Hash: "other-root"},
+		{Hash: "a", Parents: []string{"base"}},
+		{Hash: "c-parent", Parents: []string{"base"}},
+		{Hash: "base"},
+		{Hash: "unrelated"},
+	}
+	want := BuildGraph(commits)
+	var state GraphState
+	var all []GraphRow
+	for i := range commits {
+		row, next := state.Append(commits[i : i+1])
+		all = append(all, row...)
+		empty, resumed := next.Append(nil)
+		if len(empty) != 0 {
+			t.Fatalf("empty page after %d returned %d rows", i, len(empty))
+		}
+		// A discarded alternative continuation must leave this checkpoint usable.
+		resumed.Append([]LogCommit{{Hash: "other-tip", Parents: []string{"x", "y"}}})
+		suffix, _ := resumed.Append(commits[i+1:])
+		if len(suffix) != len(want[i+1:]) || len(suffix) > 0 && !reflect.DeepEqual(suffix, want[i+1:]) {
+			t.Fatalf("suffix after commit %d differs from full layout: %+v", i, suffix)
+		}
+		if !reflect.DeepEqual(all, want[:i+1]) {
+			t.Fatalf("retained rows through commit %d differ from full layout: %+v", i, all)
+		}
+		state = next
 	}
 }
 
