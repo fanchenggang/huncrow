@@ -385,7 +385,7 @@ func (w *Workbench) loaded(t *docTab, doc *document.Doc, err error, long bool, p
 // it changed: one changed loads again unless t has unsaved changes, which
 // the banner asks about, and one deleted strikes the tab through.
 func (w *Workbench) check(t *docTab) {
-	if t.kind == kindLoading || t.kind == kindFailed || t.kind == kindSettings || t.kind == kindDiff || t.kind == kindCommit {
+	if t.kind == kindLoading || t.kind == kindFailed || t.kind == kindSettings || t.kind == kindDiff || t.kind == kindCommit || t.kind == kindGitReview {
 		return
 	}
 	if saving := w.savingTab(t); saving != nil {
@@ -794,6 +794,8 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 		w.fileReadNotice(c, p, t, gs)
 	case kindSettings:
 		w.settingsView(c, p)
+	case kindGitReview:
+		w.gitReviewArea(c, p, t)
 	case kindCommit:
 		w.commitArea(c, p, t)
 	case kindDiff:
@@ -1086,7 +1088,7 @@ func (w *Workbench) crumbsFor(c *ui.Context, p *theme.Palette, t *docTab, gs str
 // fileMenuEntries builds the menu of the path bar's More button, for t's file.
 func (w *Workbench) fileMenuEntries(t *docTab) []menuEntry {
 	file := t.file()
-	return []menuEntry{
+	return append([]menuEntry{
 		{
 			Icon:     icons.Focus,
 			Label:    locales.ActionRevealInFiles(),
@@ -1109,7 +1111,7 @@ func (w *Workbench) fileMenuEntries(t *docTab) []menuEntry {
 			Label: locales.ActionCopyRelativePath(),
 			Do:    func() { w.services.WriteClipboard(w.relPath(file)) },
 		},
-	}
+	}, w.fileGitActions(file)...)
 }
 
 // openSettings opens settings.json in a tab, writing the settings there

@@ -255,6 +255,7 @@ type Workbench struct {
 	// status.
 	git            gitState
 	recoveryDialog *gitRecoveryState
+	gitForm        *gitForm
 	// branches is the branch picker's state.
 	branches branchPicker
 
@@ -429,6 +430,7 @@ func (w *Workbench) View(c *ui.Context) {
 	w.changelistsDialog(c, p)
 	w.amendMessageDialog(c, p)
 	w.rollbackDialog(c, p)
+	w.gitFormView(c, p)
 	w.confirmDialog(c, p)
 	w.askDialog(c, p)
 	w.gitRecoveryView(c, p)

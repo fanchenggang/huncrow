@@ -499,7 +499,11 @@ func (w *Workbench) treeRowMenuEntries(path string) []menuEntry {
 	if root {
 		return w.treeRootMenuEntries(path)
 	}
-	return []menuEntry{
+	var gitActions []menuEntry
+	if !w.isDir(path) {
+		gitActions = w.fileGitActions(path)
+	}
+	return append([]menuEntry{
 		{
 			Icon:  icons.NewFile,
 			Label: locales.ActionNewFile(),
@@ -546,7 +550,7 @@ func (w *Workbench) treeRowMenuEntries(path string) []menuEntry {
 			Label: locales.ActionOpenInTerminal(),
 			Do:    func() { w.openInTerminal(path) },
 		},
-	}
+	}, gitActions...)
 }
 
 // treeRootMenuEntries builds the context menu for the workspace root row and

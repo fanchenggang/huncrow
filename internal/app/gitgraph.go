@@ -293,6 +293,8 @@ func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 
 func (w *Workbench) commitContextMenuEntries(cm gitx.LogCommit) []menuEntry {
 	entries := []menuEntry{
+		{Icon: icons.Diff, Label: locales.GitCompareWorking(), Do: func() { w.openComparison(cm.Hash, "") }},
+		{Icon: icons.Diff, Label: locales.GitCompareRefs(), Do: func() { w.compareForm(cm.Hash, "HEAD") }},
 		{Icon: icons.Commit, Label: locales.GitOpenCommitDetails(), Do: func() { w.openCommitTab(cm) }},
 		{Icon: icons.Files, Label: locales.GitSidebarCommitFiles(), Checked: w.git.expandedHash == cm.Hash, Do: func() { w.toggleCommitExpand(cm.Hash) }},
 		{Sep: true},

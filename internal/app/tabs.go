@@ -38,6 +38,7 @@ const (
 	// kindDiff is a diff of a file, whose path diffPath makes.
 	kindDiff
 	kindCommit
+	kindGitReview
 )
 
 // tabInfo is a note on how a text file opened, which the info banner
@@ -158,6 +159,7 @@ type docTab struct {
 	// diff is what a diff tab compares.
 	diff   *diffDoc
 	commit *commitDoc
+	review *gitReview
 
 	// LSP document sync, word indexing, diagnostic backgrounds, and request state.
 	lspOpen    bool
@@ -224,6 +226,8 @@ func (t *docTab) name() string {
 		return locales.SettingsTitle()
 	case kindDiff:
 		return diffTabName(t.diff)
+	case kindGitReview:
+		return t.review.title
 	case kindCommit:
 		return locales.GitCommitTab(t.commit.commit.Short)
 	}
@@ -233,7 +237,7 @@ func (t *docTab) name() string {
 // file is the file t shows, or compares; "" for none.
 func (t *docTab) file() string {
 	switch t.kind {
-	case kindSettings, kindCommit:
+	case kindSettings, kindCommit, kindGitReview:
 		return ""
 	case kindDiff:
 		return t.diff.file
@@ -313,7 +317,7 @@ func (w *Workbench) place() navEntry {
 	if t == nil {
 		return navEntry{}
 	}
-	if t.kind == kindDiff || t.kind == kindCommit {
+	if t.kind == kindDiff || t.kind == kindCommit || t.kind == kindGitReview {
 		return navEntry{}
 	}
 	e := navEntry{Path: t.path, access: t.access}
@@ -724,6 +728,8 @@ func (w *Workbench) tabOverflowMenuEntriesFor(gi int) []menuEntry {
 		switch t.kind {
 		case kindSettings:
 			entry.Icon = icons.Settings
+		case kindGitReview:
+			entry.Icon = icons.Git
 		case kindCommit:
 			entry.Icon = icons.Commit
 		case kindDiff:
@@ -1039,7 +1045,7 @@ func (w *Workbench) tabContents(c *ui.Context, p *theme.Palette, t *docTab, grou
 	switch t.kind {
 	case kindCommit:
 		b.Tooltip(t.commit.commit.Subject)
-	case kindSettings:
+	case kindSettings, kindGitReview:
 		b.Tooltip(name)
 	case kindDiff:
 		b.Tooltip(w.relPath(t.diff.file))
@@ -1073,6 +1079,8 @@ func (w *Workbench) tabContents(c *ui.Context, p *theme.Palette, t *docTab, grou
 		switch t.kind {
 		case kindSettings:
 			ui.Icon(c, icons.Settings).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
+		case kindGitReview:
+			ui.Icon(c, icons.Git).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
 		case kindCommit:
 			ui.Icon(c, icons.Commit).FontSize(theme.TabIconSize).TextColor(iconColor).Shrink(0)
 		case kindDiff:

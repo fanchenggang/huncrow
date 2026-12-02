@@ -1,0 +1,73 @@
+package app
+
+import (
+	"github.com/Licoy/huncrow/internal/theme"
+	"github.com/Licoy/huncrow/locales"
+	"github.com/egoist/mygo/ui"
+	"strconv"
+	"strings"
+)
+
+type gitField struct {
+	label, value        string
+	optional, multiline bool
+}
+type gitForm struct {
+	title, hint, accept string
+	fields              []gitField
+	danger              bool
+	open                bool
+	submit              func([]string)
+}
+
+func (w *Workbench) askGitForm(f gitForm) { f.open = true; w.gitForm = &f }
+func (w *Workbench) gitFormView(c *ui.Context, p *theme.Palette) {
+	f := w.gitForm
+	if f == nil || !f.open {
+		return
+	}
+	ui.DialogBase(c.Key("git-form"), &f.open, func(bg, panel ui.Element) {
+		bg.Background(p.Shadow.Alpha(theme.ScrimAlpha))
+		theme.ShadowDialog.On(panel, p).Width(theme.SetupDialogWidth).MaxWidthPercent(theme.SetupDialogMaxWidthPercent).Padding(theme.Space16).Gap(theme.Space8).Radius(theme.RadiusXL).Background(p.Elev).Border(theme.Hairline, p.Line).AlignItems(ui.Stretch).Label(f.title)
+		panel.Children(func() {
+			ui.Text(c, f.title).FontSize(theme.FontTitle).FontWeight(theme.WeightSemibold).TextColor(p.Text)
+			if f.hint != "" {
+				ui.Text(c, f.hint).FontSize(theme.FontUI).TextColor(p.Text2)
+			}
+			valid := true
+			for i := range f.fields {
+				field := &f.fields[i]
+				ui.Text(c, field.label).FontSize(theme.FontCaption).TextColor(p.Text2)
+				rc := c.Key("field-" + strconv.Itoa(i))
+				var e ui.Element
+				if field.multiline {
+					e = ui.TextAreaBase(rc, &field.value).Height(theme.CommitBoxMax)
+				} else {
+					e = ui.TextInputBase(rc, &field.value).Height(theme.ButtonHeight)
+				}
+				styleHistoryField(e, p, field.label)
+				if i == 0 && !f.danger {
+					e.AutoFocus()
+				}
+				valid = valid && (field.optional || strings.TrimSpace(field.value) != "")
+			}
+			ui.Row(c).Gap(theme.Space6).Children(func() {
+				ui.Spacer(c)
+				cancel := textButton(c.Key("cancel"), p, locales.ActionCancel(), buttonNormal).OnClick(func() { w.gitForm = nil })
+				kind := buttonPrimary
+				if f.danger {
+					cancel.AutoFocus()
+					kind = buttonDanger
+				}
+				setButtonDisabled(textButton(c.Key("accept"), p, f.accept, kind), !valid).OnClick(func() {
+					args := make([]string, len(f.fields))
+					for i, field := range f.fields {
+						args[i] = field.value
+					}
+					w.gitForm = nil
+					f.submit(args)
+				})
+			})
+		})
+	})
+}

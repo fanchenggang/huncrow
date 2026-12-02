@@ -32,6 +32,7 @@ const (
 	diffDisk
 	// diffCommit compares a historical commit against its first parent.
 	diffCommit
+	diffRange
 )
 
 // diffPrefix starts the paths of diff tabs, which no file has.
@@ -101,7 +102,7 @@ func diffTabName(d *diffDoc) string {
 	if d == nil {
 		return ""
 	}
-	if d.mode == diffCommit {
+	if d.mode == diffCommit || d.mode == diffRange {
 		return locales.DiffCommit(filepath.Base(d.file), d.commitShort)
 	}
 	return diffName(d.mode, d.file)
@@ -133,23 +134,26 @@ func (w *Workbench) openCommitDiff(detail gitx.CommitDetail, file gitx.CommitFil
 	if detail.Hash == "" || file.Path == "" {
 		return
 	}
-	abs := w.git.absPath(file.Path)
 	parent := ""
 	if len(detail.Parents) > 0 {
 		parent = detail.Parents[0]
 	}
+	w.openRevisionDiff(diffCommit, parent, detail.Hash, detail.Short, file)
+}
+func (w *Workbench) openRevisionDiff(mode diffMode, from, to, caption string, file gitx.CommitFile) {
+	abs := w.git.absPath(file.Path)
 	d := &diffDoc{
-		mode:        diffCommit,
+		mode:        mode,
 		file:        abs,
-		commitHash:  detail.Hash,
-		commitShort: detail.Short,
-		parentHash:  parent,
+		commitHash:  to,
+		commitShort: caption,
+		parentHash:  from,
 		relPath:     file.Path,
 		origPath:    file.OrigPath,
 		fileStatus:  file.Status,
 		goLine:      0,
 	}
-	w.openDiffDoc(commitDiffPath(detail.Hash, file.Path), d)
+	w.openDiffDoc(commitDiffPath(from+"\x00"+to, file.Path), d)
 }
 
 func (w *Workbench) openDiffDoc(path string, d *diffDoc) {
@@ -223,6 +227,8 @@ func (w *Workbench) loadDiff(t *docTab) {
 			switch mode {
 			case diffCommit:
 				q.Scope, q.Path, q.OrigPath, q.From, q.To = "commit", commitRel, commitOrig, parentHash, commitHash
+			case diffRange:
+				q.Scope, q.Path, q.OrigPath, q.From, q.To = "range", commitRel, commitOrig, parentHash, commitHash
 			case diffStaged:
 				q.Scope = "staged"
 			}
@@ -235,7 +241,7 @@ func (w *Workbench) loadDiff(t *docTab) {
 				case live && !f.Gitlink && f.OldSize > gitx.DiffFileMaxBytes:
 					actual, err := repo.DiffBlobBuffer(ctx, "HEAD", rel, source.String(), ignoreWhitespace, full)
 					s.editor, s.patch, s.err, s.notText = true, &actual, err, actual.Binary
-				case f.Gitlink || !live && (f.TruncatedReason != "" || f.OldSize > gitx.DiffFileMaxBytes || f.NewSize > gitx.DiffFileMaxBytes):
+				case mode == diffRange || f.Gitlink || !live && (f.TruncatedReason != "" || f.OldSize > gitx.DiffFileMaxBytes || f.NewSize > gitx.DiffFileMaxBytes):
 					s.patch, s.notText = &f, f.Binary
 				}
 			}

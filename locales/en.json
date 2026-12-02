@@ -2049,6 +2049,54 @@
       }
     }
   },
+  "gitFileHistory": "File History",
+  "@gitFileHistory": {
+    "description": "Open history of this path across renames."
+  },
+  "gitFileBlame": "Annotate with Git Blame",
+  "@gitFileBlame": {
+    "description": "Open the native line attribution view."
+  },
+  "gitCompareWorking": "Compare with Working Tree",
+  "@gitCompareWorking": {
+    "description": "Compare this revision with the working tree."
+  },
+  "gitWorkingTreeName": "Working Tree",
+  "@gitWorkingTreeName": {
+    "description": "Working tree endpoint."
+  },
+  "gitBlameUnavailable": "Line history is unavailable for this path.",
+  "@gitBlameUnavailable": {
+    "description": "Missing history for line attribution."
+  },
+  "gitBlameParent": "Annotate Previous Revision",
+  "@gitBlameParent": {
+    "description": "Show attribution at the previous revision."
+  },
+  "gitCompareRefs": "Compare Revisions",
+  "@gitCompareRefs": {
+    "description": "Open comparison between revisions."
+  },
+  "gitLeftRevision": "Base revision",
+  "@gitLeftRevision": {
+    "description": "First revision for a comparison."
+  },
+  "gitRightRevision": "Target revision (leave empty for working tree)",
+  "@gitRightRevision": {
+    "description": "Second endpoint of the comparison."
+  },
+  "gitResultsTruncated": "Showing the first group of changed files.",
+  "@gitResultsTruncated": {
+    "description": "Bounded file listing."
+  },
+  "gitSwapRevisions": "Swap Revisions",
+  "@gitSwapRevisions": {
+    "description": "Swap comparison endpoints."
+  },
+  "gitReviewEmpty": "No entries to display.",
+  "@gitReviewEmpty": {
+    "description": "Empty review tab."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

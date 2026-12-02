@@ -784,6 +784,7 @@ func (w *Workbench) gitMenuEntries() []menuEntry {
 		}
 	}
 	return []menuEntry{
+		{Icon: icons.Diff, Label: locales.GitCompareRefs(), Disabled: !ok, Do: func() { w.compareForm("HEAD", "") }},
 		{Icon: icons.Terminal, Label: locales.GitOpenConsole(), Do: w.openGitConsole},
 		{
 			Icon:     icons.Sync,

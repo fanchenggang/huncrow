@@ -359,6 +359,10 @@ func (w *Workbench) populatePeerTab(dst, src *docTab) {
 		dst.err = src.err
 	case kindSettings:
 		dst.kind = kindSettings
+	case kindGitReview:
+		dst.kind = kindGitReview
+		dst.review = &gitReview{repo: src.review.repo, title: src.review.title, source: src.review.source}
+		w.loadGitReview(dst, dst.review.source, true)
 	case kindCommit:
 		dst.kind = kindCommit
 		dst.commit = &commitDoc{repo: src.commit.repo, commit: src.commit.commit, detail: src.commit.detail}

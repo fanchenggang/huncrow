@@ -93,10 +93,10 @@ func (w *Workbench) changedFileMenu(f gitx.FileStatus) []menuEntry {
 		current := list.ID == g.changelists.state.ListOf(f.Path)
 		moves = append(moves, menuEntry{Label: g.changelists.nameOf(list.ID), Checked: current, Disabled: current, Do: func() { w.moveGroupFiles([]string{f.Path}, list.ID) }})
 	}
-	return append([]menuEntry{
+	return append(append([]menuEntry{
 		{Icon: icons.Diff, Label: locales.GitOpenChanges(), Do: func() { w.openGitFileDiff(f) }},
 		{Icon: icons.FolderOpen, Label: locales.GitMoveToChangelist(), Disabled: g.changelists.busy || len(moves) < 2, Sub: moves},
-	}, w.changeActions([]string{f.Path})...)
+	}, w.changeActions([]string{f.Path})...), w.fileGitActions(g.absPath(f.Path))...)
 }
 
 func (w *Workbench) moveGroupFiles(paths []string, id string) {

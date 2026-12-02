@@ -209,6 +209,7 @@ type gitState struct {
 	filterDialog    historyFilterDialog
 	history         []gitx.LogCommit
 	historyGraph    []gitx.GraphRow
+	graphState      gitx.GraphState
 	historyMore     bool
 	historyLoaded   bool
 	historyLoading  bool
@@ -394,7 +395,6 @@ func (w *Workbench) setRepo(repo *gitx.Repo) {
 	})
 	w.watchGitDir(g.ctx, repo, g.sched)
 	g.sched.Focused()
-	w.loadGitHistory(true)
 	w.loadComposer()
 }
 
@@ -402,6 +402,7 @@ func (w *Workbench) setRepo(repo *gitx.Repo) {
 func (w *Workbench) closeRepo() {
 	g := &w.git
 	g.gen++
+	w.gitForm = nil
 	g.messages, g.amend, g.rollback = nil, nil, nil
 	if g.sched != nil {
 		g.sched.Close()
@@ -591,7 +592,7 @@ func (w *Workbench) loadGitHistory(reset bool) {
 	}
 	queryCtx, cancel := context.WithCancel(ctx)
 	g.historyCancel = cancel
-	opts := gitx.LogOptions{Scope: scope, Limit: gitHistoryPageSize, Filter: g.historyFilter}
+	opts := gitx.LogOptions{Scope: scope, Limit: w.set.GitLogPageSize, Filter: g.historyFilter}
 	if reset {
 		g.historyLoading = true
 		g.historyMoreBusy = false
@@ -623,24 +624,16 @@ func (w *Workbench) loadGitHistory(reset bool) {
 			g.historyErr = ""
 			g.historyLoaded = true
 			if reset {
-				g.history = res.Commits
-			} else {
-				seen := make(map[string]struct{}, len(g.history))
-				for _, c := range g.history {
-					seen[c.Hash] = struct{}{}
-				}
-				for _, c := range res.Commits {
-					if _, dup := seen[c.Hash]; !dup {
-						g.history = append(g.history, c)
-						seen[c.Hash] = struct{}{}
-					}
-				}
+				g.history = nil
+				g.historyGraph = nil
+				g.graphState = gitx.GraphState{}
 			}
-			g.historyMore = res.HasMore
-			g.historyCursor = res.Next
-			g.historyGraph = nil
+			g.history = append(g.history, res.Commits...)
+			g.historyMore, g.historyCursor = res.HasMore, res.Next
 			if !historyRowsFiltered(opts.Filter) {
-				g.historyGraph = gitx.BuildGraph(g.history)
+				added, next := g.graphState.Append(res.Commits)
+				g.historyGraph = append(g.historyGraph, added...)
+				g.graphState = next
 			}
 			if g.expandedHash != "" && !slices.ContainsFunc(g.history, func(c gitx.LogCommit) bool {
 				return c.Hash == g.expandedHash

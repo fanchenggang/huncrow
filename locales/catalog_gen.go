@@ -5944,6 +5944,174 @@ func (msgs Messages) GitRollbackResult(restored int, removed int, kept int, skip
 	return Catalog.Format(msgs.locale, "gitRollbackResult", map[string]any{"restored": restored, "removed": removed, "kept": kept, "skipped": skipped})
 }
 
+// GitFileHistory says "File History"
+// in the language the app shows.
+//
+// Open history of this path across renames.
+func GitFileHistory() string { return In(i18n.Locale()).GitFileHistory() }
+
+// GitFileHistory says "File History"
+// in the language of msgs.
+//
+// Open history of this path across renames.
+func (msgs Messages) GitFileHistory() string {
+	return Catalog.Format(msgs.locale, "gitFileHistory", nil)
+}
+
+// GitFileBlame says "Annotate with Git Blame"
+// in the language the app shows.
+//
+// Open the native line attribution view.
+func GitFileBlame() string { return In(i18n.Locale()).GitFileBlame() }
+
+// GitFileBlame says "Annotate with Git Blame"
+// in the language of msgs.
+//
+// Open the native line attribution view.
+func (msgs Messages) GitFileBlame() string {
+	return Catalog.Format(msgs.locale, "gitFileBlame", nil)
+}
+
+// GitCompareWorking says "Compare with Working Tree"
+// in the language the app shows.
+//
+// Compare this revision with the working tree.
+func GitCompareWorking() string { return In(i18n.Locale()).GitCompareWorking() }
+
+// GitCompareWorking says "Compare with Working Tree"
+// in the language of msgs.
+//
+// Compare this revision with the working tree.
+func (msgs Messages) GitCompareWorking() string {
+	return Catalog.Format(msgs.locale, "gitCompareWorking", nil)
+}
+
+// GitWorkingTreeName says "Working Tree"
+// in the language the app shows.
+//
+// Working tree endpoint.
+func GitWorkingTreeName() string { return In(i18n.Locale()).GitWorkingTreeName() }
+
+// GitWorkingTreeName says "Working Tree"
+// in the language of msgs.
+//
+// Working tree endpoint.
+func (msgs Messages) GitWorkingTreeName() string {
+	return Catalog.Format(msgs.locale, "gitWorkingTreeName", nil)
+}
+
+// GitBlameUnavailable says "Line history is unavailable for this path."
+// in the language the app shows.
+//
+// Missing history for line attribution.
+func GitBlameUnavailable() string { return In(i18n.Locale()).GitBlameUnavailable() }
+
+// GitBlameUnavailable says "Line history is unavailable for this path."
+// in the language of msgs.
+//
+// Missing history for line attribution.
+func (msgs Messages) GitBlameUnavailable() string {
+	return Catalog.Format(msgs.locale, "gitBlameUnavailable", nil)
+}
+
+// GitBlameParent says "Annotate Previous Revision"
+// in the language the app shows.
+//
+// Show attribution at the previous revision.
+func GitBlameParent() string { return In(i18n.Locale()).GitBlameParent() }
+
+// GitBlameParent says "Annotate Previous Revision"
+// in the language of msgs.
+//
+// Show attribution at the previous revision.
+func (msgs Messages) GitBlameParent() string {
+	return Catalog.Format(msgs.locale, "gitBlameParent", nil)
+}
+
+// GitCompareRefs says "Compare Revisions"
+// in the language the app shows.
+//
+// Open comparison between revisions.
+func GitCompareRefs() string { return In(i18n.Locale()).GitCompareRefs() }
+
+// GitCompareRefs says "Compare Revisions"
+// in the language of msgs.
+//
+// Open comparison between revisions.
+func (msgs Messages) GitCompareRefs() string {
+	return Catalog.Format(msgs.locale, "gitCompareRefs", nil)
+}
+
+// GitLeftRevision says "Base revision"
+// in the language the app shows.
+//
+// First revision for a comparison.
+func GitLeftRevision() string { return In(i18n.Locale()).GitLeftRevision() }
+
+// GitLeftRevision says "Base revision"
+// in the language of msgs.
+//
+// First revision for a comparison.
+func (msgs Messages) GitLeftRevision() string {
+	return Catalog.Format(msgs.locale, "gitLeftRevision", nil)
+}
+
+// GitRightRevision says "Target revision (leave empty for working tree)"
+// in the language the app shows.
+//
+// Second endpoint of the comparison.
+func GitRightRevision() string { return In(i18n.Locale()).GitRightRevision() }
+
+// GitRightRevision says "Target revision (leave empty for working tree)"
+// in the language of msgs.
+//
+// Second endpoint of the comparison.
+func (msgs Messages) GitRightRevision() string {
+	return Catalog.Format(msgs.locale, "gitRightRevision", nil)
+}
+
+// GitResultsTruncated says "Showing the first group of changed files."
+// in the language the app shows.
+//
+// Bounded file listing.
+func GitResultsTruncated() string { return In(i18n.Locale()).GitResultsTruncated() }
+
+// GitResultsTruncated says "Showing the first group of changed files."
+// in the language of msgs.
+//
+// Bounded file listing.
+func (msgs Messages) GitResultsTruncated() string {
+	return Catalog.Format(msgs.locale, "gitResultsTruncated", nil)
+}
+
+// GitSwapRevisions says "Swap Revisions"
+// in the language the app shows.
+//
+// Swap comparison endpoints.
+func GitSwapRevisions() string { return In(i18n.Locale()).GitSwapRevisions() }
+
+// GitSwapRevisions says "Swap Revisions"
+// in the language of msgs.
+//
+// Swap comparison endpoints.
+func (msgs Messages) GitSwapRevisions() string {
+	return Catalog.Format(msgs.locale, "gitSwapRevisions", nil)
+}
+
+// GitReviewEmpty says "No entries to display."
+// in the language the app shows.
+//
+// Empty review tab.
+func GitReviewEmpty() string { return In(i18n.Locale()).GitReviewEmpty() }
+
+// GitReviewEmpty says "No entries to display."
+// in the language of msgs.
+//
+// Empty review tab.
+func (msgs Messages) GitReviewEmpty() string {
+	return Catalog.Format(msgs.locale, "gitReviewEmpty", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //
