@@ -13,7 +13,13 @@ func TestConsoleShowsRedactedDiagnosticsAndSuppressesContent(t *testing.T) {
 	r := newTestRepo(t)
 	log := NewCommandLog(20)
 	r.git.Commands = log
-	const url = "https://u:credential@example.test/r?token=credential"
+	const url = "https://u:credential@part@example.test/r?token=credential#credential"
+	var progress string
+	writer := progressWriter{progress: func(s string) { progress = s }}
+	_, _ = writer.Write([]byte("GITHUB_TOKEN=credential " + url + " Authorization: Digest username=credential,nonce=credential\r"))
+	if strings.Contains(progress, "credential") || !strings.Contains(progress, "example.test") {
+		t.Fatal(progress)
+	}
 	repoGit(t, r, "remote", "add", "origin", url)
 	repoGit(t, r, "remote", "-v")
 	last := func() CommandRecord { records := log.Snapshot(); return records[len(records)-1] }

@@ -16,7 +16,7 @@ func TestCommitFailureClassifiesHookAndRedactsOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	repoGit(t, r, "config", "core.hooksPath", dir)
-	script := "#!/bin/sh\necho 'lint https://u:credential@example.com/r?key=credential Authorization: Bearer credential' >&2\necho '" + strings.Repeat("x", 4200) + "'\nexit 1\n"
+	script := "#!/bin/sh\necho 'fatal: lint https://u:credential@example.com/r?key=credential Authorization: Bearer credential' >&2\necho '" + strings.Repeat("x", 4200) + "'\nexit 1\n"
 	if err := os.WriteFile(filepath.Join(dir, "commit-msg"), []byte(script), 0755); err != nil {
 		t.Fatal(err)
 	}

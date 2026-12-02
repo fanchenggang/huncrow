@@ -10,13 +10,15 @@ import (
 )
 
 var (
-	urlUserInfo   = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^\s/@]+@`)
-	urlQuery      = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://[^\s?#]+)\?[^\s#]*`)
-	secretField   = regexp.MustCompile(`(?i)(\b(?:authorization|proxy-authorization|password|passwd|access[_-]?token|refresh[_-]?token|api[_-]?key|client[_-]?secret|token)\s*[:=]\s*)(?:bearer\s+|basic\s+)?[^\s&,;]+`)
+	urlUserInfo   = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^\s/?#]*@`)
+	urlQuery      = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://[^\s?#]+)[?#][^\s]*`)
+	secretField   = regexp.MustCompile(`(?i)(\b(?:[a-z0-9]+[_-])*(?:password|passwd|access[_-]?token|refresh[_-]?token|api[_-]?key|client[_-]?secret|token)\s*[:=]\s*)(?:bearer\s+|basic\s+)?[^\s&,;]+`)
+	authHeader    = regexp.MustCompile(`(?im)(\b(?:proxy-)?authorization\s*:\s*)[^\r\n]+`)
 	providerToken = regexp.MustCompile(`\b(?:gh[pousr]_|github_pat_|glpat-)[A-Za-z0-9_-]+`)
 )
 
 func redactGitText(s string) string {
+	s = authHeader.ReplaceAllString(s, "${1}***")
 	s = urlUserInfo.ReplaceAllString(s, "${1}***@")
 	s = urlQuery.ReplaceAllString(s, "${1}?***")
 	s = secretField.ReplaceAllString(s, "${1}***")

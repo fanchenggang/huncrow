@@ -341,7 +341,7 @@ func (w *progressWriter) Write(data []byte) (int, error) {
 
 func (w *progressWriter) emit() {
 	if len(w.line) > 0 {
-		w.progress(string(w.line))
+		w.progress(redactGitText(string(w.line)))
 		w.line = w.line[:0]
 	}
 }

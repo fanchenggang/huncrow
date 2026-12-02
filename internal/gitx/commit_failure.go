@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-
 	"runtime"
 	"strings"
 )
@@ -24,12 +23,12 @@ func (e *CommitHookError) Error() string {
 
 func (r *Repo) commitFailure(ctx context.Context, stdout []byte, err error) error {
 	var exit *exec.ExitError
-	if !errors.As(err, &exit) || ctx.Err() != nil || errors.Is(err, ErrLocked) || errors.Is(err, ErrAuthRequired) || errors.Is(err, ErrWorkspaceChanged) {
+	if !errors.As(err, &exit) || exit.ExitCode() != 1 || ctx.Err() != nil || errors.Is(err, ErrLocked) || errors.Is(err, ErrAuthRequired) || errors.Is(err, ErrWorkspaceChanged) {
 		return err
 	}
 	output := strings.TrimSpace(string(exit.Stderr) + "\n" + string(stdout))
 	lower := strings.ToLower(output)
-	for _, native := range []string{"author identity unknown", "unable to auto-detect email address", "empty ident name", "failed to sign", "failed to write commit object", "nothing to commit", "nothing added to commit", "no changes added to commit", "pathspec '", "aborting commit due to empty commit message", "cannot do a partial commit", "fatal:", "error: unable to"} {
+	for _, native := range []string{"author identity unknown", "unable to auto-detect email address", "empty ident name", "failed to sign", "failed to write commit object", "nothing to commit", "nothing added to commit", "no changes added to commit", "pathspec '", "aborting commit due to empty commit message", "cannot do a partial commit", "unmerged files", "unmerged paths"} {
 		if strings.Contains(lower, native) {
 			return err
 		}
