@@ -13,12 +13,15 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // BlameLine attributes one 1-based line to a commit and its original path.
 type BlameLine struct {
-	Number, OriginalLine     int
-	Text, Hash, OriginalPath string
+	Number, OriginalLine       int
+	Text, Hash, OriginalPath   string
+	PreviousHash, PreviousPath string
+	SegmentStart               bool // False when this commit continues the preceding row or page.
 }
 
 // BlameCommit contains the author and predecessor reported by git blame.
@@ -38,6 +41,8 @@ type BlamePage struct {
 	Commits                 map[string]BlameCommit
 	Binary, TooLarge        bool
 	Unavailable             string
+	PlainText               string   // Full read-only fallback for an untracked worktree file.
+	PlainTextAvailable      bool     // True even when the untracked text is empty.
 	TerminalArgs            []string // Suggested argv when TooLarge prevents native display.
 	path                    string
 	snapshot                blameSnapshot
@@ -65,10 +70,10 @@ func (r *Repo) ContinueBlame(ctx context.Context, previous BlamePage, limit int)
 	if previous.Next == 0 {
 		return BlamePage{}, errors.New("gitx: no next blame page")
 	}
-	return r.blamePage(ctx, previous.path, previous.Revision, previous.Next, limit, &previous.snapshot)
+	return r.blamePage(ctx, previous.path, previous.Revision, previous.Next, limit, &previous)
 }
 
-func (r *Repo) blamePage(ctx context.Context, name, rev string, start, limit int, previous *blameSnapshot) (BlamePage, error) {
+func (r *Repo) blamePage(ctx context.Context, name, rev string, start, limit int, previous *BlamePage) (BlamePage, error) {
 	page := BlamePage{path: name}
 	if err := r.validateHistoryPath(name); err != nil {
 		return page, err
@@ -94,7 +99,7 @@ func (r *Repo) blamePage(ctx context.Context, name, rev string, start, limit int
 		return page, err
 	}
 	data, err := r.blameContent(ctx, name, &page)
-	if err == nil && page.TooLarge {
+	if err == nil && page.TooLarge && page.Unavailable == "" {
 		page.TerminalArgs = []string{"git", "blame"}
 		if page.Revision != "" {
 			page.TerminalArgs = append(page.TerminalArgs, page.Revision)
@@ -104,8 +109,17 @@ func (r *Repo) blamePage(ctx context.Context, name, rev string, start, limit int
 	if previous != nil && (page.Unavailable != "" || page.TooLarge) {
 		page.Start = 1
 	}
-	if err != nil || page.Unavailable != "" || page.TooLarge {
+	if err != nil || page.TooLarge {
 		return page, err
+	}
+	if page.Unavailable != "" {
+		if page.Unavailable == "untracked" {
+			page.Binary = bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data)
+			if !page.Binary {
+				page.PlainText, page.PlainTextAvailable = string(data), true
+			}
+		}
+		return page, nil
 	}
 	// --root removes ordinary root boundaries. A shallow edge is still
 	// incomplete history and is marked explicitly in the shared shallow file.
@@ -117,7 +131,7 @@ func (r *Repo) blamePage(ctx context.Context, name, rev string, start, limit int
 	if rev == "" {
 		page.snapshot.content = sha256.Sum256(data)
 	}
-	if previous != nil && *previous != page.snapshot {
+	if previous != nil && previous.snapshot != page.snapshot {
 		page.Start = 1
 	}
 	if bytes.IndexByte(data, 0) >= 0 {
@@ -153,6 +167,15 @@ func (r *Repo) blamePage(ctx context.Context, name, rev string, start, limit int
 	}
 	if len(page.Lines) != count {
 		return page, errors.New("gitx: unexpected blame line count")
+	}
+	lastHash := ""
+	if page.Start != 1 && previous != nil && len(previous.Lines) > 0 {
+		lastHash = previous.Lines[len(previous.Lines)-1].Hash
+	}
+	for i := range page.Lines {
+		row := &page.Lines[i]
+		row.SegmentStart = row.Hash != lastHash
+		lastHash = row.Hash
 	}
 	if page.Start+count <= page.TotalLines {
 		page.Next = page.Start + count
@@ -212,7 +235,6 @@ func (r *Repo) blameContent(ctx context.Context, name string, page *BlamePage) (
 	}
 	if oid == "" {
 		page.Unavailable = "untracked"
-		return nil, nil
 	}
 	if info.Size() > blameMaxBytes {
 		page.TooLarge = true
@@ -224,6 +246,9 @@ func (r *Repo) blameContent(ctx context.Context, name string, page *BlamePage) (
 	}
 	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, blameMaxBytes+1))
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if len(data) > blameMaxBytes {
 		page.TooLarge = true
 		return nil, nil
@@ -301,6 +326,7 @@ func parseBlame(data []byte) ([]BlameLine, map[string]BlameCommit, error) {
 			case "previous":
 				commit.PreviousHash, commit.PreviousPath, _ = strings.Cut(value, " ")
 				commit.PreviousPath = blamePath(commit.PreviousPath)
+				line.PreviousHash, line.PreviousPath = commit.PreviousHash, commit.PreviousPath
 			}
 		}
 		if _, exists := commits[line.Hash]; !exists {
@@ -314,6 +340,40 @@ func parseBlame(data []byte) ([]BlameLine, map[string]BlameCommit, error) {
 		lines = append(lines, line)
 	}
 	return lines, commits, nil
+}
+
+// BlameNavigation supplies targets for the line's menu, diff and predecessor
+// navigation. CommitSHA is empty for uncommitted lines, which cannot be copied
+// or located in the log. The original coordinates refer to the blamed commit.
+type BlameNavigation struct {
+	Diff                                                                DiffQuery
+	CommitSHA, HistoryPath, HistoryRevision, PreviousPath, PreviousHash string
+	OriginalLine                                                        int
+}
+
+// Navigation keeps file history on the displayed target while opening the
+// line's diff at its historical filename or the current working path.
+func (p BlamePage) Navigation(line BlameLine) BlameNavigation {
+	n := BlameNavigation{HistoryPath: p.path, HistoryRevision: p.Revision, OriginalLine: line.OriginalLine,
+		PreviousPath: line.PreviousPath, PreviousHash: line.PreviousHash}
+	commit, ok := p.Commits[line.Hash]
+	if !ok {
+		return n
+	}
+	if commit.Uncommitted {
+		n.Diff = DiffQuery{Scope: "working", Path: p.path}
+		return n
+	}
+	path := line.OriginalPath
+	if path == "" {
+		path = p.path
+	}
+	n.CommitSHA = line.Hash
+	n.Diff = DiffQuery{Scope: "commit", Path: path, To: line.Hash}
+	if line.PreviousPath != "" && line.PreviousPath != path {
+		n.Diff.OrigPath = line.PreviousPath
+	}
+	return n
 }
 
 func blamePath(value string) string {
