@@ -706,7 +706,7 @@ func (w *Workbench) toggleCommitExpand(hash string) {
 	dGen := g.detailGen
 	w.rebuildGraphRows()
 	go func() {
-		detail, err := repo.CommitDetails(ctx, hash)
+		detail, err := repo.CommitDetailsLimit(ctx, hash, commitDetailFileLimit)
 		w.update(func() {
 			g := &w.git
 			if gen != g.gen || dGen != g.detailGen || g.expandedHash != hash {

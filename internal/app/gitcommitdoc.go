@@ -1,6 +1,9 @@
 package app
 
 import (
+	"path"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -11,7 +14,18 @@ import (
 	"github.com/Licoy/huncrow/locales"
 )
 
+const commitDetailFileLimit = 2000
+
+type commitDetailRow struct {
+	key, title, note string
+	parent           gitx.CommitParent
+	file             *gitx.FileChange
+	depth            int
+}
 type commitDoc struct {
+	tree   bool
+	folded map[string]bool
+	rows   []commitDetailRow
 	repo   *gitx.Repo
 	commit gitx.LogCommit
 	detail *gitx.CommitDetail
@@ -50,7 +64,7 @@ func (w *Workbench) loadCommitTab(t *docTab) {
 	d.err = ""
 	ctx := w.git.ctx
 	go func() {
-		detail, err := d.repo.CommitDetails(ctx, d.commit.Hash)
+		detail, err := d.repo.CommitDetailsLimit(ctx, d.commit.Hash, commitDetailFileLimit)
 		w.update(func() {
 			if !w.hasTab(t) || t.commit != d || d.gen != gen || w.git.repo != d.repo {
 				return
@@ -85,39 +99,141 @@ func (w *Workbench) commitArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	}
 
 	detail := d.detail
+	if d.rows == nil {
+		d.rows = d.visibleRows()
+	}
+	rows := d.rows
 	selected := keyboardRows(&d.list)
 	d.list.Key = func(i int) any {
 		if i == 0 {
-			return "commit-meta"
+			return "meta"
 		}
-		return detail.Files[i-1].Path
+		return rows[i-1].key
 	}
 	d.list.Label = func(i int) string {
 		if i == 0 {
 			return detail.Subject
 		}
-		return detail.Files[i-1].Path
+		return rows[i-1].title
 	}
-	open := func(f gitx.CommitFile) {
+	toggle := func(key string) {
+		if d.folded == nil {
+			d.folded = map[string]bool{}
+		}
+		d.folded[key] = !d.folded[key]
+		d.rows = nil
+	}
+	activate := func(row commitDetailRow) {
+		if row.file == nil {
+			toggle(row.key)
+			return
+		}
 		t.preview = false
 		w.setActiveGroup(t.group)
-		w.openCommitDiff(*detail, f)
+		w.openRevisionDiff(diffCommit, row.parent.Hash, detail.Hash, detail.Short, row.file.CommitFile)
 	}
 	listTheme(c, p).Children(func() {
-		list := ui.List(c.Key("commit-details-files"), &d.list, len(detail.Files)+1).Grow(1).MinHeight(0).
-			Padding(theme.Space8, theme.ScrollbarGutter, theme.Space8, theme.Space8).Label(locales.GitOpenCommitDetails())
-		if list.Focused() && list.Shortcut(0, ui.KeyEnter) && *selected > 0 && *selected <= len(detail.Files) {
-			open(detail.Files[*selected-1])
+		list := ui.List(c.Key("commit-details-files"), &d.list, len(rows)+1).Grow(1).MinHeight(0).Padding(theme.Space8, theme.ScrollbarGutter, theme.Space8, theme.Space8).Label(locales.GitOpenCommitDetails())
+		if list.Focused() && list.Shortcut(0, ui.KeyEnter) && *selected > 0 && *selected <= len(rows) {
+			activate(rows[*selected-1])
 		}
-		list.Rows(func(row ui.ListRow) {
-			if row.Index == 0 {
-				w.commitMetadata(row.Context, p, detail)
+		list.Rows(func(item ui.ListRow) {
+			rc := item.Context
+			if item.Index == 0 {
+				w.commitMetadata(rc, p, detail)
+				label, icon := locales.GitDirectoryView(), icons.FolderOpen
+				if d.tree {
+					label, icon = locales.GitFlatView(), icons.Files
+				}
+				IconButton{Icon: icon, Label: label}.Build(rc.Key("file-layout")).OnClick(func() { d.tree = !d.tree; d.rows = nil })
+				if detail.Truncated {
+					ui.Text(rc, locales.GitResultsTruncated()).FontSize(theme.FontCaption).TextColor(p.Text2)
+				}
 				return
 			}
-			f := detail.Files[row.Index-1]
-			commitFileRow(row, p, f, func() { open(f) })
+			row := rows[item.Index-1]
+			e := ui.Row(rc).Padding(0, theme.Space8, 0, theme.Space8+float32(row.depth)*theme.Space8).Gap(theme.Space6).Height(theme.GitGraphRowHeight).Cursor(ui.CursorPointer).Label(row.title)
+			if item.Hovered() {
+				e.Background(p.Hover)
+			}
+			color := p.Text
+			if item.Selected() {
+				e.Background(p.Select)
+				color = p.AccentText
+			}
+			e.Children(func() {
+				if row.file == nil {
+					icon := icons.ChevronDown
+					if d.folded[row.key] {
+						icon = icons.ChevronRight
+					}
+					ui.Image(rc, icon).Size(theme.IconSmall, theme.IconSmall)
+				}
+				ui.Text(rc, row.title).Grow(1).MinWidth(0).SingleLine().Tooltip(row.title).TextColor(color).FontSize(theme.FontUI)
+				ui.Text(rc, row.note).SingleLine().FontSize(theme.FontCaption).TextColor(p.Text2)
+				if row.file == nil && row.depth == 0 && row.parent.Hash != "" {
+					IconButton{Icon: icons.Commit, Label: locales.GitOpenParent()}.Build(rc.Key("parent")).OnClick(func() {
+						t.preview = false
+						w.openCommitTab(gitx.LogCommit{Hash: row.parent.Hash, Short: row.parent.Short, Subject: row.parent.Subject})
+					})
+				}
+			})
+			if e.RowClicked() {
+				activate(row)
+			}
 		})
 	})
+}
+
+func (d *commitDoc) visibleRows() []commitDetailRow {
+	rows := make([]commitDetailRow, 0)
+	for _, group := range d.detail.ParentGroups {
+		parent := group.Parent
+		base := "parent:" + parent.Hash
+		title := locales.GitRootCommit()
+		if parent.Hash != "" {
+			title = parent.Short + " · " + parent.Subject
+		}
+		rows = append(rows, commitDetailRow{key: base, title: title, note: strconv.Itoa(len(group.Files)), parent: parent})
+		if d.folded[base] {
+			continue
+		}
+		seen := map[string]bool{}
+		for i := range group.Files {
+			f := &group.Files[i]
+			depth := 1
+			name := f.Path
+			hidden := false
+			if d.tree {
+				prefix := ""
+				for _, part := range strings.Split(path.Dir(f.Path), "/") {
+					if part == "." {
+						break
+					}
+					prefix = path.Join(prefix, part)
+					key := base + "/dir/" + prefix
+					if !seen[key] {
+						rows = append(rows, commitDetailRow{key: key, title: part, depth: depth})
+						seen[key] = true
+					}
+					if d.folded[key] {
+						hidden = true
+						break
+					}
+					depth++
+				}
+				name = path.Base(f.Path)
+			}
+			if hidden {
+				continue
+			}
+			if f.OrigPath != "" {
+				name = f.OrigPath + " → " + name
+			}
+			rows = append(rows, commitDetailRow{key: base + "/file/" + f.Path, title: name, note: string(f.Status) + "  " + changeCount(*f), depth: depth, parent: parent, file: f})
+		}
+	}
+	return rows
 }
 
 func (w *Workbench) commitMetadata(c *ui.Context, p *theme.Palette, d *gitx.CommitDetail) {
@@ -136,6 +252,14 @@ func (w *Workbench) commitMetadata(c *ui.Context, p *theme.Palette, d *gitx.Comm
 		}
 		ui.Text(c, author).FontSize(theme.FontUI).TextColor(p.Text2)
 		ui.Text(c, d.When.Local().Format(time.DateTime)).FontSize(theme.FontCaption).TextColor(p.Text3)
+		ui.Text(c, locales.GitCommitterLabel()+" · "+d.Committer+" <"+d.CommitterEmail+"> · "+d.CommittedAt.Local().Format(time.DateTime)).FontSize(theme.FontCaption).TextColor(p.Text2)
+		if len(d.Refs) > 0 {
+			names := make([]string, 0, len(d.Refs))
+			for _, ref := range d.Refs {
+				names = append(names, ref.Name)
+			}
+			ui.Text(c, strings.Join(names, " · ")).FontSize(theme.FontCaption).TextColor(p.AccentText)
+		}
 		if d.Body != "" {
 			ui.Text(c, d.Body).FontSize(theme.FontBody).TextColor(p.Text)
 		}

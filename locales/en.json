@@ -2097,6 +2097,26 @@
   "@gitReviewEmpty": {
     "description": "Empty review tab."
   },
+  "gitDirectoryView": "Group by Directory",
+  "@gitDirectoryView": {
+    "description": "Show changed files as a tree."
+  },
+  "gitFlatView": "Show Flat List",
+  "@gitFlatView": {
+    "description": "Show changed files without grouping."
+  },
+  "gitRootCommit": "Root commit",
+  "@gitRootCommit": {
+    "description": "First commit with no parent."
+  },
+  "gitOpenParent": "Open Parent Commit",
+  "@gitOpenParent": {
+    "description": "Navigate to the selected parent."
+  },
+  "gitCommitterLabel": "Committer",
+  "@gitCommitterLabel": {
+    "description": "Committer name and timestamp."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

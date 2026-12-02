@@ -6112,6 +6112,76 @@ func (msgs Messages) GitReviewEmpty() string {
 	return Catalog.Format(msgs.locale, "gitReviewEmpty", nil)
 }
 
+// GitDirectoryView says "Group by Directory"
+// in the language the app shows.
+//
+// Show changed files as a tree.
+func GitDirectoryView() string { return In(i18n.Locale()).GitDirectoryView() }
+
+// GitDirectoryView says "Group by Directory"
+// in the language of msgs.
+//
+// Show changed files as a tree.
+func (msgs Messages) GitDirectoryView() string {
+	return Catalog.Format(msgs.locale, "gitDirectoryView", nil)
+}
+
+// GitFlatView says "Show Flat List"
+// in the language the app shows.
+//
+// Show changed files without grouping.
+func GitFlatView() string { return In(i18n.Locale()).GitFlatView() }
+
+// GitFlatView says "Show Flat List"
+// in the language of msgs.
+//
+// Show changed files without grouping.
+func (msgs Messages) GitFlatView() string {
+	return Catalog.Format(msgs.locale, "gitFlatView", nil)
+}
+
+// GitRootCommit says "Root commit"
+// in the language the app shows.
+//
+// First commit with no parent.
+func GitRootCommit() string { return In(i18n.Locale()).GitRootCommit() }
+
+// GitRootCommit says "Root commit"
+// in the language of msgs.
+//
+// First commit with no parent.
+func (msgs Messages) GitRootCommit() string {
+	return Catalog.Format(msgs.locale, "gitRootCommit", nil)
+}
+
+// GitOpenParent says "Open Parent Commit"
+// in the language the app shows.
+//
+// Navigate to the selected parent.
+func GitOpenParent() string { return In(i18n.Locale()).GitOpenParent() }
+
+// GitOpenParent says "Open Parent Commit"
+// in the language of msgs.
+//
+// Navigate to the selected parent.
+func (msgs Messages) GitOpenParent() string {
+	return Catalog.Format(msgs.locale, "gitOpenParent", nil)
+}
+
+// GitCommitterLabel says "Committer"
+// in the language the app shows.
+//
+// Committer name and timestamp.
+func GitCommitterLabel() string { return In(i18n.Locale()).GitCommitterLabel() }
+
+// GitCommitterLabel says "Committer"
+// in the language of msgs.
+//
+// Committer name and timestamp.
+func (msgs Messages) GitCommitterLabel() string {
+	return Catalog.Format(msgs.locale, "gitCommitterLabel", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //
