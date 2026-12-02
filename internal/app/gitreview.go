@@ -34,6 +34,7 @@ type gitReview struct {
 	err        string
 	retry      reviewSource
 	retryReset bool
+	mutable    bool
 }
 
 func (w *Workbench) showGitReview(key, title string, source reviewSource) {

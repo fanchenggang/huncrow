@@ -2117,6 +2117,90 @@
   "@gitCommitterLabel": {
     "description": "Committer name and timestamp."
   },
+  "gitShelves": "Shelf",
+  "@gitShelves": {
+    "description": "Git workbench action or field: Shelf."
+  },
+  "gitStashes": "Stashes",
+  "@gitStashes": {
+    "description": "Git workbench action or field: Stashes."
+  },
+  "gitShelveSelected": "Shelve Selected Changes",
+  "@gitShelveSelected": {
+    "description": "Git workbench action or field: Shelve Selected Changes."
+  },
+  "gitShelfName": "Description",
+  "@gitShelfName": {
+    "description": "Git workbench action or field: Description."
+  },
+  "gitSelectChangesFirst": "Select changed files in the Git sidebar first.",
+  "@gitSelectChangesFirst": {
+    "description": "Git workbench action or field: Select changed files in the Git sidebar first.."
+  },
+  "gitShowSavedChanges": "Show Saved Changes",
+  "@gitShowSavedChanges": {
+    "description": "Git workbench action or field: Show Saved Changes."
+  },
+  "gitUnshelve": "Unshelve",
+  "@gitUnshelve": {
+    "description": "Git workbench action or field: Unshelve."
+  },
+  "gitKeepShelf": "Keep shelf after applying",
+  "@gitKeepShelf": {
+    "description": "Git workbench action or field: Keep shelf after applying."
+  },
+  "gitThreeWay": "Use three-way merge",
+  "@gitThreeWay": {
+    "description": "Git workbench action or field: Use three-way merge."
+  },
+  "gitExportPatch": "Export Patch",
+  "@gitExportPatch": {
+    "description": "Git workbench action or field: Export Patch."
+  },
+  "gitImportPatch": "Apply Patch",
+  "@gitImportPatch": {
+    "description": "Git workbench action or field: Apply Patch."
+  },
+  "gitPreviewPatch": "Preview Patch",
+  "@gitPreviewPatch": {
+    "description": "Git workbench action or field: Preview Patch."
+  },
+  "gitPatchText": "Patch contents",
+  "@gitPatchText": {
+    "description": "Git workbench action or field: Patch contents."
+  },
+  "gitStashAll": "Stash Working Changes",
+  "@gitStashAll": {
+    "description": "Git workbench action or field: Stash Working Changes."
+  },
+  "gitStashSelected": "Stash Selected Changes",
+  "@gitStashSelected": {
+    "description": "Git workbench action or field: Stash Selected Changes."
+  },
+  "gitKeepIndex": "Keep staged changes",
+  "@gitKeepIndex": {
+    "description": "Git workbench action or field: Keep staged changes."
+  },
+  "gitIncludeUntracked": "Include untracked files",
+  "@gitIncludeUntracked": {
+    "description": "Git workbench action or field: Include untracked files."
+  },
+  "gitApplyStash": "Apply Stash",
+  "@gitApplyStash": {
+    "description": "Git workbench action or field: Apply Stash."
+  },
+  "gitPopStash": "Apply and Drop Stash",
+  "@gitPopStash": {
+    "description": "Git workbench action or field: Apply and Drop Stash."
+  },
+  "gitBranchFromStash": "Create Branch from Stash",
+  "@gitBranchFromStash": {
+    "description": "Git workbench action or field: Create Branch from Stash."
+  },
+  "gitBranchName": "Branch name",
+  "@gitBranchName": {
+    "description": "Git workbench action or field: Branch name."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

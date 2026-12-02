@@ -6182,6 +6182,302 @@ func (msgs Messages) GitCommitterLabel() string {
 	return Catalog.Format(msgs.locale, "gitCommitterLabel", nil)
 }
 
+// GitShelves says "Shelf"
+// in the language the app shows.
+//
+// Git workbench action or field: Shelf.
+func GitShelves() string { return In(i18n.Locale()).GitShelves() }
+
+// GitShelves says "Shelf"
+// in the language of msgs.
+//
+// Git workbench action or field: Shelf.
+func (msgs Messages) GitShelves() string {
+	return Catalog.Format(msgs.locale, "gitShelves", nil)
+}
+
+// GitStashes says "Stashes"
+// in the language the app shows.
+//
+// Git workbench action or field: Stashes.
+func GitStashes() string { return In(i18n.Locale()).GitStashes() }
+
+// GitStashes says "Stashes"
+// in the language of msgs.
+//
+// Git workbench action or field: Stashes.
+func (msgs Messages) GitStashes() string {
+	return Catalog.Format(msgs.locale, "gitStashes", nil)
+}
+
+// GitShelveSelected says "Shelve Selected Changes"
+// in the language the app shows.
+//
+// Git workbench action or field: Shelve Selected Changes.
+func GitShelveSelected() string { return In(i18n.Locale()).GitShelveSelected() }
+
+// GitShelveSelected says "Shelve Selected Changes"
+// in the language of msgs.
+//
+// Git workbench action or field: Shelve Selected Changes.
+func (msgs Messages) GitShelveSelected() string {
+	return Catalog.Format(msgs.locale, "gitShelveSelected", nil)
+}
+
+// GitShelfName says "Description"
+// in the language the app shows.
+//
+// Git workbench action or field: Description.
+func GitShelfName() string { return In(i18n.Locale()).GitShelfName() }
+
+// GitShelfName says "Description"
+// in the language of msgs.
+//
+// Git workbench action or field: Description.
+func (msgs Messages) GitShelfName() string {
+	return Catalog.Format(msgs.locale, "gitShelfName", nil)
+}
+
+// GitSelectChangesFirst says "Select changed files in the Git sidebar first."
+// in the language the app shows.
+//
+// Git workbench action or field: Select changed files in the Git sidebar
+// first..
+func GitSelectChangesFirst() string { return In(i18n.Locale()).GitSelectChangesFirst() }
+
+// GitSelectChangesFirst says "Select changed files in the Git sidebar first."
+// in the language of msgs.
+//
+// Git workbench action or field: Select changed files in the Git sidebar
+// first..
+func (msgs Messages) GitSelectChangesFirst() string {
+	return Catalog.Format(msgs.locale, "gitSelectChangesFirst", nil)
+}
+
+// GitShowSavedChanges says "Show Saved Changes"
+// in the language the app shows.
+//
+// Git workbench action or field: Show Saved Changes.
+func GitShowSavedChanges() string { return In(i18n.Locale()).GitShowSavedChanges() }
+
+// GitShowSavedChanges says "Show Saved Changes"
+// in the language of msgs.
+//
+// Git workbench action or field: Show Saved Changes.
+func (msgs Messages) GitShowSavedChanges() string {
+	return Catalog.Format(msgs.locale, "gitShowSavedChanges", nil)
+}
+
+// GitUnshelve says "Unshelve"
+// in the language the app shows.
+//
+// Git workbench action or field: Unshelve.
+func GitUnshelve() string { return In(i18n.Locale()).GitUnshelve() }
+
+// GitUnshelve says "Unshelve"
+// in the language of msgs.
+//
+// Git workbench action or field: Unshelve.
+func (msgs Messages) GitUnshelve() string {
+	return Catalog.Format(msgs.locale, "gitUnshelve", nil)
+}
+
+// GitKeepShelf says "Keep shelf after applying"
+// in the language the app shows.
+//
+// Git workbench action or field: Keep shelf after applying.
+func GitKeepShelf() string { return In(i18n.Locale()).GitKeepShelf() }
+
+// GitKeepShelf says "Keep shelf after applying"
+// in the language of msgs.
+//
+// Git workbench action or field: Keep shelf after applying.
+func (msgs Messages) GitKeepShelf() string {
+	return Catalog.Format(msgs.locale, "gitKeepShelf", nil)
+}
+
+// GitThreeWay says "Use three-way merge"
+// in the language the app shows.
+//
+// Git workbench action or field: Use three-way merge.
+func GitThreeWay() string { return In(i18n.Locale()).GitThreeWay() }
+
+// GitThreeWay says "Use three-way merge"
+// in the language of msgs.
+//
+// Git workbench action or field: Use three-way merge.
+func (msgs Messages) GitThreeWay() string {
+	return Catalog.Format(msgs.locale, "gitThreeWay", nil)
+}
+
+// GitExportPatch says "Export Patch"
+// in the language the app shows.
+//
+// Git workbench action or field: Export Patch.
+func GitExportPatch() string { return In(i18n.Locale()).GitExportPatch() }
+
+// GitExportPatch says "Export Patch"
+// in the language of msgs.
+//
+// Git workbench action or field: Export Patch.
+func (msgs Messages) GitExportPatch() string {
+	return Catalog.Format(msgs.locale, "gitExportPatch", nil)
+}
+
+// GitImportPatch says "Apply Patch"
+// in the language the app shows.
+//
+// Git workbench action or field: Apply Patch.
+func GitImportPatch() string { return In(i18n.Locale()).GitImportPatch() }
+
+// GitImportPatch says "Apply Patch"
+// in the language of msgs.
+//
+// Git workbench action or field: Apply Patch.
+func (msgs Messages) GitImportPatch() string {
+	return Catalog.Format(msgs.locale, "gitImportPatch", nil)
+}
+
+// GitPreviewPatch says "Preview Patch"
+// in the language the app shows.
+//
+// Git workbench action or field: Preview Patch.
+func GitPreviewPatch() string { return In(i18n.Locale()).GitPreviewPatch() }
+
+// GitPreviewPatch says "Preview Patch"
+// in the language of msgs.
+//
+// Git workbench action or field: Preview Patch.
+func (msgs Messages) GitPreviewPatch() string {
+	return Catalog.Format(msgs.locale, "gitPreviewPatch", nil)
+}
+
+// GitPatchText says "Patch contents"
+// in the language the app shows.
+//
+// Git workbench action or field: Patch contents.
+func GitPatchText() string { return In(i18n.Locale()).GitPatchText() }
+
+// GitPatchText says "Patch contents"
+// in the language of msgs.
+//
+// Git workbench action or field: Patch contents.
+func (msgs Messages) GitPatchText() string {
+	return Catalog.Format(msgs.locale, "gitPatchText", nil)
+}
+
+// GitStashAll says "Stash Working Changes"
+// in the language the app shows.
+//
+// Git workbench action or field: Stash Working Changes.
+func GitStashAll() string { return In(i18n.Locale()).GitStashAll() }
+
+// GitStashAll says "Stash Working Changes"
+// in the language of msgs.
+//
+// Git workbench action or field: Stash Working Changes.
+func (msgs Messages) GitStashAll() string {
+	return Catalog.Format(msgs.locale, "gitStashAll", nil)
+}
+
+// GitStashSelected says "Stash Selected Changes"
+// in the language the app shows.
+//
+// Git workbench action or field: Stash Selected Changes.
+func GitStashSelected() string { return In(i18n.Locale()).GitStashSelected() }
+
+// GitStashSelected says "Stash Selected Changes"
+// in the language of msgs.
+//
+// Git workbench action or field: Stash Selected Changes.
+func (msgs Messages) GitStashSelected() string {
+	return Catalog.Format(msgs.locale, "gitStashSelected", nil)
+}
+
+// GitKeepIndex says "Keep staged changes"
+// in the language the app shows.
+//
+// Git workbench action or field: Keep staged changes.
+func GitKeepIndex() string { return In(i18n.Locale()).GitKeepIndex() }
+
+// GitKeepIndex says "Keep staged changes"
+// in the language of msgs.
+//
+// Git workbench action or field: Keep staged changes.
+func (msgs Messages) GitKeepIndex() string {
+	return Catalog.Format(msgs.locale, "gitKeepIndex", nil)
+}
+
+// GitIncludeUntracked says "Include untracked files"
+// in the language the app shows.
+//
+// Git workbench action or field: Include untracked files.
+func GitIncludeUntracked() string { return In(i18n.Locale()).GitIncludeUntracked() }
+
+// GitIncludeUntracked says "Include untracked files"
+// in the language of msgs.
+//
+// Git workbench action or field: Include untracked files.
+func (msgs Messages) GitIncludeUntracked() string {
+	return Catalog.Format(msgs.locale, "gitIncludeUntracked", nil)
+}
+
+// GitApplyStash says "Apply Stash"
+// in the language the app shows.
+//
+// Git workbench action or field: Apply Stash.
+func GitApplyStash() string { return In(i18n.Locale()).GitApplyStash() }
+
+// GitApplyStash says "Apply Stash"
+// in the language of msgs.
+//
+// Git workbench action or field: Apply Stash.
+func (msgs Messages) GitApplyStash() string {
+	return Catalog.Format(msgs.locale, "gitApplyStash", nil)
+}
+
+// GitPopStash says "Apply and Drop Stash"
+// in the language the app shows.
+//
+// Git workbench action or field: Apply and Drop Stash.
+func GitPopStash() string { return In(i18n.Locale()).GitPopStash() }
+
+// GitPopStash says "Apply and Drop Stash"
+// in the language of msgs.
+//
+// Git workbench action or field: Apply and Drop Stash.
+func (msgs Messages) GitPopStash() string {
+	return Catalog.Format(msgs.locale, "gitPopStash", nil)
+}
+
+// GitBranchFromStash says "Create Branch from Stash"
+// in the language the app shows.
+//
+// Git workbench action or field: Create Branch from Stash.
+func GitBranchFromStash() string { return In(i18n.Locale()).GitBranchFromStash() }
+
+// GitBranchFromStash says "Create Branch from Stash"
+// in the language of msgs.
+//
+// Git workbench action or field: Create Branch from Stash.
+func (msgs Messages) GitBranchFromStash() string {
+	return Catalog.Format(msgs.locale, "gitBranchFromStash", nil)
+}
+
+// GitBranchName says "Branch name"
+// in the language the app shows.
+//
+// Git workbench action or field: Branch name.
+func GitBranchName() string { return In(i18n.Locale()).GitBranchName() }
+
+// GitBranchName says "Branch name"
+// in the language of msgs.
+//
+// Git workbench action or field: Branch name.
+func (msgs Messages) GitBranchName() string {
+	return Catalog.Format(msgs.locale, "gitBranchName", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

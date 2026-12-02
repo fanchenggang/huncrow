@@ -21,6 +21,8 @@ func (w *Workbench) changeActions(paths []string) []menuEntry {
 	g := &w.git
 	untracked := slices.DeleteFunc(slices.Clone(paths), func(path string) bool { return g.byRel[path].Index != '?' })
 	return []menuEntry{
+		{Icon: icons.Files, Label: locales.GitShelveSelected(), Disabled: g.busy || len(paths) == 0, Do: func() { w.shelveForm(paths) }},
+		{Icon: icons.Recent, Label: locales.GitStashSelected(), Disabled: g.busy || len(paths) == 0, Do: func() { w.stashForm(paths) }},
 		{Icon: icons.Discard, Label: locales.GitRollbackSelected(), Danger: true, Disabled: g.busy || len(paths) == 0, Do: func() {
 			d := &rollbackDialog{open: true, confirmed: map[string]bool{}}
 			for _, path := range paths {

@@ -9,8 +9,8 @@ import (
 )
 
 type gitField struct {
-	label, value        string
-	optional, multiline bool
+	label, value               string
+	optional, multiline, check bool
 }
 type gitForm struct {
 	title, hint, accept string
@@ -37,6 +37,17 @@ func (w *Workbench) gitFormView(c *ui.Context, p *theme.Palette) {
 			valid := true
 			for i := range f.fields {
 				field := &f.fields[i]
+				if field.check {
+					yes := field.value == "true"
+					box := ui.Checkbox(c.Key("check-"+strconv.Itoa(i)), &yes, field.label).Cursor(ui.CursorPointer)
+					if i == 0 && !f.danger {
+						box.AutoFocus()
+					}
+					if box.Changed() {
+						field.value = strconv.FormatBool(yes)
+					}
+					continue
+				}
 				ui.Text(c, field.label).FontSize(theme.FontCaption).TextColor(p.Text2)
 				rc := c.Key("field-" + strconv.Itoa(i))
 				var e ui.Element

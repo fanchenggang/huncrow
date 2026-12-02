@@ -1,0 +1,230 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"github.com/Licoy/huncrow/internal/fsutil"
+	"github.com/Licoy/huncrow/internal/gitx"
+	"github.com/Licoy/huncrow/internal/icons"
+	"github.com/Licoy/huncrow/locales"
+	"github.com/egoist/mygo"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+)
+
+// gitReadUI publishes results only to the repository that started the action.
+func gitReadUI[T any](w *Workbench, read func(context.Context, *gitx.Repo) (T, error), done func(T)) {
+	r, ctx, gen := w.git.repo, w.git.ctx, w.git.gen
+	if r == nil {
+		return
+	}
+	go func() {
+		value, err := read(ctx, r)
+		w.updateLive(func() {
+			if w.git.gen != gen || w.git.repo != r {
+				return
+			}
+			if err != nil {
+				w.gitFailed(err, "")
+				return
+			}
+			done(value)
+		})
+	}()
+}
+func (w *Workbench) gitMutation(op string, run func(context.Context, *gitx.Repo) error) {
+	if w.git.repo == nil || w.git.busy {
+		return
+	}
+	w.git.busy = true
+	w.gitWrite(run, func(err error) {
+		w.git.busy = false
+		if err != nil {
+			w.gitFailed(err, op)
+		}
+		for _, t := range w.tabs {
+			if t.review != nil && t.review.repo == w.git.repo && t.review.mutable {
+				w.loadGitReview(t, t.review.source, true)
+			}
+		}
+	})
+}
+func (w *Workbench) confirmGit(label, body string, danger bool, run func()) {
+	w.ask = &askRequest{open: true, title: label, body: body, confirm: label, danger: danger, do: run}
+}
+func (w *Workbench) showMutableReview(key, title string, source reviewSource) {
+	w.showGitReview(key, title, source)
+	if t := w.activeTab(); t != nil && t.review != nil {
+		t.review.mutable = true
+	}
+}
+
+func (w *Workbench) shelveForm(paths []string) {
+	if len(paths) == 0 {
+		return
+	}
+	label := locales.GitShelveSelected()
+	w.askGitForm(gitForm{title: label, hint: strings.Join(paths, " · "), accept: label, fields: []gitField{{label: locales.GitShelfName()}}, submit: func(a []string) {
+		w.gitMutation("shelve", func(ctx context.Context, r *gitx.Repo) error { _, err := r.ShelfCreate(ctx, a[0], paths); return err })
+	}})
+}
+func (w *Workbench) openShelves() {
+	r := w.git.repo
+	w.showMutableReview("shelves", locales.GitShelves(), func(ctx context.Context) (res reviewResult, err error) {
+		entries, err := r.Shelves(ctx)
+		if err != nil {
+			return res, err
+		}
+		res.actions = []menuEntry{{Icon: icons.Add, Label: locales.GitShelveSelected(), Do: func() {
+			paths := slices.Sorted(maps.Keys(w.git.selectedFiles))
+			if len(paths) == 0 {
+				w.toast(locales.GitSelectChangesFirst())
+				return
+			}
+			w.shelveForm(paths)
+		}}}
+		for _, s := range entries {
+			inspect := func() { w.openShelfDetails(s) }
+			menu := []menuEntry{{Icon: icons.Files, Label: locales.GitShowSavedChanges(), Do: inspect}, {Icon: icons.Restore, Label: locales.GitUnshelve(), Do: func() { w.unshelveForm(s) }}, {Icon: icons.Save, Label: locales.GitExportPatch(), Do: func() {
+				w.exportPatch(func(ctx context.Context, r *gitx.Repo) ([]byte, error) { return r.ShelfPatch(ctx, s.ID) })
+			}}, {Icon: icons.Delete, Label: locales.ActionDelete(), Danger: true, Do: func() {
+				w.confirmGit(locales.ActionDelete(), s.Name, true, func() {
+					w.gitMutation("shelf", func(ctx context.Context, r *gitx.Repo) error { return r.ShelfDrop(ctx, s.ID) })
+				})
+			}}}
+			res.rows = append(res.rows, reviewRow{title: s.Name, note: s.Branch + " · " + s.Created.Local().Format(time.DateTime) + " · " + locales.GitCommitFilesCount(len(s.Files)), open: inspect, menu: menu})
+		}
+		return res, nil
+	})
+}
+func (w *Workbench) openShelfDetails(s gitx.ShelfEntry) {
+	r := w.git.repo
+	w.showGitReview("shelf:"+s.ID, s.Name, func(ctx context.Context) (res reviewResult, err error) {
+		for _, f := range s.Files {
+			res.rows = append(res.rows, reviewRow{title: f.Path, note: string(f.Status)})
+		}
+		patch, err := r.ShelfPatch(ctx, s.ID)
+		if err != nil {
+			return res, err
+		}
+		for line := range strings.SplitSeq(strings.TrimSuffix(string(patch), "\n"), "\n") {
+			res.rows = append(res.rows, reviewRow{title: line})
+		}
+		res.actions = []menuEntry{{Icon: icons.Restore, Label: locales.GitUnshelve(), Do: func() { w.unshelveForm(s) }}, {Icon: icons.Save, Label: locales.GitExportPatch(), Do: func() { w.savePatch(patch) }}}
+		return res, nil
+	})
+}
+func (w *Workbench) unshelveForm(s gitx.ShelfEntry) {
+	label := locales.GitUnshelve()
+	w.askGitForm(gitForm{title: label, hint: s.Name, accept: label, fields: []gitField{{label: locales.GitKeepShelf(), check: true, value: "true"}, {label: locales.GitThreeWay(), check: true}}, submit: func(a []string) {
+		w.gitMutation("unshelve", func(ctx context.Context, r *gitx.Repo) error {
+			_, err := r.ShelfApply(ctx, s.ID, a[0] == "true", a[1] == "true")
+			return err
+		})
+	}})
+}
+func (w *Workbench) exportPatch(source func(context.Context, *gitx.Repo) ([]byte, error)) {
+	gitReadUI(w, source, w.savePatch)
+}
+func (w *Workbench) savePatch(patch []byte) {
+	if w.win == nil {
+		return
+	}
+	opts := mygo.SaveDialogOptions{Parent: w.win, Title: locales.GitExportPatch(), DefaultPath: "changes.patch", ButtonLabel: locales.ActionSave()}
+	gen := w.git.gen
+	go func() {
+		name, err := mygo.Dialog.Save(opts)
+		if err == nil && name != "" {
+			err = fsutil.WriteFileAtomic(name, patch, 0600)
+		}
+		w.updateLive(func() {
+			if w.git.gen == gen && err != nil {
+				w.gitFailed(err, "")
+			}
+		})
+	}()
+}
+func (w *Workbench) patchForm() {
+	title := locales.GitImportPatch()
+	w.askGitForm(gitForm{title: title, accept: locales.GitPreviewPatch(), fields: []gitField{{label: locales.GitPatchText(), multiline: true}}, submit: func(a []string) {
+		data := []byte(a[0])
+		gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.PatchPreview, error) {
+			return r.ApplyPatch(ctx, data, true)
+		}, func(p gitx.PatchPreview) {
+			w.confirmGit(title, strings.Join(p.Files, "\n"), false, func() {
+				w.gitMutation("apply", func(ctx context.Context, r *gitx.Repo) error { _, err := r.ApplyPatch(ctx, data, false); return err })
+			})
+		})
+	}})
+}
+func (w *Workbench) stashForm(paths []string) {
+	label := locales.GitStashAll()
+	if len(paths) > 0 {
+		label = locales.GitStashSelected()
+	}
+	w.askGitForm(gitForm{title: label, accept: label, hint: strings.Join(paths, " · "), fields: []gitField{{label: locales.GitShelfName(), optional: true}, {label: locales.GitKeepIndex(), check: true}, {label: locales.GitIncludeUntracked(), check: true}}, submit: func(a []string) {
+		w.gitMutation("stash", func(ctx context.Context, r *gitx.Repo) error {
+			return r.StashPush(ctx, gitx.StashOptions{Paths: paths, Message: a[0], KeepIndex: a[1] == "true", IncludeUntracked: a[2] == "true"})
+		})
+	}})
+}
+func (w *Workbench) openStashes() {
+	r := w.git.repo
+	w.showMutableReview("stashes", locales.GitStashes(), func(ctx context.Context) (res reviewResult, err error) {
+		entries, err := r.Stashes(ctx)
+		if err != nil {
+			return res, err
+		}
+		res.actions = []menuEntry{{Icon: icons.Add, Label: locales.GitStashAll(), Do: func() { w.stashForm(nil) }}}
+		for _, s := range entries {
+			show := func() { w.openStashDetails(s) }
+			change := func(pop bool) {
+				w.gitMutation("stash", func(ctx context.Context, r *gitx.Repo) error { _, err := r.ApplyStashID(ctx, s.Hash, pop); return err })
+			}
+			menu := []menuEntry{{Icon: icons.Files, Label: locales.GitShowSavedChanges(), Do: show}, {Icon: icons.Restore, Label: locales.GitApplyStash(), Do: func() { change(false) }}, {Icon: icons.Restore, Label: locales.GitPopStash(), Do: func() { w.confirmGit(locales.GitPopStash(), s.Message, false, func() { change(true) }) }}, {Icon: icons.Branch, Label: locales.GitBranchFromStash(), Do: func() {
+				label := locales.GitBranchFromStash()
+				w.askGitForm(gitForm{title: label, hint: s.Message, accept: label, fields: []gitField{{label: locales.GitBranchName()}}, submit: func(a []string) {
+					w.gitMutation("stash", func(ctx context.Context, r *gitx.Repo) error { return r.BranchFromStashID(ctx, s.Hash, a[0]) })
+				}})
+			}}, {Icon: icons.Delete, Label: locales.ActionDelete(), Danger: true, Do: func() {
+				w.confirmGit(locales.ActionDelete(), s.Message, true, func() {
+					w.gitMutation("stash", func(ctx context.Context, r *gitx.Repo) error { return r.DropStashID(ctx, s.Hash) })
+				})
+			}}}
+			note := fmt.Sprintf("stash@{%d} · %s", s.Index, s.When.Local().Format(time.DateTime))
+			if s.FileCount >= 0 {
+				note += " · " + locales.GitCommitFilesCount(s.FileCount)
+			}
+			res.rows = append(res.rows, reviewRow{title: s.Message, note: note, open: show, menu: menu})
+		}
+		return res, nil
+	})
+}
+func (w *Workbench) openStashDetails(s gitx.Stash) {
+	r := w.git.repo
+	w.showGitReview("stash:"+s.Hash, s.Message, func(ctx context.Context) (res reviewResult, err error) {
+		d, err := r.StashDetails(ctx, s.Hash)
+		if err != nil {
+			return res, err
+		}
+		for i, files := range [][]gitx.FileChange{d.Files, d.Untracked} {
+			for _, f := range files {
+				q, err := d.DiffQuery(f, i == 1)
+				if err != nil {
+					return res, err
+				}
+				note := changeCount(f)
+				if i == 1 {
+					note = locales.GitIncludeUntracked() + " · " + note
+				}
+				res.rows = append(res.rows, reviewRow{title: f.Path, note: note, open: func() { w.openRevisionDiff(diffCommit, q.From, q.To, shortRevision(s.Hash), f.CommitFile) }})
+			}
+		}
+		if d.Truncated {
+			res.hint = locales.GitResultsTruncated()
+		}
+		return res, nil
+	})
+}
