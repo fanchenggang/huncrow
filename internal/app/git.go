@@ -212,23 +212,24 @@ type gitState struct {
 	splitInit          bool
 
 	// Commit history graph state.
-	historyScope    gitx.LogScope
-	historyFilter   gitx.LogFilter
-	historyCursor   *gitx.LogCursor
-	historyCancel   context.CancelFunc
-	filterDialog    historyFilterDialog
-	history         []gitx.LogCommit
-	historyGraph    []gitx.GraphRow
-	graphState      gitx.GraphState
-	historyMore     bool
-	historyLoaded   bool
-	historyLoading  bool
-	historyMoreBusy bool
-	historyErr      string
-	historyKey      string
-	historyDirty    atomic.Bool
-	historyGen      uint64
-	historyList     ui.ListState
+	historyScope                  gitx.LogScope
+	historyFilter                 gitx.LogFilter
+	historyJump, historyJumpError string
+	historyCursor                 *gitx.LogCursor
+	historyCancel                 context.CancelFunc
+	filterDialog                  historyFilterDialog
+	history                       []gitx.LogCommit
+	historyGraph                  []gitx.GraphRow
+	graphState                    gitx.GraphState
+	historyMore                   bool
+	historyLoaded                 bool
+	historyLoading                bool
+	historyMoreBusy               bool
+	historyErr                    string
+	historyKey                    string
+	historyDirty                  atomic.Bool
+	historyGen                    uint64
+	historyList                   ui.ListState
 
 	// Expanded commit inspection state.
 	expandedHash  string
@@ -427,7 +428,7 @@ func (w *Workbench) closeRepo() {
 	g.repo, g.opening, g.loaded, g.hasLast = nil, false, false, false
 	g.operation, g.stashCount = gitx.OperationState{}, -1
 	g.status, g.last, g.readErr = gitx.Status{}, gitx.Commit{}, ""
-	g.revealChange = ""
+	g.revealChange, g.historyJump, g.historyJumpError = "", "", ""
 	g.marks, g.dirs, g.byRel, g.rows = nil, nil, nil, nil
 	g.conflictFiles, g.trackedFiles, g.untrackedFiles = nil, nil, nil
 	g.staged, g.tracked, g.conflicts = 0, 0, 0
@@ -615,6 +616,7 @@ func (w *Workbench) loadGitHistory(reset bool) {
 	g.historyCancel = cancel
 	opts := gitx.LogOptions{Scope: scope, Limit: w.set.GitLogPageSize, Filter: g.historyFilter}
 	if reset {
+		g.historyJump, g.historyJumpError = "", ""
 		g.historyLoading = true
 		g.historyMoreBusy = false
 		g.historyErr = ""
@@ -637,6 +639,7 @@ func (w *Workbench) loadGitHistory(reset bool) {
 				if errors.Is(err, context.Canceled) {
 					return
 				}
+				g.historyJump = ""
 				g.historyErr = shortMessage(err)
 				w.logf(outputGit, true, locales.OutputGitCommandFailed("log", gitMessage(err)))
 				return
@@ -664,6 +667,7 @@ func (w *Workbench) loadGitHistory(reset bool) {
 				g.detailErr = ""
 			}
 			w.rebuildGraphRows()
+			w.continueLogJump()
 		})
 	}()
 }
@@ -1178,7 +1182,7 @@ const (
 
 func (w *Workbench) commit(scope commitScope, mode commitMode) {
 	g := &w.git
-	if g.repo == nil || g.busy || len(g.pending) != 0 || g.conflicts != 0 {
+	if g.repo == nil || g.commitBlocked() != "" {
 		w.showView(viewGit)
 		return
 	}

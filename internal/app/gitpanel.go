@@ -687,6 +687,15 @@ func (w *Workbench) commitBox(c *ui.Context, p *theme.Palette) {
 	})
 }
 
+func (g *gitState) commitBlocked() string {
+	switch {
+	case g.conflicts > 0:
+		return locales.GitCommitResolveFirst()
+	case g.busy || len(g.pending) > 0 || g.repo != nil && g.repo.PendingWrites() > 0:
+		return locales.GitCommitWaitWrites()
+	}
+	return ""
+}
 func (w *Workbench) commitRow(c *ui.Context, p *theme.Palette, scope commitScope) {
 	g := &w.git
 	key := "commit-selected"
@@ -701,9 +710,20 @@ func (w *Workbench) commitRow(c *ui.Context, p *theme.Palette, scope commitScope
 		options = locales.GitStagedOptions()
 		count = g.staged
 	}
-	blocked := g.busy || len(g.pending) != 0 || g.conflicts != 0
+	reason := g.commitBlocked()
+	blocked := reason != ""
+	if reason == "" {
+		switch {
+		case count == 0 && scope == commitSelection:
+			reason = locales.GitSelectFilesToCommit()
+		case count == 0:
+			reason = locales.GitNothingToCommit()
+		case strings.TrimSpace(g.msg) == "":
+			reason = locales.GitCommitNeedsMessage()
+		}
+	}
 	ui.Row(c.Key(key)).Gap(theme.Space6).Children(func() {
-		disabled := blocked || count == 0
+		disabled := reason != ""
 		b := ui.ButtonBase(c.Key("commit")).Height(theme.CommitButtonH).Grow(1).MinWidth(0).Justify(ui.Center).
 			Gap(theme.Space6).Radius(theme.RadiusM).Label(label).Disabled(disabled)
 		bg, color := p.Accent, p.OnAccent
@@ -723,6 +743,9 @@ func (w *Workbench) commitRow(c *ui.Context, p *theme.Palette, scope commitScope
 		b.Background(bg).Tooltip(label)
 		if scope == commitSelection {
 			b.Tooltip(w.withKeys(label, "git.commit"))
+		}
+		if disabled {
+			b.Tooltip(reason).Description(reason)
 		}
 		b.Children(func() {
 			ui.Icon(c, icons.Check).FontSize(theme.IconSize).TextColor(color)

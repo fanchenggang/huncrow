@@ -77,6 +77,7 @@ func (w *Workbench) gitGraphHeader(c *ui.Context, p *theme.Palette) {
 		})
 		toggle.OnClick(func() { g.graphCollapsed = !g.graphCollapsed })
 
+		IconButton{Icon: icons.OpenFile, Label: locales.GitJumpTarget()}.Build(c.Key("jump-to-revision")).OnClick(func() { w.oneGitField(locales.GitJumpTarget(), locales.GitRefRevision(), "", w.locateLogSHA) })
 		IconButton{Icon: icons.Search, Label: locales.GitHistoryFilters(), On: historyFilterActive(g.historyFilter)}.
 			Build(c.Key("git-graph-filter")).OnClick(w.openHistoryFilters)
 		scopeLabel := locales.GitGraphScopeAll()
@@ -121,6 +122,9 @@ func (w *Workbench) gitGraphPane(c *ui.Context, p *theme.Palette, fixedH float32
 		pane.Height(fixedH).Shrink(0)
 	}
 	pane.Children(func() {
+		if g.historyJumpError != "" {
+			ui.Text(c, g.historyJumpError).Padding(theme.Space4, theme.Space8).TextColor(p.Warning).FontSize(theme.FontCaption).Role(ui.RoleStatus)
+		}
 		w.gitGraphHeader(c, p)
 		switch {
 		case !g.historyLoaded && g.historyLoading:

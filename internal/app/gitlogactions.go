@@ -20,16 +20,53 @@ func (w *Workbench) showGitLog() {
 func (w *Workbench) locateLogSHA(sha string) {
 	w.showGitLog()
 	g := &w.git
+	g.historyJump, g.historyJumpError = strings.TrimSpace(sha), ""
+	w.continueLogJump()
+}
+
+func matchesLogTarget(cm gitx.LogCommit, target string) bool {
+	if strings.HasPrefix(strings.ToLower(cm.Hash), strings.ToLower(target)) || cm.IsHead && strings.EqualFold(target, "HEAD") {
+		return true
+	}
+	for _, ref := range cm.Refs {
+		prefix := "refs/heads/"
+		switch ref.Kind {
+		case gitx.RefRemote:
+			prefix = "refs/remotes/"
+		case gitx.RefTag:
+			prefix = "refs/tags/"
+		}
+		if strings.EqualFold(ref.Name, target) || strings.EqualFold(prefix+ref.Name, target) {
+			return true
+		}
+	}
+	return false
+}
+
+func (w *Workbench) continueLogJump() {
+	g := &w.git
+	target := g.historyJump
+	if target == "" || g.historyLoading || g.historyMoreBusy {
+		return
+	}
 	for i, row := range g.graphRows {
-		if row.kind == graphRowCommit && row.hash == sha {
+		if row.kind == graphRowCommit && matchesLogTarget(g.history[row.commitIdx], target) {
+			g.historyJump = ""
 			g.logSelection.Clear()
-			g.logSelection.Add("c:" + sha)
-			g.historyList.Choose(i)
+			g.logSelection.Add("c:" + row.hash)
+			*keyboardRows(&g.historyList) = i
 			g.historyList.ScrollTo(i, ui.Start)
 			return
 		}
 	}
-	w.setHistoryFilter(gitx.LogFilter{Query: sha})
+	// Keep automatic navigation bounded on repositories with long history.
+	const jumpRowLimit = 2000
+	if g.historyMore && len(g.history) < jumpRowLimit {
+		w.loadGitHistory(false)
+		return
+	}
+	g.historyJump = ""
+	g.historyJumpError = locales.GitJumpNotFound() + " · " + target
 }
 func (w *Workbench) commitContextMenuEntries(cm gitx.LogCommit) []menuEntry {
 	g := &w.git

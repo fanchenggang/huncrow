@@ -2957,6 +2957,22 @@
   "@gitPlanDrop": {
     "description": "Git workbench action or field: Drop commit."
   },
+  "gitCommitResolveFirst": "Resolve file conflicts before committing.",
+  "@gitCommitResolveFirst": {
+    "description": "Git workbench action or field: Resolve file conflicts before committing.."
+  },
+  "gitCommitWaitWrites": "A Git write is in progress. Wait for it to finish.",
+  "@gitCommitWaitWrites": {
+    "description": "Git workbench action or field: A Git write is in progress. Wait for it to finish.."
+  },
+  "gitJumpTarget": "Jump to commit hash, branch or tag",
+  "@gitJumpTarget": {
+    "description": "Git workbench action or field: Jump to commit hash, branch or tag."
+  },
+  "gitJumpNotFound": "Target not found in this history. Try All Branches or clear filters.",
+  "@gitJumpNotFound": {
+    "description": "Git workbench action or field: Target not found in this history. Try All Branches or clear filters.."
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

@@ -9162,6 +9162,66 @@ func (msgs Messages) GitPlanDrop() string {
 	return Catalog.Format(msgs.locale, "gitPlanDrop", nil)
 }
 
+// GitCommitResolveFirst says "Resolve file conflicts before committing."
+// in the language the app shows.
+//
+// Git workbench action or field: Resolve file conflicts before committing..
+func GitCommitResolveFirst() string { return In(i18n.Locale()).GitCommitResolveFirst() }
+
+// GitCommitResolveFirst says "Resolve file conflicts before committing."
+// in the language of msgs.
+//
+// Git workbench action or field: Resolve file conflicts before committing..
+func (msgs Messages) GitCommitResolveFirst() string {
+	return Catalog.Format(msgs.locale, "gitCommitResolveFirst", nil)
+}
+
+// GitCommitWaitWrites says "A Git write is in progress. Wait for it to finish."
+// in the language the app shows.
+//
+// Git workbench action or field: A Git write is in progress. Wait for it to
+// finish..
+func GitCommitWaitWrites() string { return In(i18n.Locale()).GitCommitWaitWrites() }
+
+// GitCommitWaitWrites says "A Git write is in progress. Wait for it to finish."
+// in the language of msgs.
+//
+// Git workbench action or field: A Git write is in progress. Wait for it to
+// finish..
+func (msgs Messages) GitCommitWaitWrites() string {
+	return Catalog.Format(msgs.locale, "gitCommitWaitWrites", nil)
+}
+
+// GitJumpTarget says "Jump to commit hash, branch or tag"
+// in the language the app shows.
+//
+// Git workbench action or field: Jump to commit hash, branch or tag.
+func GitJumpTarget() string { return In(i18n.Locale()).GitJumpTarget() }
+
+// GitJumpTarget says "Jump to commit hash, branch or tag"
+// in the language of msgs.
+//
+// Git workbench action or field: Jump to commit hash, branch or tag.
+func (msgs Messages) GitJumpTarget() string {
+	return Catalog.Format(msgs.locale, "gitJumpTarget", nil)
+}
+
+// GitJumpNotFound says "Target not found in this history. Try All Branches or clear filters."
+// in the language the app shows.
+//
+// Git workbench action or field: Target not found in this history. Try All
+// Branches or clear filters..
+func GitJumpNotFound() string { return In(i18n.Locale()).GitJumpNotFound() }
+
+// GitJumpNotFound says "Target not found in this history. Try All Branches or clear filters."
+// in the language of msgs.
+//
+// Git workbench action or field: Target not found in this history. Try All
+// Branches or clear filters..
+func (msgs Messages) GitJumpNotFound() string {
+	return Catalog.Format(msgs.locale, "gitJumpNotFound", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //
