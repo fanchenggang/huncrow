@@ -209,11 +209,12 @@ func (r *Repo) runIntegration(ctx context.Context, kind string, stash, keepStage
 	if err != nil {
 		return result, err
 	}
-	if len(status.Files) != 0 {
+	includeUntracked := kind != "pull" && kind != "update"
+	if slices.ContainsFunc(status.Files, func(f FileStatus) bool { return includeUntracked || f.Index != '?' }) {
 		if !stash {
 			return result, ErrLocalChanges
 		}
-		result.StashID, err = r.stashPush(ctx, StashOptions{Message: "huncrow: before " + kind, IncludeUntracked: true})
+		result.StashID, err = r.stashPush(ctx, StashOptions{Message: "huncrow: before " + kind, IncludeUntracked: includeUntracked})
 		if err != nil {
 			return result, err
 		}
