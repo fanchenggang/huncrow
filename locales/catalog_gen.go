@@ -7088,6 +7088,106 @@ func (msgs Messages) DiffCommit(name string, short string) string {
 	return Catalog.Format(msgs.locale, "diffCommit", map[string]any{"name": name, "short": short})
 }
 
+// DiffEncodingUnsupported says "This large patch contains non-UTF-8 text. Open the file with its encoding to read the original content."
+// in the language the app shows.
+//
+// Do not render potentially misdecoded patch data.
+func DiffEncodingUnsupported() string { return In(i18n.Locale()).DiffEncodingUnsupported() }
+
+// DiffEncodingUnsupported says "This large patch contains non-UTF-8 text. Open the file with its encoding to read the original content."
+// in the language of msgs.
+//
+// Do not render potentially misdecoded patch data.
+func (msgs Messages) DiffEncodingUnsupported() string {
+	return Catalog.Format(msgs.locale, "diffEncodingUnsupported", nil)
+}
+
+// DiffNarrow says "Widen the editor for a side-by-side diff"
+// in the language the app shows.
+//
+// Explain why the split diff button is disabled.
+func DiffNarrow() string { return In(i18n.Locale()).DiffNarrow() }
+
+// DiffNarrow says "Widen the editor for a side-by-side diff"
+// in the language of msgs.
+//
+// Explain why the split diff button is disabled.
+func (msgs Messages) DiffNarrow() string {
+	return Catalog.Format(msgs.locale, "diffNarrow", nil)
+}
+
+// DiffSideBytes says "Old {oldBytes} B · New {newBytes} B"
+// in the language the app shows.
+//
+// Original size of each side of a file diff.
+func DiffSideBytes(oldBytes string, newBytes string) string {
+	return In(i18n.Locale()).DiffSideBytes(oldBytes, newBytes)
+}
+
+// DiffSideBytes says "Old {oldBytes} B · New {newBytes} B"
+// in the language of msgs.
+//
+// Original size of each side of a file diff.
+func (msgs Messages) DiffSideBytes(oldBytes string, newBytes string) string {
+	return Catalog.Format(msgs.locale, "diffSideBytes", map[string]any{"oldBytes": oldBytes, "newBytes": newBytes})
+}
+
+// DiffByteLimit says "Diff truncated at the {count}-byte limit"
+// in the language the app shows.
+//
+// Byte limit for the partial patch.
+func DiffByteLimit(count int) string { return In(i18n.Locale()).DiffByteLimit(count) }
+
+// DiffByteLimit says "Diff truncated at the {count}-byte limit"
+// in the language of msgs.
+//
+// Byte limit for the partial patch.
+func (msgs Messages) DiffByteLimit(count int) string {
+	return Catalog.Format(msgs.locale, "diffByteLimit", map[string]any{"count": count})
+}
+
+// DiffLineLimit says "Diff truncated at {count} lines"
+// in the language the app shows.
+//
+// Line limit for the partial patch.
+func DiffLineLimit(count int) string { return In(i18n.Locale()).DiffLineLimit(count) }
+
+// DiffLineLimit says "Diff truncated at {count} lines"
+// in the language of msgs.
+//
+// Line limit for the partial patch.
+func (msgs Messages) DiffLineLimit(count int) string {
+	return Catalog.Format(msgs.locale, "diffLineLimit", map[string]any{"count": count})
+}
+
+// DiffGitlink says "Read-only submodule commit change"
+// in the language the app shows.
+//
+// A patch showing submodule object IDs.
+func DiffGitlink() string { return In(i18n.Locale()).DiffGitlink() }
+
+// DiffGitlink says "Read-only submodule commit change"
+// in the language of msgs.
+//
+// A patch showing submodule object IDs.
+func (msgs Messages) DiffGitlink() string {
+	return Catalog.Format(msgs.locale, "diffGitlink", nil)
+}
+
+// DiffReadOnlyPatch says "Read-only patch"
+// in the language the app shows.
+//
+// Summarizes a patch-only view of a large file.
+func DiffReadOnlyPatch() string { return In(i18n.Locale()).DiffReadOnlyPatch() }
+
+// DiffReadOnlyPatch says "Read-only patch"
+// in the language of msgs.
+//
+// Summarizes a patch-only view of a large file.
+func (msgs Messages) DiffReadOnlyPatch() string {
+	return Catalog.Format(msgs.locale, "diffReadOnlyPatch", nil)
+}
+
 // DiffOptions says "Diff options"
 // in the language the app shows.
 //

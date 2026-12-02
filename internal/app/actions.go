@@ -65,6 +65,8 @@ var actionNames = map[string]func() string{
 	"editor.showHover":          locales.ActionEditorShowHover,
 	"editor.moveToBracket":      locales.ActionEditorMoveToBracket,
 	"editor.toggleSoftWrap":     locales.ActionEditorToggleSoftWrap,
+	"git.diffNext":              locales.DiffNextChange,
+	"git.diffPrevious":          locales.DiffPreviousChange,
 	"git.commit":                locales.ActionGitCommit,
 	"settings.open":             locales.ActionSettingsOpen,
 	"tree.rename":               locales.ActionTreeRename,

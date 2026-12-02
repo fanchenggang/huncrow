@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -35,6 +36,8 @@ const (
 
 // diffPrefix starts the paths of diff tabs, which no file has.
 const diffPrefix = "\x00diff"
+
+var errDiffPatchEncoding = errors.New("diff patch contains bytes that are not UTF-8")
 
 // diffDoc is what a diff tab compares, and its viewer's state.
 type diffDoc struct {
@@ -66,6 +69,9 @@ type diffDoc struct {
 	sourceVersion    uint64
 	projecting       bool
 	cancel           context.CancelFunc
+	patch            *gitx.DiffFile
+	fullPatch        bool
+	viewport         ui.Handle
 }
 
 // diffPath is the path of the diff tab comparing file by mode.
@@ -164,6 +170,7 @@ type diffSides struct {
 	editor   bool
 	notText  bool
 	err      error
+	patch    *gitx.DiffFile
 }
 
 // loadDiff reads the texts t compares in the background, and shows them:
@@ -196,7 +203,7 @@ func (w *Workbench) loadDiff(t *docTab) {
 		return
 	}
 	var source editor.Snapshot
-	if ignoreWhitespace && buf != nil {
+	if buf != nil {
 		source = buf.Snapshot()
 	}
 	ctx := w.git.ctx
@@ -205,15 +212,39 @@ func (w *Workbench) loadDiff(t *docTab) {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	d.cancel = cancel
+	full := d.fullPatch
 	fallback := w.fallbackEncoding()
 	go func() {
 		defer cancel()
 		var s diffSides
+		var parsed *gitx.DiffFile
+		if repo != nil && inRepo && mode != diffDisk {
+			q := gitx.DiffQuery{Scope: "working", Path: rel, IgnoreWhitespace: ignoreWhitespace, FullContext: full}
+			switch mode {
+			case diffCommit:
+				q.Scope, q.Path, q.OrigPath, q.From, q.To = "commit", commitRel, commitOrig, parentHash, commitHash
+			case diffStaged:
+				q.Scope = "staged"
+			}
+			f, err := repo.ReadDiff(ctx, q)
+			s.err = err
+			if err == nil {
+				parsed = &f
+				live := mode == diffWorking && buf != nil
+				switch {
+				case live && !f.Gitlink && f.OldSize > gitx.DiffFileMaxBytes:
+					actual, err := repo.DiffBlobBuffer(ctx, "HEAD", rel, source.String(), ignoreWhitespace, full)
+					s.editor, s.patch, s.err, s.notText = true, &actual, err, actual.Binary
+				case f.Gitlink || !live && (f.TruncatedReason != "" || f.OldSize > gitx.DiffFileMaxBytes || f.NewSize > gitx.DiffFileMaxBytes):
+					s.patch, s.notText = &f, f.Binary
+				}
+			}
+		}
 		blobAt := func(rev, repoRel string) string {
 			if repo == nil || repoRel == "" || s.err != nil || s.notText {
 				return ""
 			}
-			b, err := repo.Show(ctx, rev, repoRel)
+			b, err := repo.ShowLimited(ctx, rev, repoRel, gitx.DiffFileMaxBytes)
 			if err != nil {
 				if !errors.Is(err, fs.ErrNotExist) {
 					s.err = err
@@ -231,7 +262,11 @@ func (w *Workbench) loadDiff(t *docTab) {
 			return blobAt(rev, rel)
 		}
 		disk := func() string {
-			doc, err := diskFile.Load(document.LoadOptions{Fallback: fallback})
+			opts := document.LoadOptions{Fallback: fallback}
+			if inRepo && mode != diffDisk {
+				opts.MaxSize = gitx.DiffFileMaxBytes
+			}
+			doc, err := diskFile.Load(opts)
 			switch {
 			case errors.Is(err, fs.ErrNotExist):
 				return ""
@@ -243,42 +278,70 @@ func (w *Workbench) loadDiff(t *docTab) {
 			}
 			return doc.Text
 		}
-		switch mode {
-		case diffCommit:
-			if parentHash != "" && fileStatus != 'A' {
-				oldRel := commitOrig
-				if oldRel == "" {
-					oldRel = commitRel
+		if s.patch == nil && s.err == nil {
+			switch mode {
+			case diffCommit:
+				if parentHash != "" && fileStatus != 'A' {
+					oldRel := commitOrig
+					if oldRel == "" {
+						oldRel = commitRel
+					}
+					s.old = blobAt(parentHash, oldRel)
 				}
-				s.old = blobAt(parentHash, oldRel)
-			}
-			if fileStatus != 'D' {
-				s.new = blobAt(commitHash, commitRel)
-			}
-		case diffStaged:
-			s.old, s.new = blob("HEAD"), blob("")
-		case diffDisk:
-			s.old, s.editor = disk(), true
-		default:
-			s.old = blob("HEAD")
-			if buf != nil {
-				s.editor = true
-			} else {
-				s.new = disk()
+				if fileStatus != 'D' {
+					s.new = blobAt(commitHash, commitRel)
+				}
+			case diffStaged:
+				if parsed != nil && parsed.OldPath != "" {
+					s.old = blobAt("HEAD", parsed.OldPath)
+				} else {
+					s.old = blob("HEAD")
+				}
+				s.new = blob("")
+			case diffDisk:
+				s.old, s.editor = disk(), true
+			default:
+				s.old = blob("HEAD")
+				if buf != nil {
+					s.editor = true
+				} else {
+					s.new = disk()
+				}
 			}
 		}
-		if ignoreWhitespace && s.err == nil && !s.notText {
+		if s.patch == nil && s.editor && repo != nil && s.err == nil && !s.notText && (len(s.old) > gitx.DiffFileMaxBytes || source.Len() > gitx.DiffFileMaxBytes || source.LineCount() > gitx.DiffFileMaxLines) {
+			f, err := repo.DiffBuffers(ctx, s.old, source.String(), ignoreWhitespace, full)
+			f.OldPath, f.NewPath = file, file
+			s.patch, s.err, s.notText = &f, err, f.Binary
+		}
+		if ignoreWhitespace && s.patch == nil && s.err == nil && !s.notText {
 			if s.editor {
 				s.new = source.String()
 			}
 			s.old, s.err = repo.IgnoreWhitespaceBase(ctx, s.old, s.new)
+		}
+		if s.notText && s.patch == nil {
+			s.patch = parsed
+		}
+		if s.patch != nil && !s.notText {
+			for _, h := range s.patch.Hunks {
+				for _, l := range h.Lines {
+					if !utf8.ValidString(l.Text) {
+						s.err = errDiffPatchEncoding
+						break
+					}
+				}
+				if s.err != nil {
+					break
+				}
+			}
 		}
 		w.update(func() {
 			if !w.hasTab(t) || t.diff != d || d.gen != gen {
 				return
 			}
 			d.cancel, d.projecting = nil, false
-			if ignoreWhitespace && s.editor {
+			if (ignoreWhitespace || s.patch != nil) && s.editor {
 				ft := w.tabFor(d.file)
 				if ft == nil || ft.st == nil || ft.st.Buffer != buf || buf.Version() != source.Version() {
 					w.loadDiff(t)
@@ -297,15 +360,40 @@ func (w *Workbench) diffLoaded(t *docTab, s diffSides, buf *editor.Buffer) {
 	d := t.diff
 	d.err, d.notText = "", s.notText
 	if s.err != nil {
-		d.err = locales.DiffFailed(gitMessage(s.err))
+		if errors.Is(s.err, errDiffPatchEncoding) {
+			d.err = locales.DiffEncodingUnsupported()
+		} else {
+			d.err = locales.DiffFailed(gitMessage(s.err))
+		}
+		return
+	}
+	wasPatch := d.patch != nil
+	d.patch = s.patch
+	if s.patch != nil {
+		d.linked = nil
+		if s.editor {
+			d.linked = buf
+		}
+		if d.st == nil {
+			d.st = &editor.DiffState{ScrollPastEnd: true}
+		}
+		if !s.notText {
+			d.st.SetPatch(nativeFilePatch(*s.patch))
+		}
 		return
 	}
 	if s.notText {
 		return
 	}
+	if wasPatch && d.st != nil {
+		d.st = &editor.DiffState{Layout: d.st.Layout, Inline: d.st.Inline, ExpandUnchanged: d.st.ExpandUnchanged, ScrollPastEnd: true}
+	}
 	lang := editor.LanguageFor(d.file)
 	if d.st == nil {
 		d.st = &editor.DiffState{Old: editor.NewBuffer(s.old), ScrollPastEnd: true}
+		d.st.Old.SetLanguage(lang)
+	} else if d.st.Old == nil {
+		d.st.Old = editor.NewBuffer(s.old)
 		d.st.Old.SetLanguage(lang)
 	} else if d.st.Old.String() != s.old {
 		d.st.Old.Reset(s.old)
@@ -346,14 +434,12 @@ func (w *Workbench) refreshDiffs() {
 // show.
 func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 	d := t.diff
-	if d.linked != nil {
-		// The file's editor closed, or loaded anew: compare with the file
-		// on disk, or with the editor's new text.
-		if ft := w.tabFor(d.file); ft == nil || ft.st == nil || ft.st.Buffer != d.linked {
-			if d.cancel == nil && d.err == "" {
-				w.loadDiff(t)
-			}
-		} else if d.ignoreWhitespace && !d.projecting && d.err == "" && d.linked.Version() != d.sourceVersion {
+	if (d.mode == diffWorking || d.mode == diffDisk) && d.st != nil && d.cancel == nil && !d.notText && d.err == "" {
+		var source *editor.Buffer
+		if ft := w.tabFor(d.file); ft != nil && ft.kind == kindText && ft.st != nil {
+			source = ft.st.Buffer
+		}
+		if source != d.linked || source != nil && (d.ignoreWhitespace || d.patch != nil) && source.Version() != d.sourceVersion {
 			w.loadDiff(t)
 		}
 	}
@@ -368,7 +454,7 @@ func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		})
 		return
 	case d.notText:
-		notice(c, p, icons.Binary, locales.DiffNotText(), "", nil)
+		notice(c, p, icons.Binary, locales.DiffNotText(), diffPatchSummary(d.patch), nil)
 		return
 	case d.projecting:
 		w.diffToolbar(c, p, t, nil)
@@ -379,17 +465,34 @@ func (w *Workbench) diffArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		return
 	}
 	st := d.st
+	if d.patch != nil {
+		ui.Text(c, diffPatchSummary(d.patch)).Padding(theme.Space4, theme.Space8).FontSize(theme.FontCaption).TextColor(p.Text2).Role(ui.RoleStatus)
+	}
+	width := d.viewport.Bounds(c).W
+	narrow := width > 0 && width < theme.LeftPanelWidth*2
+	st.Layout = editor.DiffUnified
+	if w.set.GitDiffMode == "split" && !narrow {
+		st.Layout = editor.DiffSplit
+	}
+	st.Bindings = nil
+	if !st.Editable {
+		st.Bindings = w.diffBindings()
+	}
 	st.Font = w.codeFont()
 	st.TabSize, _ = w.indentOf(t)
 	st.Wrap = w.wrap
 	st.Theme = w.editorTheme(p)
 	toolbar := w.diffToolbar(c, p, t, st)
-	editor.DiffView(c.Key("diff-"+strconv.Itoa(t.id)), st).Grow(1).MinHeight(0)
+	editor.DiffView(c.Key("diff-"+strconv.Itoa(t.id)), st).Bind(&d.viewport).Grow(1).MinHeight(0)
 	// Build change controls after DiffView has registered the window for
 	// background comparison of large documents.
-	toolbar.Children(func() { diffNavigation(c, p, st) })
+	toolbar.Children(func() { w.diffNavigation(c, p, st) })
 	if d.goLine >= 0 && !st.Comparing() {
-		if i := hunkAt(st.Hunks(), d.goLine); i >= 0 {
+		line := d.goLine
+		if d.patch != nil {
+			line = patchLineOffset(d.patch, line)
+		}
+		if i := hunkAt(st.Hunks(), line); i >= 0 {
 			st.GoToHunk(i)
 			st.Focus()
 		}
@@ -426,7 +529,7 @@ func (w *Workbench) loadBase(t *docTab) {
 	}
 	path, fallback := t.path, w.fallbackEncoding()
 	go func() {
-		b, err := repo.Show(ctx, "HEAD", rel)
+		b, err := repo.ShowLimited(ctx, "HEAD", rel, gitx.DiffFileMaxBytes)
 		text, isText := blobText(path, b, fallback)
 		w.update(func() {
 			if !w.hasTab(t) || t.baseGen != gen || t.st == nil {
@@ -502,4 +605,21 @@ func lineChanged(hunks []gitx.Hunk, line int) bool {
 		}
 	}
 	return false
+}
+
+// patchLineOffset maps an original zero-based file line to SetPatch's concatenated new-side text.
+func patchLineOffset(f *gitx.DiffFile, line int) int {
+	offset := 0
+	for _, h := range f.Hunks {
+		for _, l := range h.Lines {
+			if l.Kind == '-' {
+				continue
+			}
+			if l.NewLine > line {
+				return offset
+			}
+			offset++
+		}
+	}
+	return offset
 }

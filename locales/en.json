@@ -2483,6 +2483,56 @@
       }
     }
   },
+  "diffEncodingUnsupported": "This large patch contains non-UTF-8 text. Open the file with its encoding to read the original content.",
+  "@diffEncodingUnsupported": {
+    "description": "Do not render potentially misdecoded patch data."
+  },
+  "diffNarrow": "Widen the editor for a side-by-side diff",
+  "@diffNarrow": {
+    "description": "Explain why the split diff button is disabled."
+  },
+  "diffSideBytes": "Old {oldBytes} B · New {newBytes} B",
+  "@diffSideBytes": {
+    "description": "Original size of each side of a file diff.",
+    "placeholders": {
+      "oldBytes": {
+        "type": "String",
+        "example": "1234"
+      },
+      "newBytes": {
+        "type": "String",
+        "example": "5678"
+      }
+    }
+  },
+  "diffByteLimit": "Diff truncated at the {count}-byte limit",
+  "@diffByteLimit": {
+    "description": "Byte limit for the partial patch.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "diffLineLimit": "Diff truncated at {count} lines",
+  "@diffLineLimit": {
+    "description": "Line limit for the partial patch.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "diffGitlink": "Read-only submodule commit change",
+  "@diffGitlink": {
+    "description": "A patch showing submodule object IDs."
+  },
+  "diffReadOnlyPatch": "Read-only patch",
+  "@diffReadOnlyPatch": {
+    "description": "Summarizes a patch-only view of a large file."
+  },
   "diffOptions": "Diff options",
   "@diffOptions": {
     "description": "Native diff toolbar name."

@@ -70,6 +70,8 @@ var actionDefaults = [...]struct {
 	{"tree.collapseAll", platformKeys{}, platformKeys{nil, {"ctrl+-"}}, "treeFocus", false},
 	{"shell.installCommand", platformKeys{}, platformKeys{}, "", false},
 	{"shell.uninstallCommand", platformKeys{}, platformKeys{}, "", false},
+	{"git.diffNext", platformKeys{{"n"}, {"n"}}, platformKeys{{"n"}, {"n"}}, "readOnlyDiffFocus", false},
+	{"git.diffPrevious", platformKeys{{"p"}, {"p"}}, platformKeys{{"p"}, {"p"}}, "readOnlyDiffFocus", false},
 	{"onboarding.show", platformKeys{}, platformKeys{}, "", false},
 	{"import.vscode", platformKeys{}, platformKeys{}, "", false},
 
