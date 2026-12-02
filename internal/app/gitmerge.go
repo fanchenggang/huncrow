@@ -396,3 +396,13 @@ func mergeActionName(id string) string {
 		return locales.GitMergeMark()
 	}
 }
+
+func (w *Workbench) navigateActiveMerge(back bool) {
+	t := w.activeTab()
+	if t == nil || t.review == nil || t.review.repo != w.git.repo || t.review.busy {
+		return
+	}
+	if m := t.review.result.merge; m != nil && m.result != nil {
+		m.navigate(m.model.NextPending(m.index, back))
+	}
+}

@@ -304,3 +304,88 @@ func (w *Workbench) resetToForm(cm gitx.LogCommit) {
 		}})
 	})
 }
+
+var logListActions = []string{"git.logFind", "git.logRefresh", "git.logCopy", "git.logChild", "git.logParent", "git.logClearSearch", "git.logReword"}
+
+func (w *Workbench) openFirstCommitDiff(cm gitx.LogCommit) {
+	gitReadUI(w, func(ctx context.Context, r *gitx.Repo) (gitx.CommitDetail, error) {
+		return r.CommitDetailsLimit(ctx, cm.Hash, 1)
+	}, func(d gitx.CommitDetail) {
+		for _, group := range d.ParentGroups {
+			if len(group.Files) > 0 {
+				w.openRevisionDiff(diffCommit, group.Parent.Hash, d.Hash, d.Short, group.Files[0].CommitFile)
+				return
+			}
+		}
+		w.openCommitTab(cm)
+	})
+}
+
+func (w *Workbench) copyLogSelection() {
+	var ids []string
+	for _, cm := range w.git.history {
+		if w.git.logSelection.Has("c:" + cm.Hash) {
+			ids = append(ids, cm.Hash)
+		}
+	}
+	if len(ids) > 0 {
+		w.services.WriteClipboard(strings.Join(ids, "\n"))
+	}
+}
+func (w *Workbench) runLogItem(id string) {
+
+	g := &w.git
+	i := *keyboardRows(&g.historyList)
+	if i < 0 || i >= len(g.graphRows) {
+		return
+	}
+	row := g.graphRows[i]
+	if row.kind != graphRowCommit || row.commitIdx < 0 || row.commitIdx >= len(g.history) {
+		return
+	}
+	for _, a := range w.commitContextMenuEntries(g.history[row.commitIdx]) {
+		if a.Label == historyActionName(id) && !a.Disabled {
+			a.Do()
+			return
+		}
+	}
+}
+
+func (w *Workbench) gitCommandUnavailable(id string) bool {
+	if strings.HasPrefix(id, "git.rebase") {
+		return w.activeRebase() == nil
+	}
+	if strings.HasPrefix(id, "git.log") {
+		if w.git.repo == nil || !w.leftOpen || w.view != viewGit || w.git.graphCollapsed {
+			return true
+		}
+		switch id {
+		case "git.logCopy":
+			return w.git.logSelection.Len() == 0
+		case "git.logClearSearch":
+			return w.git.historyFilter.Query == ""
+		case "git.logFind", "git.logRefresh":
+			return false
+		}
+		i := *keyboardRows(&w.git.historyList)
+		if i < 0 || i >= len(w.git.graphRows) {
+			return true
+		}
+		row := w.git.graphRows[i]
+		if row.kind != graphRowCommit {
+			return true
+		}
+		act := map[string]string{"git.logReword": "reword", "git.logParent": "goParent", "git.logChild": "goChild"}[id]
+		for _, a := range w.commitContextMenuEntries(w.git.history[row.commitIdx]) {
+			if a.Label == historyActionName(act) {
+				return a.Disabled
+			}
+		}
+		return true
+	}
+	if strings.HasPrefix(id, "git.merge") {
+		t := w.activeTab()
+		return t == nil || t.review == nil || t.review.result.merge == nil || t.review.result.merge.result == nil || t.review.repo != w.git.repo
+	}
+	return false
+}

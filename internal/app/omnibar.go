@@ -290,7 +290,7 @@ func (w *Workbench) omniCommands() []omniCommand {
 		if !w.supportsAction(a) {
 			continue
 		}
-		cmds = append(cmds, omniCommand{name: actionName(a), action: a, run: func() { w.run(a) }})
+		cmds = append(cmds, omniCommand{name: actionName(a), action: a, disabled: w.gitCommandUnavailable(a), run: func() { w.run(a) }})
 	}
 	if w.ws != nil {
 		cmds = append(cmds, omniCommand{name: locales.ActionCloseFolder(), run: w.closeFolder})

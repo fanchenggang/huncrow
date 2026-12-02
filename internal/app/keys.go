@@ -2,6 +2,7 @@ package app
 
 import (
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -178,7 +179,7 @@ func indexKeys(k *keymap.Keymap, goos string) keyIndex {
 			continue
 		}
 		switch b.When {
-		case "":
+		case "", "!gitLogFocus":
 		case treeFocus:
 			if len(chord) == 1 && !seenTree[chord[0]] {
 				seenTree[chord[0]] = true
@@ -232,7 +233,14 @@ func (w *Workbench) declareKeys(c *ui.Context) {
 	if w.hasModalDialog() || w.termHasFocus && !w.omni.open {
 		return
 	}
+	logFocus := w.leftOpen && w.view == viewGit && w.git.historyList.Focused(c)
 	for _, p := range w.keyIdx.firsts {
+		if logFocus {
+			action, _ := w.keys.Resolve(keymap.Chord{p.km}, keymap.Context{"gitLogFocus": true})
+			if strings.HasPrefix(action, "git.log") {
+				continue
+			}
+		}
 		c.OnWindowShortcut(p.mods, p.key, func() { w.press(p.km, false) })
 	}
 	if len(w.pending) == 1 {

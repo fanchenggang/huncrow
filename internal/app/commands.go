@@ -54,21 +54,52 @@ func (w *Workbench) commands() map[string]func() {
 		"nav.forward":             w.goForward,
 		"editor.suggest":          func() { w.runEditor(editor.ShowCompletions) },
 		"editor.definition":       func() { w.runEditor(editor.GoToDefinition) },
-		// The commit box lands with M3.
-		"git.diffNext":     func() { w.runDiffCommand(editor.NextHunk) },
-		"git.diffPrevious": func() { w.runDiffCommand(editor.PreviousHunk) },
-		"git.commit":       func() { w.commit(commitSelection, commitPlain) },
-		"settings.open":    w.openSettingsPage,
-		"tree.rename":      func() { w.startRename(w.selectedPath()) },
-		"tree.open":        w.openSelected,
-		"tree.delete":      func() { w.trash(w.selectedPath()) },
-		"tree.newFile":     func() { w.startCreate(false) },
-		"tree.newFolder":   func() { w.startCreate(true) },
-		"tree.collapseAll": w.collapseAll,
+		"git.logReword":           func() { w.runLogItem("reword") },
+		"git.logFind":             w.openHistoryFilters,
+		"git.logRefresh":          func() { w.loadGitHistory(true) },
+		"git.logCopy":             w.copyLogSelection,
+		"git.logChild":            func() { w.runLogItem("goChild") },
+		"git.logParent":           func() { w.runLogItem("goParent") },
+		"git.logClearSearch": func() {
+			f := w.git.historyFilter
+			if f.Query != "" {
+				f.Query = ""
+				w.setHistoryFilter(f)
+			}
+		},
+		"git.mergeNext":     func() { w.navigateActiveMerge(false) },
+		"git.mergePrevious": func() { w.navigateActiveMerge(true) },
+		"git.diffNext":      func() { w.runDiffCommand(editor.NextHunk) },
+		"git.diffPrevious":  func() { w.runDiffCommand(editor.PreviousHunk) },
+		"git.commit":        func() { w.commit(commitSelection, commitPlain) },
+		"settings.open":     w.openSettingsPage,
+		"tree.rename":       func() { w.startRename(w.selectedPath()) },
+		"tree.open":         w.openSelected,
+		"tree.delete":       func() { w.trash(w.selectedPath()) },
+		"tree.newFile":      func() { w.startCreate(false) },
+		"tree.newFolder":    func() { w.startCreate(true) },
+		"tree.collapseAll":  w.collapseAll,
 	}
 	if w.supportsAction(actionInstallShellCommand) {
 		cmds[actionInstallShellCommand] = func() { w.changeShellCommand(true) }
 		cmds[actionUninstallShellCommand] = func() { w.changeShellCommand(false) }
+	}
+	for _, act := range rebaseActions {
+		cmds["git.rebase."+act] = func() {
+			if v := w.activeRebase(); v != nil {
+				w.setRebaseAction(v, act)
+			}
+		}
+	}
+	cmds["git.rebaseEarlier"] = func() {
+		if v := w.activeRebase(); v != nil {
+			v.step(-1)
+		}
+	}
+	cmds["git.rebaseLater"] = func() {
+		if v := w.activeRebase(); v != nil {
+			v.step(1)
+		}
 	}
 	for _, action := range keymap.Actions() {
 		name, isEditor := strings.CutPrefix(action, "editor.")

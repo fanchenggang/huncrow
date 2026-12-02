@@ -230,3 +230,11 @@ func rebaseReason(id string) string {
 		return locales.GitRebaseInvalid()
 	}
 }
+
+func (w *Workbench) activeRebase() *rebaseWorkspace {
+	t := w.activeTab()
+	if t == nil || t.review == nil || t.review.repo != w.git.repo || w.git.busy || t.review.busy {
+		return nil
+	}
+	return t.review.result.rebase
+}

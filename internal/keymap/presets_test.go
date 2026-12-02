@@ -74,7 +74,7 @@ func checkPresetBindings(t *testing.T, goos string, defaults []Binding) {
 		t.Fatalf("preset warnings=%v, conflicts=%v", warnings, conflicts)
 	}
 	passToApp := []string{
-		"omnibar.files", "omnibar.commands", "view.files", "view.search", "view.git",
+		"omnibar.files", "omnibar.commands", "view.files", "view.search", "view.git", "git.openLog",
 		"panel.left", "panel.bottom", "terminal.toggle", "terminal.new", "settings.open",
 	}
 	for _, binding := range defaults {
@@ -90,14 +90,30 @@ func checkPresetBindings(t *testing.T, goos string, defaults []Binding) {
 		}
 		chord := mustParse(t, binding.Keys, goos)
 		context := Context{binding.When: true}
+		if binding.When == "!gitLogFocus" {
+			context = Context{"gitLogFocus": false}
+		}
 		if action, pending := km.Resolve(chord, context); action != binding.Action || pending {
 			t.Errorf("Resolve(%q, %v) = (%q, %v), want (%q, false)", binding.Keys, context, action, pending, binding.Action)
 		}
-		if binding.When != "" {
-			if action, pending := km.Resolve(chord, nil); action != "" || pending {
-				t.Errorf("Resolve(%q, nil) = (%q, %v), want no action", binding.Keys, action, pending)
+		if binding.When != "" && binding.When != "!gitLogFocus" {
+			want := ""
+			switch binding.Action {
+			case "git.logFind":
+				want = "editor.find"
+			case "git.logRefresh":
+				for _, key := range km.KeysFor("editor.replace") {
+					if slices.Equal(chord, key) {
+						want = "editor.replace"
+						break
+					}
+				}
+			}
+			if action, pending := km.Resolve(chord, nil); action != want || pending {
+				t.Errorf("Resolve(%q,nil)=(%q,%v), want (%q,false)", binding.Keys, action, pending, want)
 			}
 		}
+
 		if got := km.PassToApp(chord); got != wantPass {
 			t.Errorf("PassToApp(%q) = %v, want %v", binding.Keys, got, wantPass)
 		}

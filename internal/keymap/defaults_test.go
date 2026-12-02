@@ -25,13 +25,14 @@ func TestDefaults(t *testing.T) {
 		{"folder.open", "mod+o", "ctrl+k ctrl+o", "", false},
 		{"view.files", "mod+shift+e", "ctrl+shift+e", "", true},
 		{"view.search", "mod+shift+f", "ctrl+shift+f", "", true},
-		{"view.git", "ctrl+shift+g", "ctrl+shift+g", "", true},
+		{"git.openLog", "ctrl+shift+g", "ctrl+shift+g", "", true},
+		{"view.git", "", "", "", true},
 		{"panel.left", "mod+b", "ctrl+b", "", true},
 		{"panel.bottom", "mod+j", "ctrl+j", "", true},
 		{"terminal.toggle", "ctrl+`", "ctrl+`", "", true},
 		{"terminal.new", "ctrl+shift+`", "ctrl+shift+`", "", true},
-		{"editor.find", "mod+f", "ctrl+f", "", false},
-		{"editor.replace", "alt+mod+f", "ctrl+h", "", false},
+		{"editor.find", "mod+f", "ctrl+f", "!gitLogFocus", false},
+		{"editor.replace", "alt+mod+f", "ctrl+h", "!gitLogFocus", false},
 		{"editor.split", `mod+\`, `ctrl+\`, "", false},
 		{"editor.moveToOtherGroup", "", "", "", false},
 		{"editor.focusOtherGroup", "", "", "", false},
@@ -153,6 +154,9 @@ func checkStandardKeys(t *testing.T, goos string, bindings []Binding) {
 	for _, reserved := range reservedKeys {
 		chord := mustParse(t, reserved, goos)
 		for _, binding := range bindings {
+			if binding.Action == "git.logCopy" && binding.When == "gitLogFocus" && reserved == "mod+c" {
+				continue
+			} // Copy remains native text copy outside the commit list.
 			keys := mustParse(t, binding.Keys, goos)
 			if slices.Equal(keys[:1], chord) {
 				t.Errorf("standard key %q begins default binding %+v", reserved, binding)

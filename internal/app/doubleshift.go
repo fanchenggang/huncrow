@@ -46,7 +46,7 @@ func isShiftCode(code ui.KeyCode) bool {
 // hasModalDialog reports whether a modal dialog is currently open.
 func (w *Workbench) hasModalDialog() bool {
 	return w.confirm != nil || w.ask != nil || w.lsp.installDialog != nil || w.recoveryDialog != nil ||
-		w.hasSetupDialog()
+		w.hasSetupDialog() || w.gitForm != nil && w.gitForm.open || w.git.filterDialog.open || w.git.amend != nil && w.git.amend.open || w.git.rollback != nil && w.git.rollback.open || w.git.changelists.open
 }
 
 // hasModalOrOverlay reports whether any modal dialog or non-modal overlay is open.

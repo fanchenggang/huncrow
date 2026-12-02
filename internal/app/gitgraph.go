@@ -196,14 +196,11 @@ func (w *Workbench) gitGraphList(c *ui.Context, p *theme.Palette) {
 			g.focusHistory = false
 			g.historyList.Focus(c)
 		}
-		if list.Focused() && w.gitShortcut("git.logReword", list.Shortcut) && *selected >= 0 && *selected < len(rows) {
-			row := rows[*selected]
-			if row.kind == graphRowCommit && row.commitIdx >= 0 && row.commitIdx < len(g.history) {
-				for _, a := range w.commitContextMenuEntries(g.history[row.commitIdx]) {
-					if a.Label == locales.GitHistoryReword() && !a.Disabled {
-						a.Do()
-						break
-					}
+		if list.Focused() && !w.hasModalOrOverlay() {
+			for _, action := range logListActions {
+				if w.gitShortcut(action, list.Shortcut) {
+					w.run(action)
+					break
 				}
 			}
 		}
@@ -235,7 +232,7 @@ func (w *Workbench) activateGitGraphRow(row gitGraphRow) {
 	switch row.kind {
 	case graphRowCommit:
 		if row.commitIdx >= 0 && row.commitIdx < len(w.git.history) {
-			w.openCommitTab(w.git.history[row.commitIdx])
+			w.openFirstCommitDiff(w.git.history[row.commitIdx])
 		}
 	case graphRowDetailFile:
 		if detail, ok := w.git.details[row.hash]; ok {
@@ -309,7 +306,9 @@ func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 			})
 		}
 	})
-	if e.RowClicked() && c.Modifiers()&(ui.Super|ui.Shift|ui.Ctrl) == 0 {
+	if e.RowDoubleClicked() {
+		w.openFirstCommitDiff(cm)
+	} else if e.RowClicked() && c.Modifiers()&(ui.Super|ui.Shift|ui.Ctrl) == 0 {
 		w.openCommitTab(cm)
 	}
 	w.contextMenu(e, func() []menuEntry { return w.commitContextMenuEntries(cm) })
