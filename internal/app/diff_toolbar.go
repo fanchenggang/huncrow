@@ -26,7 +26,9 @@ func (w *Workbench) diffToolbar(c *ui.Context, p *theme.Palette, t *docTab, st *
 		}
 		if len(d.files) > 1 {
 			idx := slices.IndexFunc(d.files, func(f gitx.CommitFile) bool { return f.Path == d.relPath })
-			open := func(f gitx.CommitFile) { w.openRevisionDiff(d.mode, d.parentHash, d.commitHash, d.commitShort, f) }
+			open := func(f gitx.CommitFile) {
+				w.openRevisionDiff(d.mode, d.parentHash, d.commitHash, d.commitShort, f, d.files...)
+			}
 			b := IconButton{Icon: icons.Files, Label: locales.GitDiffFiles()}.Build(c.Key("diff-select-file"))
 			w.popupMenu(c, p, b, popupMenuOptions{ID: "diff-select-file-" + strconv.Itoa(t.id), At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd}, func() []menuEntry {
 				entries := make([]menuEntry, 0, len(d.files))

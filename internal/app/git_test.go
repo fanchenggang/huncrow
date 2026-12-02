@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -339,5 +341,43 @@ func TestRebuildGraphRowsAndHelpers(t *testing.T) {
 	}
 	if got := diffTabName(doc); got == "" || got == "main.go" {
 		t.Errorf("diffTabName(diffCommit) = %q; want title containing short hash", got)
+	}
+}
+
+func TestRevisionDiffKeepsSourceGroupOnReusedTabs(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		mode     diffMode
+		from, to string
+	}{
+		{"comparison", diffRange, "base", "left"},
+		{"tracked stash", diffCommit, "base", "stash"},
+		{"untracked stash", diffCommit, "", "untracked-parent"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := &docTab{id: 1, kind: kindGitReview, path: "source", review: &gitReview{}}
+			files := revisionFileGroup([]gitx.FileChange{{CommitFile: gitx.CommitFile{Path: "renamed", OrigPath: "old", Status: 'R'}}, {CommitFile: gitx.CommitFile{Path: "second", Status: 'A'}}})
+			tabs := []*docTab{source}
+			for i, f := range files {
+				key := commitDiffPath(strconv.Itoa(int(tc.mode))+"\x00"+tc.from+"\x00"+tc.to, f.Path)
+				tabs = append(tabs, &docTab{id: i + 2, kind: kindDiff, path: key, diff: &diffDoc{mode: tc.mode, commitHash: tc.to, parentHash: tc.from, files: []gitx.CommitFile{{Path: "unrelated"}}}})
+			}
+			w := setupSplitWorkbench(tabs...)
+			w.git.sub = "."
+			w.openRevisionDiff(tc.mode, tc.from, tc.to, "revision", files[0], files...)
+			first := w.activeTab().diff
+			if first != tabs[1].diff || first.origin != source.path || !slices.Equal(first.files, files) {
+				t.Fatalf("first diff origin=%q files=%v", first.origin, first.files)
+			}
+			w.openRevisionDiff(first.mode, first.parentHash, first.commitHash, first.commitShort, first.files[1], first.files...)
+			next := w.activeTab().diff
+			if next != tabs[2].diff || next.origin != source.path || !slices.Equal(next.files, files) {
+				t.Fatalf("next diff origin=%q files=%v", next.origin, next.files)
+			}
+			w.leaveReadOnlyDiff()
+			if w.activeTab() != source {
+				t.Fatal("navigation lost the original review")
+			}
+		})
 	}
 }

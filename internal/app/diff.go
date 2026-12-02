@@ -143,10 +143,20 @@ func (w *Workbench) openCommitDiff(detail gitx.CommitDetail, file gitx.CommitFil
 	}
 	w.openRevisionDiff(diffCommit, parent, detail.Hash, detail.Short, file)
 }
-func (w *Workbench) openRevisionDiff(mode diffMode, from, to, caption string, file gitx.CommitFile) {
-	w.openRevisionDiffAt(mode, from, to, caption, file, 0)
+
+// revisionFileGroup preserves the list's order and rename metadata.
+func revisionFileGroup(changes []gitx.FileChange) []gitx.CommitFile {
+	files := make([]gitx.CommitFile, len(changes))
+	for i, change := range changes {
+		files[i] = change.CommitFile
+	}
+	return files
 }
-func (w *Workbench) openRevisionDiffAt(mode diffMode, from, to, caption string, file gitx.CommitFile, line int) {
+
+func (w *Workbench) openRevisionDiff(mode diffMode, from, to, caption string, file gitx.CommitFile, files ...gitx.CommitFile) {
+	w.openRevisionDiffAt(mode, from, to, caption, file, 0, files)
+}
+func (w *Workbench) openRevisionDiffAt(mode diffMode, from, to, caption string, file gitx.CommitFile, line int, files []gitx.CommitFile) {
 	abs := w.git.absPath(file.Path)
 	d := &diffDoc{
 		mode:        mode,
@@ -158,8 +168,9 @@ func (w *Workbench) openRevisionDiffAt(mode diffMode, from, to, caption string, 
 		origPath:    file.OrigPath,
 		fileStatus:  file.Status,
 		goLine:      line,
+		files:       files,
 	}
-	w.openDiffDoc(commitDiffPath(from+"\x00"+to, file.Path), d)
+	w.openDiffDoc(commitDiffPath(strconv.Itoa(int(mode))+"\x00"+from+"\x00"+to, file.Path), d)
 }
 
 func (w *Workbench) openDiffDoc(path string, d *diffDoc) {
@@ -170,11 +181,16 @@ func (w *Workbench) openDiffDoc(path string, d *diffDoc) {
 		}
 		if prior := source.diff; prior != nil && prior.mode == d.mode && prior.commitHash == d.commitHash && prior.parentHash == d.parentHash {
 			d.origin = prior.origin
-			d.files = prior.files
+			if d.files == nil {
+				d.files = prior.files
+			}
 		}
 	}
 	if t := w.tabFor(path); t != nil {
 		t.diff.goLine = d.goLine
+		if d.files != nil {
+			t.diff.files = d.files
+		}
 		if d.origin != "" {
 			t.diff.origin = d.origin
 		}
@@ -186,7 +202,7 @@ func (w *Workbench) openDiffDoc(path string, d *diffDoc) {
 	w.loadDiff(t)
 	if d.mode == diffCommit && d.files == nil {
 		use := func(detail gitx.CommitDetail) {
-			if !w.hasTab(t) || t.diff != d {
+			if !w.hasTab(t) || t.diff != d || d.files != nil {
 				return
 			}
 			for _, group := range detail.ParentGroups {

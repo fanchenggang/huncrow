@@ -183,7 +183,7 @@ func (w *Workbench) blameLineDiff(n gitx.BlameNavigation, displayed int) {
 		if len(d.Parents) > 0 {
 			from = d.Parents[0]
 		}
-		w.openRevisionDiffAt(diffCommit, from, q.To, d.Short, gitx.CommitFile{Path: q.Path, OrigPath: q.OrigPath}, max(0, n.OriginalLine-1))
+		w.openRevisionDiffAt(diffCommit, from, q.To, d.Short, gitx.CommitFile{Path: q.Path, OrigPath: q.OrigPath}, max(0, n.OriginalLine-1), nil)
 	})
 }
 func (w *Workbench) previewGitFile(path string) {
@@ -234,9 +234,10 @@ func (w *Workbench) openComparison(left, right string) {
 				if page.Right == "" {
 					target = ""
 				}
+				group := revisionFileGroup(page.Files)
 				for _, f := range page.Files {
 					res.rows = append(res.rows, reviewRow{title: f.Path, note: changeCount(f), open: func() {
-						w.openRevisionDiff(diffRange, page.Base, target, shortRevision(page.Left)+" ↔ "+shortRevision(page.Right), f.CommitFile)
+						w.openRevisionDiff(diffRange, page.Base, target, shortRevision(page.Left)+" ↔ "+shortRevision(page.Right), f.CommitFile, group...)
 					}})
 				}
 			}

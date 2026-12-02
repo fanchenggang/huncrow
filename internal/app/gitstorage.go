@@ -299,6 +299,7 @@ func (w *Workbench) openStashDetails(s gitx.Stash) {
 			return res, err
 		}
 		for i, files := range [][]gitx.FileChange{d.Files, d.Untracked} {
+			group := revisionFileGroup(files)
 			for _, f := range files {
 				q, err := d.DiffQuery(f, i == 1)
 				if err != nil {
@@ -308,7 +309,7 @@ func (w *Workbench) openStashDetails(s gitx.Stash) {
 				if i == 1 {
 					note = locales.GitIncludeUntracked() + " · " + note
 				}
-				res.rows = append(res.rows, reviewRow{title: f.Path, note: note, open: func() { w.openRevisionDiff(diffCommit, q.From, q.To, shortRevision(s.Hash), f.CommitFile) }})
+				res.rows = append(res.rows, reviewRow{title: f.Path, note: note, open: func() { w.openRevisionDiff(diffCommit, q.From, q.To, shortRevision(s.Hash), f.CommitFile, group...) }})
 			}
 		}
 		if d.Truncated {
