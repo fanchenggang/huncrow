@@ -1965,6 +1965,90 @@
       }
     }
   },
+  "gitRollbackSelected": "Roll back changes…",
+  "@gitRollbackSelected": {
+    "description": "Preview rollback of selected worktree changes."
+  },
+  "gitRollbackHint": "Tracked files will return to their staged version. Select any untracked files to remove.",
+  "@gitRollbackHint": {
+    "description": "Describe staged preservation and optional removal."
+  },
+  "gitRollbackUntracked": "Remove {name}",
+  "@gitRollbackUntracked": {
+    "description": "Explicit opt-in to remove a specific untracked file.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "gitRollbackStagedFile": "{name} · staged changes kept",
+  "@gitRollbackStagedFile": {
+    "description": "A preview row with staged content.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "gitTrackSelected": "Add untracked files to version control",
+  "@gitTrackSelected": {
+    "description": "Stage selected untracked files."
+  },
+  "gitTrackedFiles": "Added {count} files to version control",
+  "@gitTrackedFiles": {
+    "description": "Successful add-to-VCS notification.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "gitCompactSelected": "Commit selected ({count})",
+  "@gitCompactSelected": {
+    "description": "Compact visible label for the selected-file commit button.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "gitCompactStaged": "Commit staged ({count})",
+  "@gitCompactStaged": {
+    "description": "Compact visible label for the staged commit button.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "gitRollbackResult": "Restored {restored} · Removed {removed} · Kept staged {kept} · Skipped {skipped}",
+  "@gitRollbackResult": {
+    "description": "Summarize Git rollback outcomes.",
+    "placeholders": {
+      "restored": {
+        "type": "int",
+        "example": "1"
+      },
+      "removed": {
+        "type": "int",
+        "example": "1"
+      },
+      "kept": {
+        "type": "int",
+        "example": "1"
+      },
+      "skipped": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
   "gitCommitMessage": "Commit message",
   "@gitCommitMessage": {
     "description": "Names the commit message box when no keys commit."

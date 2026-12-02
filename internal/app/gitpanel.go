@@ -1,7 +1,9 @@
 package app
 
 import (
+	"maps"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -673,11 +675,13 @@ func (w *Workbench) commitRow(c *ui.Context, p *theme.Palette, scope commitScope
 	g := &w.git
 	key := "commit-selected"
 	label := locales.GitCommitSelected(len(g.selectedFiles))
+	visible := locales.GitCompactSelected(len(g.selectedFiles))
 	options := locales.GitSelectedOptions()
 	count := len(g.selectedFiles)
 	if scope == commitIndex {
 		key = "commit-staged"
 		label = locales.GitCommitStaged(g.staged)
+		visible = locales.GitCompactStaged(g.staged)
 		options = locales.GitStagedOptions()
 		count = g.staged
 	}
@@ -706,7 +710,7 @@ func (w *Workbench) commitRow(c *ui.Context, p *theme.Palette, scope commitScope
 		}
 		b.Children(func() {
 			ui.Icon(c, icons.Check).FontSize(theme.IconSize).TextColor(color)
-			ui.Text(c, label).FontSize(theme.FontUI).FontWeight(theme.WeightSemibold).TextColor(color).SingleLine().
+			ui.Text(c, visible).FontSize(theme.FontUI).FontWeight(theme.WeightSemibold).TextColor(color).SingleLine().
 				MinWidth(0).Shrink(1)
 		})
 		b.OnClick(func() { w.commit(scope, commitPlain) })
@@ -726,7 +730,13 @@ func (w *Workbench) commitMenuEntries(scope commitScope) []menuEntry {
 	if scope == commitIndex {
 		none = g.staged == 0
 	}
-	return []menuEntry{
+	entries := []menuEntry{}
+	if scope == commitSelection {
+		paths := slices.Sorted(maps.Keys(g.selectedFiles))
+		entries = append(entries, w.changeActions(paths)...)
+		entries = append(entries, menuEntry{Sep: true})
+	}
+	return append(entries, []menuEntry{
 		{
 			Icon:     icons.Push,
 			Label:    locales.GitCommitAndPush(),
@@ -758,7 +768,7 @@ func (w *Workbench) commitMenuEntries(scope commitScope) []menuEntry {
 			Disabled: !g.hasLast,
 			Do:       w.undoCommit,
 		},
-	}
+	}...)
 }
 
 // gitMenuEntries builds the menu of the Git view's More button: exchanging

@@ -182,6 +182,7 @@ type gitState struct {
 
 	// msg is the commit message; focusMsg asks for its box's focus.
 	msg       string
+	rollback  *rollbackDialog
 	msgInput  ui.Handle
 	focusMsg  bool
 	messages  *composerState
@@ -401,7 +402,7 @@ func (w *Workbench) setRepo(repo *gitx.Repo) {
 func (w *Workbench) closeRepo() {
 	g := &w.git
 	g.gen++
-	g.messages, g.amend = nil, nil
+	g.messages, g.amend, g.rollback = nil, nil, nil
 	if g.sched != nil {
 		g.sched.Close()
 		g.sched = nil

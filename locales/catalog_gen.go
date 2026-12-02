@@ -5816,6 +5816,134 @@ func (msgs Messages) GitHookRejected(code int) string {
 	return Catalog.Format(msgs.locale, "gitHookRejected", map[string]any{"code": code})
 }
 
+// GitRollbackSelected says "Roll back changes…"
+// in the language the app shows.
+//
+// Preview rollback of selected worktree changes.
+func GitRollbackSelected() string { return In(i18n.Locale()).GitRollbackSelected() }
+
+// GitRollbackSelected says "Roll back changes…"
+// in the language of msgs.
+//
+// Preview rollback of selected worktree changes.
+func (msgs Messages) GitRollbackSelected() string {
+	return Catalog.Format(msgs.locale, "gitRollbackSelected", nil)
+}
+
+// GitRollbackHint says "Tracked files will return to their staged version. Select any untracked files to remove."
+// in the language the app shows.
+//
+// Describe staged preservation and optional removal.
+func GitRollbackHint() string { return In(i18n.Locale()).GitRollbackHint() }
+
+// GitRollbackHint says "Tracked files will return to their staged version. Select any untracked files to remove."
+// in the language of msgs.
+//
+// Describe staged preservation and optional removal.
+func (msgs Messages) GitRollbackHint() string {
+	return Catalog.Format(msgs.locale, "gitRollbackHint", nil)
+}
+
+// GitRollbackUntracked says "Remove {name}"
+// in the language the app shows.
+//
+// Explicit opt-in to remove a specific untracked file.
+func GitRollbackUntracked(name string) string { return In(i18n.Locale()).GitRollbackUntracked(name) }
+
+// GitRollbackUntracked says "Remove {name}"
+// in the language of msgs.
+//
+// Explicit opt-in to remove a specific untracked file.
+func (msgs Messages) GitRollbackUntracked(name string) string {
+	return Catalog.Format(msgs.locale, "gitRollbackUntracked", map[string]any{"name": name})
+}
+
+// GitRollbackStagedFile says "{name} · staged changes kept"
+// in the language the app shows.
+//
+// A preview row with staged content.
+func GitRollbackStagedFile(name string) string { return In(i18n.Locale()).GitRollbackStagedFile(name) }
+
+// GitRollbackStagedFile says "{name} · staged changes kept"
+// in the language of msgs.
+//
+// A preview row with staged content.
+func (msgs Messages) GitRollbackStagedFile(name string) string {
+	return Catalog.Format(msgs.locale, "gitRollbackStagedFile", map[string]any{"name": name})
+}
+
+// GitTrackSelected says "Add untracked files to version control"
+// in the language the app shows.
+//
+// Stage selected untracked files.
+func GitTrackSelected() string { return In(i18n.Locale()).GitTrackSelected() }
+
+// GitTrackSelected says "Add untracked files to version control"
+// in the language of msgs.
+//
+// Stage selected untracked files.
+func (msgs Messages) GitTrackSelected() string {
+	return Catalog.Format(msgs.locale, "gitTrackSelected", nil)
+}
+
+// GitTrackedFiles says "Added {count} files to version control"
+// in the language the app shows.
+//
+// Successful add-to-VCS notification.
+func GitTrackedFiles(count int) string { return In(i18n.Locale()).GitTrackedFiles(count) }
+
+// GitTrackedFiles says "Added {count} files to version control"
+// in the language of msgs.
+//
+// Successful add-to-VCS notification.
+func (msgs Messages) GitTrackedFiles(count int) string {
+	return Catalog.Format(msgs.locale, "gitTrackedFiles", map[string]any{"count": count})
+}
+
+// GitCompactSelected says "Commit selected ({count})"
+// in the language the app shows.
+//
+// Compact visible label for the selected-file commit button.
+func GitCompactSelected(count int) string { return In(i18n.Locale()).GitCompactSelected(count) }
+
+// GitCompactSelected says "Commit selected ({count})"
+// in the language of msgs.
+//
+// Compact visible label for the selected-file commit button.
+func (msgs Messages) GitCompactSelected(count int) string {
+	return Catalog.Format(msgs.locale, "gitCompactSelected", map[string]any{"count": count})
+}
+
+// GitCompactStaged says "Commit staged ({count})"
+// in the language the app shows.
+//
+// Compact visible label for the staged commit button.
+func GitCompactStaged(count int) string { return In(i18n.Locale()).GitCompactStaged(count) }
+
+// GitCompactStaged says "Commit staged ({count})"
+// in the language of msgs.
+//
+// Compact visible label for the staged commit button.
+func (msgs Messages) GitCompactStaged(count int) string {
+	return Catalog.Format(msgs.locale, "gitCompactStaged", map[string]any{"count": count})
+}
+
+// GitRollbackResult says "Restored {restored} · Removed {removed} · Kept staged {kept} · Skipped {skipped}"
+// in the language the app shows.
+//
+// Summarize Git rollback outcomes.
+func GitRollbackResult(restored int, removed int, kept int, skipped int) string {
+	return In(i18n.Locale()).GitRollbackResult(restored, removed, kept, skipped)
+}
+
+// GitRollbackResult says "Restored {restored} · Removed {removed} · Kept staged {kept} · Skipped {skipped}"
+// in the language of msgs.
+//
+// Summarize Git rollback outcomes.
+func (msgs Messages) GitRollbackResult(restored int, removed int, kept int, skipped int) string {
+	return Catalog.Format(msgs.locale, "gitRollbackResult", map[string]any{"restored": restored, "removed": removed, "kept": kept, "skipped": skipped})
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //
