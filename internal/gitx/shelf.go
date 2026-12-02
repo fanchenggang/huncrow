@@ -67,6 +67,13 @@ func (r *Repo) ShelfCreate(ctx context.Context, name string, paths []string) (Sh
 		if status.Head == "" {
 			return ErrNoCommits
 		}
+		selection, err := r.shelfSelection(ctx, paths)
+		if err != nil {
+			return err
+		}
+		if len(selection.Submodules) > 0 {
+			return &ShelfSubmodulesError{selection.Submodules}
+		}
 		wanted, err := shelfPaths(status.Files, paths)
 		if err != nil {
 			return err
@@ -278,6 +285,20 @@ func (r *Repo) ShelfDrop(ctx context.Context, id string) error {
 // ShelfPatch returns a complete Git patch from the shelf's base to its saved
 // working files. Use a private index to preserve actual paths, modes and deletions.
 func (r *Repo) ShelfPatch(ctx context.Context, id string) ([]byte, error) {
+	return r.shelfPatch(ctx, id, false)
+}
+
+// ShelfPatchPreview returns a readable patch with binary summaries, bounded
+// to 4 MiB. When truncated, use ShelfPatch for a complete binary-capable export.
+func (r *Repo) ShelfPatchPreview(ctx context.Context, id string) (patch string, truncated bool, err error) {
+	raw, err := r.shelfPatch(ctx, id, true)
+	if errors.Is(err, ErrGitOutputTooLarge) && raw != nil {
+		return strings.ToValidUTF8(string(raw), "�"), true, nil
+	}
+	return strings.ToValidUTF8(string(raw), "�"), false, err
+}
+
+func (r *Repo) shelfPatch(ctx context.Context, id string, preview bool) ([]byte, error) {
 	s, err := r.loadShelf(ctx, id)
 	if err != nil {
 		return nil, err
@@ -299,7 +320,15 @@ func (r *Repo) ShelfPatch(ctx context.Context, id string) ([]byte, error) {
 	if _, err := r.runWith(ctx, commandOptions{env: env, stdin: &entries}, "update-index", "-z", "--index-info"); err != nil {
 		return nil, err
 	}
-	return r.runWith(ctx, commandOptions{env: env}, "diff", "--cached", "--patch", "--binary", "--full-index", "--find-renames", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-textconv", "--no-ext-diff", s.Base, "--")
+	opts := commandOptions{env: env}
+	args := []string{"diff", "--cached", "--patch", "--full-index", "--find-renames", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-textconv", "--no-ext-diff"}
+	if preview {
+		opts.outputLimit = 4 << 20
+		opts.keepStdoutPrefix = true
+	} else {
+		args = append(args, "--binary")
+	}
+	return r.runWith(ctx, opts, append(args, s.Base, "--")...)
 }
 
 // ShelfApply restores the saved worktree and index independently. Three-way mode

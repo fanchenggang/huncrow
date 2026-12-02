@@ -207,11 +207,12 @@ func (r *Repo) write(ctx context.Context, fn func() error) error {
 }
 
 type commandOptions struct {
-	stdin       io.Reader
-	stdoutFile  *os.File // Optional empty file receiving stdout directly from the child.
-	progress    func(string)
-	env         []string
-	outputLimit int // Optional stdout and stderr byte limits. Abort the child on overflow.
+	stdin            io.Reader
+	stdoutFile       *os.File // Optional empty file receiving stdout directly from the child.
+	progress         func(string)
+	env              []string
+	outputLimit      int  // Optional stdout and stderr byte limits. Abort the child on overflow.
+	keepStdoutPrefix bool // Return buffered output on a stdout limit for text previews.
 }
 
 func (r *Repo) run(ctx context.Context, args ...string) ([]byte, error) {
@@ -284,6 +285,9 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 	if (boundedOut != nil && boundedOut.overflow) || (boundedErr != nil && boundedErr.overflow) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
+		}
+		if opts.keepStdoutPrefix && boundedOut != nil && boundedOut.overflow {
+			return stdout.Bytes(), ErrGitOutputTooLarge
 		}
 		return nil, ErrGitOutputTooLarge
 	}
