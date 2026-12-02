@@ -173,10 +173,23 @@ func (r *Repo) pruneMergeDrafts(ctx context.Context, op OperationState) {
 // ApplyMerge writes a manual result and stages just that path. Before publishing
 // the file it verifies the operation, index stages and working copy again.
 func (r *Repo) ApplyMerge(ctx context.Context, f MergeFile, result string) error {
+	return r.applyMerge(ctx, f, result, false)
+}
+
+func (r *Repo) applyMerge(ctx context.Context, f MergeFile, result string, preserveDraft bool) error {
 	if !f.Editable() || !validMergeText(result) {
 		return errors.New("gitx: conflict requires a regular text result")
 	}
 	return r.write(ctx, func() error {
+		if preserveDraft {
+			exists, err := r.branchExists(ctx, draftRef(f.Path))
+			if err != nil {
+				return err
+			}
+			if exists {
+				return ErrConflictChanged
+			}
+		}
 		if _, err := r.checkMergeVersion(ctx, f); err != nil {
 			return err
 		}
