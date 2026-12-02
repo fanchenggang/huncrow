@@ -6,8 +6,8 @@ import (
 	"encoding/gob"
 	"errors"
 	"fmt"
-	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -275,54 +275,31 @@ func (r *Repo) ShelfDrop(ctx context.Context, id string) error {
 	return r.write(ctx, func() error { _, err := r.run(ctx, "update-ref", "-d", shelfPrefix+id, id); return err })
 }
 
-// ShelfPatch returns a binary-capable diff preview for the saved working files.
+// ShelfPatch returns a complete Git patch from the shelf's base to its saved
+// working files. Use a private index to preserve actual paths, modes and deletions.
 func (r *Repo) ShelfPatch(ctx context.Context, id string) ([]byte, error) {
 	s, err := r.loadShelf(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	empty, err := r.run(ctx, "hash-object", "-w", "--stdin")
+	dir, err := os.MkdirTemp("", "huncrow-shelf-patch-*")
 	if err != nil {
 		return nil, err
 	}
-	// A binary patch can exceed available memory; Git streams the full diff
-	// to disk while the UI receives only the bounded preview.
-	tmp, err := os.CreateTemp("", "huncrow-shelf-preview-*")
-	if err != nil {
+	defer os.RemoveAll(dir)
+	env := []string{"GIT_INDEX_FILE=" + filepath.Join(dir, "index")}
+	if _, err := r.runWith(ctx, commandOptions{env: env}, "read-tree", s.Base); err != nil {
 		return nil, err
 	}
-	defer os.Remove(tmp.Name())
-	if err := tmp.Close(); err != nil {
-		return nil, err
-	}
-	const limit = 4 << 20
-	var preview bytes.Buffer
+	var entries bytes.Buffer
+	zero := strings.Repeat("0", len(id))
 	for _, f := range s.Files {
-		a, b := f.Base.OID, f.Work.OID
-		if a == "" {
-			a = strings.TrimSpace(string(empty))
-		}
-		if b == "" {
-			b = strings.TrimSpace(string(empty))
-		}
-		_, err := r.run(ctx, "diff", "--binary", "--output="+tmp.Name(), "--no-color", "--no-textconv", "--no-ext-diff", a, b)
-		if err != nil {
-			return nil, err
-		}
-		fmt.Fprintf(&preview, "# %s\n", f.File.Path)
-		in, err := os.Open(tmp.Name())
-		if err != nil {
-			return nil, err
-		}
-		_, err = io.Copy(&preview, io.LimitReader(in, max(0, int64(limit-preview.Len()))))
-		if err = errors.Join(err, in.Close()); err != nil {
-			return nil, err
-		}
-		if preview.Len() >= limit {
-			return preview.Bytes()[:limit], nil
-		}
+		shelfIndexLine(&entries, f.File.Path, f.Work, 0, zero)
 	}
-	return preview.Bytes(), nil
+	if _, err := r.runWith(ctx, commandOptions{env: env, stdin: &entries}, "update-index", "-z", "--index-info"); err != nil {
+		return nil, err
+	}
+	return r.runWith(ctx, commandOptions{env: env}, "diff", "--cached", "--patch", "--binary", "--full-index", "--find-renames", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-textconv", "--no-ext-diff", s.Base, "--")
 }
 
 // ShelfApply restores the saved worktree and index independently. Three-way mode
