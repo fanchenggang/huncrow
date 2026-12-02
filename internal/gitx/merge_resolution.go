@@ -19,8 +19,10 @@ import (
 
 // MergeDecision records the choice and byte range in the editable result.
 type MergeDecision struct {
-	Choice     string
-	Start, End int
+	Choice               string
+	Start, End           int
+	OursDone, TheirsDone bool
+	NoRange              bool // An unaligned chunk has no saved result range.
 }
 
 // MergeDraft contains a user-edited result and the associated chunk choices.
@@ -48,11 +50,11 @@ func validMergeText(s string) bool {
 }
 
 func validMergeDraft(d MergeDraft) bool {
-	if !validMergeText(d.Result) || len(d.Decisions) > 20000 {
+	if !validMergeText(d.Result) || len(d.Decisions) > 100000 {
 		return false
 	}
 	for _, v := range d.Decisions {
-		if v.Start < 0 || v.End < v.Start || v.End > len(d.Result) {
+		if v.Start < 0 || v.End < v.Start || v.End > len(d.Result) || v.NoRange && (v.Start != 0 || v.End != 0) {
 			return false
 		}
 		switch v.Choice {
@@ -76,7 +78,7 @@ func (r *Repo) SaveMergeDraft(ctx context.Context, f MergeFile, draft MergeDraft
 			return err
 		}
 		draft.SavedAt = time.Now().UTC()
-		data, err := json.Marshal(storedMergeDraft{1, f.Path, v.op, v.entries, draft})
+		data, err := json.Marshal(storedMergeDraft{2, f.Path, v.op, v.entries, draft})
 		if err != nil {
 			return err
 		}
@@ -121,8 +123,21 @@ func (r *Repo) readMergeDraft(ctx context.Context, f MergeFile) (*MergeDraft, bo
 		return nil, false, err
 	}
 	var stored storedMergeDraft
-	if err = json.Unmarshal(data, &stored); err != nil || stored.Version != 1 || stored.Path != f.Path || stored.Entries != f.version.entries || stored.Operation != f.version.op || !validMergeDraft(stored.Draft) {
+	if err = json.Unmarshal(data, &stored); err != nil || (stored.Version != 1 && stored.Version != 2) || stored.Path != f.Path || stored.Entries != f.version.entries || stored.Operation != f.version.op || !validMergeDraft(stored.Draft) {
 		return nil, true, nil
+	}
+	if stored.Version == 1 {
+		for i := range stored.Draft.Decisions {
+			d := &stored.Draft.Decisions[i]
+			switch d.Choice {
+			case "ours":
+				d.OursDone = true
+			case "theirs":
+				d.TheirsDone = true
+			case "both-ours-first", "both-theirs-first", "ignored", "base", "edited":
+				d.OursDone, d.TheirsDone = true, true
+			}
+		}
 	}
 	return &stored.Draft, false, nil
 }
@@ -224,12 +239,12 @@ func (r *Repo) ResolveConflict(ctx context.Context, f MergeFile, choice string) 
 		case "delete":
 			return write("rm", "-q", "--", f.Path)
 		case "mark-resolved":
-			_, err := r.run(ctx, "--literal-pathspecs", "grep", "-q", "-I", "-E", "-e", "^(<{7,}|={7,}|>{7,}|[|]{7,})([[:space:]]|$)", "--", f.Path)
-			if err == nil {
-				return ErrConflictMarkers
-			}
-			if !hasExitCode(err, 1) {
+			markers, err := r.hasConflictMarkers(ctx, f.Path)
+			if err != nil {
 				return err
+			}
+			if markers {
+				return ErrConflictMarkers
 			}
 		case "mark-with-markers":
 		default:
@@ -237,6 +252,14 @@ func (r *Repo) ResolveConflict(ctx context.Context, f MergeFile, choice string) 
 		}
 		return write("add", "--", f.Path)
 	})
+}
+
+func (r *Repo) hasConflictMarkers(ctx context.Context, path string) (bool, error) {
+	_, err := r.run(ctx, "--literal-pathspecs", "grep", "-q", "-I", "-E", "-e", "^(<{7,}|={7,}|>{7,}|[|]{7,})([[:space:]]|$)", "--", path)
+	if hasExitCode(err, 1) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // UnresolveConflict reopens a resolved two-sided path using Git's resolve-undo

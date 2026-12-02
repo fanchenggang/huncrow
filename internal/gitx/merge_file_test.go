@@ -1,6 +1,8 @@
 package gitx
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -71,7 +73,7 @@ func TestMergeFileDraftApplyReview(t *testing.T) {
 		}
 		result += part
 	}
-	d := MergeDraft{Result: result, Decisions: []MergeDecision{{"both-ours-first", 7, 18}}}
+	d := MergeDraft{Result: result, Decisions: []MergeDecision{{Choice: "both-ours-first", Start: 7, End: 18, OursDone: true, TheirsDone: true}, {Choice: "pending", OursDone: true, NoRange: true}}}
 	if err := r.SaveMergeDraft(ctx, f, d); err != nil {
 		t.Fatal(err)
 	}
@@ -123,6 +125,45 @@ func TestMergeFileDraftApplyReview(t *testing.T) {
 	}
 	if _, err := r.MergeFile(ctx, conflictTestPath); !errors.Is(err, ErrConflictChanged) {
 		t.Fatalf("opened expired conflict: %v", err)
+	}
+}
+
+func TestMergeWorktreeTextAndLegacyProgress(t *testing.T) {
+	r, _ := startTestConflict(t, "merge")
+	ctx := t.Context()
+	f, err := r.MergeFile(ctx, conflictTestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// v1 persisted the final choice without two independent completion flags.
+	legacy := storedMergeDraft{Version: 1, Path: f.Path, Operation: f.version.op, Entries: f.version.entries, Draft: MergeDraft{Result: "result", Decisions: []MergeDecision{{Choice: "ours", End: 6}}}}
+	data, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := r.runWith(ctx, commandOptions{stdin: bytes.NewReader(data)}, "hash-object", "-w", "--stdin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	repoGit(t, r, "update-ref", draftRef(f.Path), strings.TrimSpace(string(raw)))
+	f, err = r.MergeFile(ctx, conflictTestPath)
+	if err != nil || f.Draft == nil || !f.Draft.Decisions[0].OursDone || f.Draft.Decisions[0].TheirsDone {
+		t.Fatalf("legacy progress: %+v %v", f.Draft, err)
+	}
+	putGitFile(t, r, conflictTestPath, strings.Repeat("line\n", mergeSideLineLimit+1)+"<<<<<<< ours\n")
+	f, err = r.MergeFile(ctx, conflictTestPath)
+	if err != nil || f.WorktreeTextAvailable || f.WorktreeText != "" || !f.HasMarkers {
+		t.Fatalf("oversized working text: available %t markers %t err %v", f.WorktreeTextAvailable, f.HasMarkers, err)
+	}
+	if err = r.ResolveConflict(ctx, f, "mark-resolved"); !errors.Is(err, ErrConflictMarkers) {
+		t.Fatal(err)
+	}
+	if err = r.ApplyMerge(ctx, f, ""); err != nil {
+		t.Fatal(err)
+	}
+	f, err = r.MergeFile(ctx, conflictTestPath)
+	if err != nil || !f.Resolved || !f.WorktreeTextAvailable || f.WorktreeText != "" {
+		t.Fatalf("empty resolved text: available %t, resolved %t, %v", f.WorktreeTextAvailable, f.Resolved, err)
 	}
 }
 

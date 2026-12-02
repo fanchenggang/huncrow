@@ -5,11 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -18,6 +16,7 @@ var ErrConflictChanged = errors.New("gitx: conflict changed; reload before writi
 var ErrConflictMarkers = errors.New("gitx: working copy still has conflict markers")
 
 const mergeSideLimit = 2 << 20
+const mergeSideLineLimit = 20000
 const mergeResultLimit = 8 << 20
 
 type mergeEntry struct{ Mode, Hash string }
@@ -37,17 +36,19 @@ type MergeFile struct {
 	Base, Ours, Theirs                                 MergeSide
 	Resolved, Binary, TooLarge, HasMarkers, DraftStale bool
 	Special, WorktreeText                              string
+	WorktreeTextAvailable                              bool // Includes an intentionally empty regular file.
 	Chunks                                             []MergeChunk
 	Draft                                              *MergeDraft
 	version                                            mergeVersion
 }
 
 type mergeVersion struct {
-	entries  mergeEntries
-	op       string
-	resolved bool
-	disk     discardFingerprint
-	path     string
+	entries       mergeEntries
+	op            string
+	resolved      bool
+	textAvailable bool
+	disk          discardFingerprint
+	path          string
 }
 
 func parseConflictEntries(data []byte) (map[string]mergeEntries, error) {
@@ -126,19 +127,47 @@ func (r *Repo) conflictVersion(ctx context.Context, name string, readText bool) 
 	if !info.Mode().IsRegular() && info.Mode()&fs.ModeSymlink == 0 {
 		return v, "", errors.New("gitx: unsupported conflict file type")
 	}
-	var buf bytes.Buffer
-	var dest io.Writer = io.Discard
-	if readText && info.Size() <= mergeResultLimit {
-		dest = &buf
-	}
-	v.disk, err = fingerprintDiscardFile(root, name, info, dest)
+	capture := mergeTextCapture{ctx: ctx, keep: readText && info.Mode().IsRegular() && info.Size() <= mergeSideLimit}
+	v.disk, err = fingerprintDiscardFile(root, name, info, &capture)
 	if err != nil {
 		return v, "", err
 	}
-	if !utf8.Valid(buf.Bytes()) || bytes.IndexByte(buf.Bytes(), 0) >= 0 {
+	data := capture.buf.Bytes()
+	if !capture.keep || !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 || mergeLineCount(data) > mergeSideLineLimit {
 		return v, "", nil
 	}
-	return v, buf.String(), nil
+	v.textAvailable = true
+	return v, capture.buf.String(), nil
+}
+
+// Hash the complete worktree file while retaining only bounded text. A file
+// that grows after the initial stat cannot grow the buffer without limit.
+type mergeTextCapture struct {
+	ctx  context.Context
+	buf  bytes.Buffer
+	keep bool
+}
+
+func (w *mergeTextCapture) Write(data []byte) (int, error) {
+	if err := w.ctx.Err(); err != nil {
+		return 0, err
+	}
+	if w.keep {
+		if w.buf.Len()+len(data) > mergeSideLimit {
+			w.keep = false
+			w.buf = bytes.Buffer{}
+		} else {
+			return w.buf.Write(data)
+		}
+	}
+	return len(data), nil
+}
+func mergeLineCount(data []byte) int {
+	lines := bytes.Count(data, []byte{'\n'})
+	if len(data) > 0 && data[len(data)-1] != '\n' {
+		lines++
+	}
+	return lines
 }
 
 func (r *Repo) mergeSide(ctx context.Context, entry mergeEntry) (MergeSide, error) {
@@ -146,11 +175,8 @@ func (r *Repo) mergeSide(ctx context.Context, entry mergeEntry) (MergeSide, erro
 	if side.Hash == "" || side.Mode == "120000" || side.Mode == "160000" {
 		return side, nil
 	}
-	out, err := r.run(ctx, "cat-file", "-s", side.Hash)
-	if err != nil {
-		return side, err
-	}
-	side.Size, err = strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+	var err error
+	side.Size, err = r.blobSize(ctx, side.Hash)
 	if err != nil {
 		return side, err
 	}
@@ -158,7 +184,7 @@ func (r *Repo) mergeSide(ctx context.Context, entry mergeEntry) (MergeSide, erro
 		side.TooLarge = true
 		return side, nil
 	}
-	out, err = r.run(ctx, "cat-file", "blob", side.Hash)
+	out, err := r.runWith(ctx, commandOptions{outputLimit: mergeSideLimit}, "cat-file", "blob", side.Hash)
 	if err != nil {
 		return side, err
 	}
@@ -166,11 +192,7 @@ func (r *Repo) mergeSide(ctx context.Context, entry mergeEntry) (MergeSide, erro
 		side.Binary = true
 		return side, nil
 	}
-	lines := bytes.Count(out, []byte{'\n'})
-	if len(out) > 0 && out[len(out)-1] != '\n' {
-		lines++
-	}
-	if lines > 20000 {
+	if mergeLineCount(out) > mergeSideLineLimit {
 		side.TooLarge = true
 		return side, nil
 	}
@@ -189,6 +211,7 @@ func (r *Repo) MergeFile(ctx context.Context, name string) (MergeFile, error) {
 		return f, err
 	}
 	f.Resolved = f.version.resolved
+	f.WorktreeTextAvailable = f.version.textAvailable
 	for i, side := range []*MergeSide{&f.Base, &f.Ours, &f.Theirs} {
 		*side, err = r.mergeSide(ctx, f.version.entries[i+1])
 		if err != nil {
@@ -204,6 +227,12 @@ func (r *Repo) MergeFile(ctx context.Context, name string) (MergeFile, error) {
 		}
 	}
 	f.HasMarkers = containsMergeMarkers(f.WorktreeText)
+	if !f.Resolved && f.Editable() && !f.WorktreeTextAvailable {
+		f.HasMarkers, err = r.hasConflictMarkers(ctx, f.Path)
+		if err != nil {
+			return f, err
+		}
+	}
 	if f.Editable() {
 		f.Chunks, err = r.mergeChunks(ctx, f.Base.Text, f.Ours.Text, f.Theirs.Text)
 		if err != nil {
