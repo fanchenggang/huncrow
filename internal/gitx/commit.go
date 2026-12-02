@@ -13,6 +13,33 @@ import (
 // CommitOptions selects the options for a Git commit.
 type CommitOptions struct {
 	Amend, All, Signoff, AllowEmpty bool
+	// AmendHead pins the commit shown to the user. AllowPushed confirms
+	// rewriting that particular published commit.
+	AmendHead   string
+	AllowPushed bool
+}
+
+var ErrCommitChanged = errors.New("gitx: the selected commit is no longer HEAD")
+
+func (r *Repo) checkAmend(ctx context.Context, options CommitOptions) error {
+	if !options.Amend {
+		return nil
+	}
+	head, err := r.head(ctx)
+	if err != nil {
+		return err
+	}
+	if options.AmendHead != "" && head != options.AmendHead {
+		return ErrCommitChanged
+	}
+	if options.AllowPushed && options.AmendHead == head {
+		return nil
+	}
+	branch, err := r.currentBranchRef(ctx)
+	if err != nil {
+		return err
+	}
+	return r.checkUnpushed(ctx, branch, head)
 }
 
 // Commit records the selected changes using msg as the commit message.
@@ -31,6 +58,9 @@ func (r *Repo) Commit(ctx context.Context, msg string, options CommitOptions) er
 		args = append(args, "--allow-empty")
 	}
 	return r.write(ctx, func() error {
+		if err := r.checkAmend(ctx, options); err != nil {
+			return err
+		}
 		out, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(msg)}, args...)
 		if err != nil {
 			return r.commitFailure(ctx, out, err)
@@ -69,10 +99,26 @@ func (r *Repo) LastCommit(ctx context.Context) (Commit, error) {
 // UndoLastCommit moves HEAD back one commit and preserves staged changes.
 // A detached HEAD at the root commit cannot be moved back.
 func (r *Repo) UndoLastCommit(ctx context.Context) error {
+	return r.undoLastCommit(ctx, "")
+}
+
+// UndoLastCommitAt is the history-row action. Only the commit that the user
+// confirmed may move, and its tree changes stay staged.
+func (r *Repo) UndoLastCommitAt(ctx context.Context, expected string) error {
+	if !validObjectID(expected) {
+		return ErrCommitChanged
+	}
+	return r.undoLastCommit(ctx, expected)
+}
+
+func (r *Repo) undoLastCommit(ctx context.Context, expected string) error {
 	return r.write(ctx, func() error {
 		head, err := r.head(ctx)
 		if err != nil {
 			return err
+		}
+		if expected != "" && head != expected {
+			return ErrCommitChanged
 		}
 		branch, err := r.currentBranchRef(ctx)
 		if err != nil {
@@ -86,6 +132,26 @@ func (r *Repo) UndoLastCommit(ctx context.Context) error {
 			return err
 		}
 		if hasParent {
+			if expected != "" {
+				if err := r.checkNoGitOperation(ctx); err != nil {
+					return err
+				}
+				unmerged, err := r.run(ctx, "ls-files", "--unmerged", "-z")
+				if err != nil {
+					return err
+				}
+				if len(unmerged) > 0 {
+					return ErrUnresolved
+				}
+				parent, err := r.resolveRevision(ctx, head+"^1", "^{commit}")
+				if err != nil {
+					return err
+				}
+				// Compare-and-swap HEAD and record the previous tip together.
+				updates := "update HEAD " + parent + " " + head + "\nupdate ORIG_HEAD " + head + "\n"
+				_, err = r.runWith(ctx, commandOptions{stdin: strings.NewReader(updates)}, "update-ref", "-m", "reset: moving to "+parent, "--stdin")
+				return err
+			}
 			_, err = r.run(ctx, "reset", "--soft", "HEAD~1")
 			return err
 		}

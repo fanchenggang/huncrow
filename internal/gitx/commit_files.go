@@ -36,6 +36,9 @@ func (r *Repo) commitFiles(ctx context.Context, paths []string, msg string, opti
 	if err != nil {
 		return err
 	}
+	if err := r.checkAmend(ctx, options); err != nil {
+		return err
+	}
 	messageFile, err := storeCommitMessage(msg)
 	if err != nil {
 		return err
