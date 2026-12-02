@@ -1,10 +1,58 @@
 package gitx
 
 import (
+	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestLogECMAScript(t *testing.T) {
+	r := newTestRepo(t)
+	repoGit(t, r, "commit", "--allow-empty", "-m", "work", "-m", "工单：1212\n合并🚀\nKK")
+	for _, tc := range []struct {
+		pattern        string
+		sensitive, hit bool
+	}{
+		{"(?<=工单：)(?<n>\\p{Decimal_Number}+)\\k<n>", true, true},
+		{"^\\p{Script=Han}+🚀$", true, true},
+		{"^(k)\\1$", false, true},
+		{"^(k)\\1$", true, false},
+		{"(?<!工单：)1212", false, false},
+	} {
+		opts := LogOptions{Scope: LogHead, Filter: LogFilter{Query: tc.pattern, Regex: true, CaseSensitive: tc.sensitive}}
+		got, err := r.Log(t.Context(), opts)
+		if err != nil || (len(got.Commits) == 1) != tc.hit {
+			t.Errorf("pattern %q, sensitive %t: %d commits, %v", tc.pattern, tc.sensitive, len(got.Commits), err)
+		}
+	}
+	for _, pattern := range []string{"(", "\\1", "\\A", "(?i)", "(?>x)", strings.Repeat("🚀", 101), strings.Repeat(" ", 201)} {
+		f := LogFilter{Query: pattern, Regex: true}
+		if f.ValidateQuery() == nil {
+			t.Errorf("accepted invalid ECMAScript pattern %q", pattern)
+		}
+	}
+	if err := (LogFilter{Query: strings.Repeat("🚀", 100), Regex: true}).ValidateQuery(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLogECMAScriptDeadlineAndCancellation(t *testing.T) {
+	r := newTestRepo(t)
+	repoGit(t, r, "commit", "--allow-empty", "-m", strings.Repeat("a", 70)+"!")
+	opts := LogOptions{Scope: LogHead, Filter: LogFilter{Regex: true, Query: "^(a|aa)+$"}}
+	ctx, cancel := context.WithTimeout(t.Context(), 350*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err := r.Log(ctx, opts); !errors.Is(err, context.DeadlineExceeded) || time.Since(start) > time.Second {
+		t.Fatalf("cancel: %v in %s", err, time.Since(start))
+	}
+	if _, err := r.Log(t.Context(), opts); !errors.Is(err, ErrLogRegexTimeout) {
+		t.Fatalf("batch deadline: %v", err)
+	}
+}
 
 func TestLogFilters(t *testing.T) {
 	repo := newTestRepo(t)

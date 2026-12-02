@@ -10,11 +10,15 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+	"unicode/utf16"
+
+	"github.com/dlclark/regexp2/v2"
 )
 
 // LogFilter restricts a history walk. Treat the slices as immutable while in use.
 // Query searches messages, author names and emails. Hex queries of at least four
-// characters also match a commit ID prefix. Regex uses Go regular expressions.
+// characters also match a commit ID prefix. Regex uses ECMAScript Unicode and multiline modes.
 type LogFilter struct {
 	Query                            string
 	Regex, CaseSensitive             bool
@@ -34,22 +38,51 @@ type LogCursor struct {
 }
 
 const logFormat = "--format=format:%H%x1f%h%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%D%x1f%s"
-const logSearchChunk = 512
+const logSearchChunk = 2000
 const logScanBudget = 20000
+const logRegexTimeout = 2 * time.Second
+
+var ErrLogRegexTimeout = errors.New("gitx: regular expression search timed out")
 
 // Log reads one page in topological order by default. Pass Next as Cursor to
 // resume a search, including when an individual scan budget yielded no matches.
 func (r *Repo) Log(ctx context.Context, opts LogOptions) (LogResult, error) {
+	if err := ctx.Err(); err != nil {
+		return LogResult{}, err
+	}
+	match, err := opts.Filter.matcher()
+	if err != nil {
+		return LogResult{}, err
+	}
+	opts.Filter.Query = strings.TrimSpace(opts.Filter.Query)
+	if match == nil || match.pattern == nil {
+		return r.logPage(ctx, opts, match)
+	}
+	// The engine bounds backtracking by time. A canceled caller can leave
+	// immediately while the in-flight match finishes within its batch budget.
+	opts.Filter.Branches = slices.Clone(opts.Filter.Branches)
+	opts.Filter.Authors = slices.Clone(opts.Filter.Authors)
+	type result struct {
+		page LogResult
+		err  error
+	}
+	done := make(chan result, 1)
+	go func() { page, err := r.logPage(ctx, opts, match); done <- result{page, err} }()
+	select {
+	case <-ctx.Done():
+		return LogResult{}, ctx.Err()
+	case v := <-done:
+		return v.page, v.err
+	}
+}
+
+func (r *Repo) logPage(ctx context.Context, opts LogOptions, match *logTextMatcher) (LogResult, error) {
 	limit := opts.Limit
 	if limit <= 0 {
 		limit = defaultLogLimit
 	}
 	filter := opts.Filter
-	filter.Query = strings.TrimSpace(filter.Query)
-	match, err := filter.matcher()
-	if err != nil {
-		return LogResult{}, err
-	}
+	var err error
 	var cursor LogCursor
 	if opts.Cursor != nil {
 		cursor = *opts.Cursor
@@ -78,7 +111,11 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions) (LogResult, error) {
 			return LogResult{}, err
 		}
 		var count int
+		deadline := time.Now().Add(logRegexTimeout)
 		for len(out) != 0 {
+			if err := ctx.Err(); err != nil {
+				return LogResult{}, err
+			}
 			var header, message []byte
 			header, out, _ = bytes.Cut(out, []byte{0})
 			if match != nil {
@@ -88,7 +125,11 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions) (LogResult, error) {
 			if err != nil {
 				return LogResult{}, err
 			}
-			if match == nil || match(commit, message) {
+			hit, err := match.test(commit, message, deadline)
+			if err != nil {
+				return LogResult{}, err
+			}
+			if hit {
 				if len(page.Commits) == limit {
 					page.HasMore, page.Next = true, &cursor
 					return page, nil
@@ -173,33 +214,130 @@ var logHashQuery = regexp.MustCompile("^[a-fA-F0-9]{4,64}$")
 
 // ValidateQuery checks the query using the same matching rules as Log.
 func (f LogFilter) ValidateQuery() error {
-	f.Query = strings.TrimSpace(f.Query)
 	_, err := f.matcher()
 	return err
 }
 
-func (f LogFilter) matcher() (func(LogCommit, []byte) bool, error) {
+type logTextMatcher struct {
+	query, hashPrefix string
+	caseSensitive     bool
+	pattern           *regexp2.Regexp
+}
+
+func (f LogFilter) matcher() (*logTextMatcher, error) {
+	const maxQueryLength = 200
+	length := 0
+	for _, c := range f.Query {
+		length += utf16.RuneLen(c)
+		if length > maxQueryLength {
+			return nil, errors.New("gitx: log query exceeds 200 UTF-16 code units")
+		}
+	}
+	f.Query = strings.TrimSpace(f.Query)
 	if f.Query == "" {
 		return nil, nil
 	}
-	expression := f.Query
+	m := &logTextMatcher{query: f.Query, caseSensitive: f.CaseSensitive}
+	if logHashQuery.MatchString(f.Query) {
+		m.hashPrefix = strings.ToLower(f.Query)
+	}
 	if !f.Regex {
-		expression = regexp.QuoteMeta(expression)
+		if !f.CaseSensitive {
+			m.query = strings.ToLower(m.query)
+		}
+		return m, nil
 	}
-	flags := "(?m)"
+	if !jsLogSyntax(f.Query) {
+		return nil, errors.New("gitx: invalid ECMAScript log expression")
+	}
+	flags := regexp2.ECMAScript | regexp2.Unicode | regexp2.Multiline
 	if !f.CaseSensitive {
-		flags = "(?im)"
+		flags |= regexp2.IgnoreCase
 	}
-	pattern, err := regexp.Compile(flags + expression)
+	pattern, err := regexp2.Compile(f.Query, flags)
 	if err != nil {
 		return nil, fmt.Errorf("gitx: invalid log expression: %w", err)
 	}
-	prefix := ""
-	if logHashQuery.MatchString(f.Query) {
-		prefix = strings.ToLower(f.Query)
+	m.pattern = pattern
+	return m, nil
+}
+
+// regexp2 also recognizes .NET anchors and group extensions in ECMAScript
+// mode. Exclude those forms while leaving escaped text and character classes alone.
+func jsLogSyntax(pattern string) bool {
+	inClass := false
+	for i := 0; i < len(pattern); i++ {
+		switch pattern[i] {
+		case '\\':
+			i++
+			if i < len(pattern) && strings.ContainsRune("AGZz", rune(pattern[i])) {
+				return false
+			}
+		case '[':
+			inClass = true
+		case ']':
+			inClass = false
+		case '(':
+			if inClass || i+2 >= len(pattern) || pattern[i+1] != '?' {
+				continue
+			}
+			rest := pattern[i+2:]
+			switch rest[0] {
+			case ':', '!', '=':
+			case '<':
+				if end := strings.IndexByte(rest, '>'); end >= 0 && !strings.HasPrefix(rest, "<!") && !strings.HasPrefix(rest, "<=") && strings.Contains(rest[:end], "-") {
+					return false
+				}
+			default:
+				// ECMAScript scoped modifiers support i, m and s, e.g. (?im-s:...).
+				flags, _, ok := strings.Cut(rest, ":")
+				if !ok || !validJSLogModifiers(flags) {
+					return false
+				}
+			}
+		}
 	}
-	return func(c LogCommit, message []byte) bool {
-		return (prefix != "" && strings.HasPrefix(c.Hash, prefix)) || pattern.Match(message) ||
-			pattern.MatchString(c.Author) || pattern.MatchString(c.Email)
-	}, nil
+	return true
+}
+
+func validJSLogModifiers(flags string) bool {
+	if flags == "" || flags[len(flags)-1] == '-' {
+		return false
+	}
+	for i, c := range flags {
+		if !strings.ContainsRune("ims-", c) || strings.ContainsRune(flags[:i], c) {
+			return false
+		}
+	}
+	return true
+}
+
+func (m *logTextMatcher) test(c LogCommit, message []byte, deadline time.Time) (bool, error) {
+	if m == nil || m.hashPrefix != "" && strings.HasPrefix(c.Hash, m.hashPrefix) {
+		return true, nil
+	}
+	for _, value := range []string{string(message), c.Author, c.Email} {
+		if m.pattern == nil {
+			if !m.caseSensitive {
+				value = strings.ToLower(value)
+			}
+			if strings.Contains(value, m.query) {
+				return true, nil
+			}
+			continue
+		}
+		timeLeft := time.Until(deadline)
+		if timeLeft <= 0 {
+			return false, ErrLogRegexTimeout
+		}
+		m.pattern.MatchTimeout = timeLeft
+		hit, err := m.pattern.MatchString(value)
+		if errors.Is(err, regexp2.ErrMatchTimeout) || time.Now().After(deadline) {
+			return false, ErrLogRegexTimeout
+		}
+		if err != nil || hit {
+			return hit, err
+		}
+	}
+	return false, nil
 }
