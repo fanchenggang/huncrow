@@ -9,6 +9,7 @@ import (
 
 // CommandRecord describes a completed command. Snapshot returns caller-owned argv slices.
 type CommandRecord struct {
+	ID                               uint64 // Monotonic within this log, in completion order.
 	At                               time.Time
 	Dir                              string
 	Args                             []string
@@ -26,6 +27,7 @@ type CommandLog struct {
 	mu         sync.Mutex
 	ring       []CommandRecord
 	next, size int
+	lastID     uint64
 	listeners  map[chan struct{}]struct{}
 }
 
@@ -58,9 +60,15 @@ func (l *CommandLog) Subscribe() (<-chan struct{}, func()) {
 func (l *CommandLog) Snapshot() []CommandRecord {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	out := make([]CommandRecord, l.size)
+	return l.snapshotAfter(0)
+}
+
+// snapshotAfter requires the log lock and returns caller-owned records.
+func (l *CommandLog) snapshotAfter(after uint64) []CommandRecord {
+	count := int(min(l.lastID-min(after, l.lastID), uint64(l.size)))
+	out := make([]CommandRecord, count)
 	for i := range out {
-		entry := l.ring[(l.next-l.size+len(l.ring)+i)%len(l.ring)]
+		entry := l.ring[(l.next-count+len(l.ring)+i)%len(l.ring)]
 		entry.Args = slices.Clone(entry.Args)
 		out[i] = entry
 	}
@@ -72,6 +80,8 @@ func (l *CommandLog) record(r CommandRecord) {
 	r.Dir = limitedText(redactGitText(r.Dir), 1024)
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.lastID++
+	r.ID = l.lastID
 	l.ring[l.next] = r
 	l.next = (l.next + 1) % len(l.ring)
 	l.size = min(l.size+1, len(l.ring))
@@ -96,6 +106,8 @@ func commandLogArgs(args []string) []string {
 		case hideNext:
 			arg = "***"
 			hideNext = false
+		case arg == "-c" && i+1 < len(args) && args[i+1] == "core.quotepath=false":
+			// Huncrow injects this public setting for every command.
 		case arg == "-c" || arg == "-m" || arg == "--message" || arg == "--config-env":
 			hideNext = true
 		case arg == "config":
