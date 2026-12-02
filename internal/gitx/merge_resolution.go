@@ -193,6 +193,25 @@ func (r *Repo) applyMerge(ctx context.Context, f MergeFile, result string, prese
 		if _, err := r.checkMergeVersion(ctx, f); err != nil {
 			return err
 		}
+		// Let Git run both directions of the path's attribute conversion before
+		// publishing anything. This includes autocrlf and working-tree-encoding.
+		out, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(result)}, "hash-object", "-w", "--stdin", "--path="+f.Path)
+		if err != nil {
+			return err
+		}
+		oid := strings.TrimSpace(string(out))
+		if !validObjectID(oid) {
+			return errors.New("gitx: invalid resolution blob")
+		}
+		disk, err := r.runWith(ctx, commandOptions{outputLimit: 4 * mergeResultLimit}, "cat-file", "--filters", "--path="+f.Path, oid)
+		if err != nil {
+			return err
+		}
+		indexArgs := []string{"--literal-pathspecs", "ls-files", "--stage", "-z", "--", f.Path}
+		previous, err := r.run(ctx, indexArgs...)
+		if err != nil {
+			return err
+		}
 		root, err := os.OpenRoot(r.root)
 		if err != nil {
 			return err
@@ -208,12 +227,43 @@ func (r *Repo) applyMerge(ctx context.Context, f MergeFile, result string, prese
 		if f.Ours.Mode == "100755" {
 			perm = 0755
 		}
-		_, err = fsutil.WriteRootAtomic(parent, filepath.Base(name), []byte(result), fsutil.AtomicWriteOptions{Perm: perm, BeforeCommit: func() error { _, err := r.checkMergeVersion(ctx, f); return err }})
-		if err != nil {
+		// Stage only after the worktree replacement is ready. A locked index
+		// then leaves the worktree intact. A failed publish restores this
+		// path's former stages without disturbing unrelated index entries.
+		var stageAttempted, staged bool
+		written, err := fsutil.WriteRootAtomic(parent, filepath.Base(name), disk, fsutil.AtomicWriteOptions{Perm: perm, BeforeCommit: func() error {
+			if staged {
+				return nil
+			}
+			if _, err := r.checkMergeVersion(ctx, f); err != nil {
+				return err
+			}
+			stageAttempted = true
+			_, err := r.run(ctx, "update-index", "--add", "--cacheinfo", f.Ours.Mode, oid, f.Path)
+			staged = err == nil
 			return err
-		}
-		if _, err = r.run(ctx, "--literal-pathspecs", "add", "--", f.Path); err != nil {
-			return fmt.Errorf("gitx: result saved to working tree; staging failed: %w", err)
+		}})
+		if err != nil {
+			if stageAttempted {
+				if current, statErr := parent.Lstat(filepath.Base(name)); statErr == nil && written != nil && os.SameFile(current, written) {
+					// Publication succeeded; only post-publish cleanup failed.
+					return err
+				}
+				recoverCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+				defer cancel()
+				actual, readErr := r.run(recoverCtx, indexArgs...)
+				if readErr == nil && bytes.Equal(actual, previous) {
+					return err
+				}
+				want := f.Ours.Mode + " " + oid + " 0\t" + f.Path + "\x00"
+				if readErr != nil || string(actual) != want {
+					return errors.Join(err, readErr, ErrConflictChanged)
+				}
+				remove := "0 " + strings.Repeat("0", len(oid)) + "\t" + f.Path + "\x00"
+				_, restoreErr := r.runWith(recoverCtx, commandOptions{stdin: bytes.NewReader(append([]byte(remove), previous...))}, "update-index", "-z", "--index-info")
+				return errors.Join(err, restoreErr)
+			}
+			return err
 		}
 		_, _ = r.run(ctx, "update-ref", "-d", draftRef(f.Path))
 		return nil

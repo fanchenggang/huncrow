@@ -51,11 +51,18 @@ func (r *Repo) FormatPatch(ctx context.Context, ids []string) (CommitPatch, erro
 		if err != nil {
 			return CommitPatch{}, err
 		}
-		subject, err := r.run(ctx, "log", "-1", "--no-show-signature", "--format=%s", id, "--")
-		if err != nil {
-			return CommitPatch{}, err
+		var subject string
+		if len(ids) == 1 {
+			out, err := r.runWith(ctx, commandOptions{outputLimit: PatchMaxBytes}, "log", "-1", "--no-show-signature", "--format=%s", id, "--")
+			if errors.Is(err, ErrGitOutputTooLarge) {
+				return CommitPatch{}, ErrPatchTooLarge
+			}
+			if err != nil {
+				return CommitPatch{}, err
+			}
+			subject = strings.TrimSpace(string(out))
 		}
-		selected = append(selected, item{id, strings.TrimSpace(string(subject)), depth})
+		selected = append(selected, item{id, subject, depth})
 	}
 	sort.SliceStable(selected, func(i, j int) bool { return selected[i].depth < selected[j].depth })
 	var patch bytes.Buffer
@@ -64,7 +71,13 @@ func (r *Repo) FormatPatch(ctx context.Context, ids []string) (CommitPatch, erro
 		if len(selected) > 1 {
 			flags = append(flags, fmt.Sprintf("--subject-prefix=PATCH %d/%d", i+1, len(selected)))
 		}
-		out, err := r.run(ctx, append(flags, "-1", "--root", c.sha, "--")...)
+		remaining := PatchMaxBytes - patch.Len()
+		// A zero limit disables the runner's bound. Allow one byte of lookahead
+		// for an empty commit when the previous patches fit the limit exactly.
+		out, err := r.runWith(ctx, commandOptions{outputLimit: max(1, remaining)}, append(flags, "-1", "--root", c.sha, "--")...)
+		if errors.Is(err, ErrGitOutputTooLarge) || len(out) > remaining {
+			return CommitPatch{}, ErrPatchTooLarge
+		}
 		if err != nil {
 			return CommitPatch{}, err
 		}
@@ -94,7 +107,7 @@ type PatchPreview struct {
 
 var mailboxSeparator = regexp.MustCompile("(?m)^From (?:[0-9a-f]{40}|[0-9a-f]{64}) Mon Sep 17 00:00:00 2001(?:\\r)?$")
 
-// PatchMaxBytes is the maximum input size for the native patch form.
+// PatchMaxBytes bounds both imported patches and the entire exported mailbox.
 const PatchMaxBytes = 8 << 20
 
 var ErrPatchTooLarge = errors.New("gitx: patch exceeds 8 MiB")

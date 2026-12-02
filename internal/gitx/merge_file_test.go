@@ -128,6 +128,100 @@ func TestMergeFileDraftApplyReview(t *testing.T) {
 	}
 }
 
+func TestMergeApplyConvertsAndKeepsConflictOnFailure(t *testing.T) {
+	r, _ := startTestConflict(t, "merge")
+	ctx := t.Context()
+	repoGit(t, r, "config", "core.autocrlf", "true")
+	f, err := r.MergeFile(ctx, conflictTestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := func() string { return string(repoGit(t, r, "ls-files", "--stage", "-z")) }
+	disk := func() string {
+		b, err := os.ReadFile(filepath.Join(r.Root(), conflictTestPath))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	const result = "résolu\nsecond line\nlast"
+	beforeIndex, beforeWork := index(), disk()
+	lock := filepath.Join(r.GitDir(), "index.lock")
+	if err := os.WriteFile(lock, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.ApplyMerge(ctx, f, result); err == nil {
+		t.Fatal("accepted a locked index")
+	}
+	if err := os.Remove(lock); err != nil {
+		t.Fatal(err)
+	}
+	if beforeWork != disk() || beforeIndex != index() {
+		t.Fatal("locked index left a partial merge result")
+	}
+	attrs := filepath.Join(r.GitDir(), "info", "attributes")
+	if err := os.WriteFile(attrs, []byte("*.txt filter=required-test\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	repoGit(t, r, "config", "filter.required-test.clean", "cat")
+	repoGit(t, r, "config", "filter.required-test.smudge", "false")
+	repoGit(t, r, "config", "filter.required-test.required", "true")
+	if err := r.ApplyMerge(ctx, f, result); err == nil {
+		t.Fatal("accepted a failing required smudge filter")
+	}
+	if beforeWork != disk() || beforeIndex != index() {
+		t.Fatal("failed smudge modified worktree or index")
+	}
+	if err := os.Remove(attrs); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.ApplyMerge(ctx, f, result); err != nil {
+		t.Fatal(err)
+	}
+	if got := disk(); got != strings.ReplaceAll(result, "\n", "\r\n") {
+		t.Fatalf("worktree = %q", got)
+	}
+	if got := string(repoGit(t, r, "show", ":"+conflictTestPath)); got != result {
+		t.Fatalf("index = %q", got)
+	}
+	resolved, err := r.MergeFile(ctx, conflictTestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.UnresolveConflict(ctx, resolved); err != nil {
+		t.Fatal(err)
+	}
+	if index() != beforeIndex {
+		t.Fatal("resolve-undo did not retain original stages")
+	}
+}
+
+func TestMergeApplyRestoresIndexOnWorktreeRace(t *testing.T) {
+	r, _ := startTestConflict(t, "merge")
+	ctx := t.Context()
+	f, err := r.MergeFile(ctx, conflictTestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An external editor changes the target after update-index has staged the
+	// result but before its atomic worktree publication. Keep the editor's
+	// bytes and restore exactly the unresolved stages.
+	hook := filepath.Join(r.GitDir(), "hooks", "post-index-change")
+	const external = "external edit"
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\nprintf 'external edit' > 'folder/f [1].txt'\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	before := repoGit(t, r, "ls-files", "-s", "-z")
+	err = r.ApplyMerge(ctx, f, "resolved\n")
+	got, readErr := os.ReadFile(filepath.Join(r.Root(), conflictTestPath))
+	if err == nil || readErr != nil || string(got) != external {
+		t.Fatalf("concurrent edit was lost: %q, %v, apply %v", got, readErr, err)
+	}
+	if got := repoGit(t, r, "ls-files", "-s", "-z"); !bytes.Equal(got, before) {
+		t.Fatalf("unmerged stages changed: %q, want %q", got, before)
+	}
+}
+
 func TestMergeWorktreeTextAndLegacyProgress(t *testing.T) {
 	r, _ := startTestConflict(t, "merge")
 	ctx := t.Context()
