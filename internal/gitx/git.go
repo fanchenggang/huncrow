@@ -183,34 +183,66 @@ func (r *Repo) GitDir() string { return r.gitDir }
 // CommonDir returns the absolute directory holding shared Git refs and objects.
 func (r *Repo) CommonDir() string { return r.commonDir }
 
-// Keys exist only while a writer owns a lock. Closing its channel wakes callers
-// which have been waiting for the same repository's shared Git directory.
-var repoWriters sync.Map // map[string]chan struct{}
+type writeQueue struct {
+	slot  chan struct{}
+	count int
+}
 
-func (r *Repo) write(ctx context.Context, fn func() error) error {
+var repoWriters = struct {
+	sync.Mutex
+	queues map[string]*writeQueue
+}{queues: make(map[string]*writeQueue)}
+
+func (r *Repo) writeKey() string {
 	key := r.commonDir
 	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
 		key = strings.ToLower(key)
 	}
-	done := make(chan struct{})
-	for {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		previous, loaded := repoWriters.LoadOrStore(key, done)
-		if !loaded {
-			defer func() {
-				repoWriters.Delete(key)
-				close(done)
-			}()
-			return fn()
-		}
-		select {
-		case <-previous.(chan struct{}):
-		case <-ctx.Done():
-			return ctx.Err()
-		}
+	return key
+}
+
+// PendingWrites counts running and queued writes across this repository's
+// linked worktrees. It never waits for a Git command to finish.
+func (r *Repo) PendingWrites() int {
+	repoWriters.Lock()
+	defer repoWriters.Unlock()
+	if queue := repoWriters.queues[r.writeKey()]; queue != nil {
+		return queue.count
 	}
+	return 0
+}
+
+func (r *Repo) write(ctx context.Context, fn func() error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	key := r.writeKey()
+	repoWriters.Lock()
+	queue := repoWriters.queues[key]
+	if queue == nil {
+		queue = &writeQueue{slot: make(chan struct{}, 1)}
+		repoWriters.queues[key] = queue
+	}
+	queue.count++
+	repoWriters.Unlock()
+	defer func() {
+		repoWriters.Lock()
+		queue.count--
+		if queue.count == 0 {
+			delete(repoWriters.queues, key)
+		}
+		repoWriters.Unlock()
+	}()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case queue.slot <- struct{}{}:
+		defer func() { <-queue.slot }()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return fn()
 }
 
 type commandOptions struct {

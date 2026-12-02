@@ -12,9 +12,10 @@ import (
 // WorkbenchStatus is a caller-owned display snapshot. StashCount is -1 when unavailable.
 type WorkbenchStatus struct {
 	Status
-	Operation  OperationState
-	StashCount int
-	Truncated  bool
+	Operation     OperationState
+	StashCount    int
+	PendingWrites int
+	Truncated     bool
 }
 
 // WorkbenchStatus reads a bounded display list together with operation, progress and stash facts.
@@ -40,6 +41,7 @@ func (r *Repo) WorkbenchStatus(ctx context.Context, limit int) (s WorkbenchStatu
 	if err == nil {
 		s.StashCount = bytes.Count(raw, []byte{'\n'})
 	}
+	s.PendingWrites = r.PendingWrites()
 	return s, ctx.Err()
 }
 
