@@ -1,6 +1,7 @@
 package gitx
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,7 +36,13 @@ func TestAddToVCSAndPinnedBranchDeletion(t *testing.T) {
 	repoGit(t, r, "commit", "-m", "second")
 	second := readLastCommit(t, r)
 	repoGit(t, r, "branch", "side")
-	if err := r.DeleteBranchAt(ctx, "side", true, first.Hash); err == nil {
+	if err := r.CreateBranch(ctx, "side", "", true); !errors.Is(err, ErrBranchExists) {
+		t.Fatal(err)
+	}
+	if err := r.RenameBranch(ctx, "side", "main"); !errors.Is(err, ErrBranchExists) {
+		t.Fatal(err)
+	}
+	if err := r.DeleteBranchAt(ctx, "side", true, first.Hash); !errors.Is(err, ErrBranchChanged) {
 		t.Fatal("deleted stale branch")
 	}
 	if got := strings.TrimSpace(string(repoGit(t, r, "rev-parse", "side"))); got != second.Hash {

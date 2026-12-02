@@ -157,7 +157,19 @@ func (r *Repo) CreateBranch(ctx context.Context, name, from string, checkout boo
 		args = append(args, from)
 	}
 	return r.write(ctx, func() error {
-		_, err := r.run(ctx, args...)
+		exists, err := r.branchExists(ctx, localBranchPrefix+name)
+		if err != nil {
+			return err
+		}
+		if exists {
+			return fmt.Errorf("%w: %s", ErrBranchExists, name)
+		}
+		if checkout {
+			if err := r.checkNoGitOperation(ctx); err != nil {
+				return err
+			}
+		}
+		_, err = r.run(ctx, args...)
 		if checkout {
 			return localChangesError(err)
 		}

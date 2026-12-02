@@ -10,6 +10,8 @@ import (
 
 // ErrNotMerged indicates a branch cannot be deleted without force.
 var ErrNotMerged = errors.New("gitx: the branch is not fully merged")
+var ErrBranchExists = errors.New("gitx: branch already exists")
+var ErrBranchChanged = errors.New("gitx: branch changed since confirmation")
 
 // RecentBranches returns up to n local branches visited in HEAD's reflog,
 // newest first, excluding the current branch and branches that no longer exist.
@@ -76,6 +78,15 @@ func (r *Repo) RenameBranch(ctx context.Context, old, new string) error {
 		return err
 	}
 	return r.write(ctx, func() error {
+		if old != new {
+			exists, err := r.branchExists(ctx, localBranchPrefix+new)
+			if err != nil {
+				return err
+			}
+			if exists {
+				return fmt.Errorf("%w: %s", ErrBranchExists, new)
+			}
+		}
 		_, err := r.run(ctx, "branch", "-m", "--", old, new)
 		return err
 	})
@@ -110,7 +121,7 @@ func (r *Repo) DeleteBranchAt(ctx context.Context, name string, force bool, expe
 				return err
 			}
 			if actual != expected {
-				return errors.New("gitx: branch tip changed since confirmation")
+				return fmt.Errorf("%w: %s", ErrBranchChanged, name)
 			}
 		}
 		flag := "-d"
