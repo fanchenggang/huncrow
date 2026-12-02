@@ -200,7 +200,7 @@ func (r *Repo) ReadDiff(ctx context.Context, q DiffQuery) (DiffFile, error) {
 	}
 	if d.OldOID == "" && q.OrigPath == "" && (q.Scope == "staged" || q.Scope == "commit") {
 		oldPath, err = r.originalDiffPath(ctx, e, q.Path)
-		if errors.Is(err, ErrDiffTooLarge) {
+		if errors.Is(err, ErrGitOutputTooLarge) {
 			d.TruncatedReason = "bytes"
 			return d, nil
 		}

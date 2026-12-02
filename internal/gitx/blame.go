@@ -37,6 +37,7 @@ type BlamePage struct {
 	Commits                 map[string]BlameCommit
 	Binary, TooLarge        bool
 	Unavailable             string
+	TerminalArgs            []string // Suggested argv when TooLarge prevents native display.
 }
 
 const blameMaxBytes = 8 << 20
@@ -64,6 +65,13 @@ func (r *Repo) Blame(ctx context.Context, name, rev string, start, limit int) (B
 		}
 	}
 	data, err := r.blameContent(ctx, name, &page)
+	if err == nil && page.TooLarge {
+		page.TerminalArgs = []string{"git", "blame"}
+		if page.Revision != "" {
+			page.TerminalArgs = append(page.TerminalArgs, page.Revision)
+		}
+		page.TerminalArgs = append(page.TerminalArgs, "--", name)
+	}
 	if err != nil || page.Unavailable != "" || page.TooLarge {
 		return page, err
 	}
@@ -83,7 +91,7 @@ func (r *Repo) Blame(ctx context.Context, name, rev string, start, limit int) (B
 	}
 	count := min(limit, page.TotalLines-page.Start+1)
 	args := []string{"--literal-pathspecs", "blame", "--line-porcelain", "--root", "--no-textconv", "-L", fmt.Sprintf("%d,+%d", page.Start, count)}
-	var opts commandOptions
+	opts := commandOptions{outputLimit: 64 << 20}
 	if rev == "" {
 		opts.stdin = bytes.NewReader(data)
 		args = append(args, "--contents", "-")
@@ -129,11 +137,7 @@ func (r *Repo) blameContent(ctx context.Context, name string, page *BlamePage) (
 			page.Unavailable = "missing"
 			return nil, nil
 		}
-		size, err := r.run(ctx, "cat-file", "-s", oid)
-		if err != nil {
-			return nil, err
-		}
-		n, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64)
+		n, err := r.blobSize(ctx, oid)
 		if err != nil {
 			return nil, err
 		}
@@ -141,7 +145,7 @@ func (r *Repo) blameContent(ctx context.Context, name string, page *BlamePage) (
 			page.TooLarge = true
 			return nil, nil
 		}
-		return r.run(ctx, "cat-file", "blob", oid)
+		return r.runWith(ctx, commandOptions{outputLimit: blameMaxBytes}, "cat-file", "blob", oid)
 	}
 	root, err := os.OpenRoot(r.root)
 	if err != nil {

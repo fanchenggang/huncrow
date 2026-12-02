@@ -23,13 +23,14 @@ import (
 )
 
 var (
-	ErrGitMissing   = errors.New("gitx: git is not installed")
-	ErrGitTooOld    = errors.New("gitx: git 2.25 or newer is required")
-	ErrNotRepo      = errors.New("gitx: not a git repository")
-	ErrLocked       = errors.New("gitx: the repository is locked by another git process")
-	ErrAuthRequired = errors.New("gitx: authentication required")
-	ErrPushed       = errors.New("gitx: the last commit has been pushed")
-	ErrNoCommits    = errors.New("gitx: the repository has no commits")
+	ErrGitMissing        = errors.New("gitx: git is not installed")
+	ErrGitTooOld         = errors.New("gitx: git 2.25 or newer is required")
+	ErrNotRepo           = errors.New("gitx: not a git repository")
+	ErrLocked            = errors.New("gitx: the repository is locked by another git process")
+	ErrAuthRequired      = errors.New("gitx: authentication required")
+	ErrPushed            = errors.New("gitx: the last commit has been pushed")
+	ErrNoCommits         = errors.New("gitx: the repository has no commits")
+	ErrGitOutputTooLarge = errors.New("gitx: command output exceeds its byte limit")
 )
 
 // Git describes an executable and the environment in which it runs. Treat its
@@ -270,7 +271,7 @@ func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...s
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		return nil, ErrDiffTooLarge
+		return nil, ErrGitOutputTooLarge
 	}
 	if err != nil {
 		return stdout.Bytes(), commandFailure(ctx, err, stderr.buffer.String())

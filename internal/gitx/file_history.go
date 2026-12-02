@@ -32,6 +32,8 @@ type FileHistoryPage struct {
 	FollowedRename bool
 }
 
+const historyOutputLimit = 16 << 20
+
 func historyPageSize(limit int) int {
 	if limit <= 0 {
 		return defaultLogLimit
@@ -71,7 +73,7 @@ func (r *Repo) FileHistory(ctx context.Context, name, rev string, skip, limit in
 	// An explicit NUL after the header separates arbitrary subject bytes from
 	// diff metadata. Git -z terminates every raw and numstat pathname with NUL.
 	format := strings.Replace(logFormat, "--format=format:", "--format=tformat:", 1) + "%x00"
-	out, err := r.run(ctx, "--literal-pathspecs", "log", "--follow", "--find-renames", "--raw", "--numstat", "--no-ext-diff", "--no-textconv", "--no-show-signature", "--decorate=full", "-z", format,
+	out, err := r.runWith(ctx, commandOptions{outputLimit: historyOutputLimit}, "--literal-pathspecs", "log", "--follow", "--find-renames", "--raw", "--numstat", "--no-ext-diff", "--no-textconv", "--no-show-signature", "--decorate=full", "-z", format,
 		"-n", strconv.Itoa(limit+1), "--skip="+strconv.Itoa(skip), head, "--", name)
 	if err != nil {
 		return FileHistoryPage{}, err
