@@ -38,7 +38,8 @@ type Git struct {
 	Path, Version string
 	Env           []string
 	// Commands optionally records completed invocations for the workbench console.
-	Commands *CommandLog
+	Commands   *CommandLog
+	executable fs.FileInfo
 }
 
 // Detect finds Git and checks that it meets the minimum supported version.
@@ -57,8 +58,11 @@ func DetectContext(ctx context.Context, env []string, path string) (Git, error) 
 	} else if path, err = fsutil.Abs(path); err != nil {
 		return Git{}, err
 	}
-	git := Git{Path: path, Env: slices.Clone(env)}
-	out, err := git.run(ctx, "", commandOptions{}, "--version")
+	return (Git{Path: path, Env: slices.Clone(env)}).probe(ctx, "")
+}
+
+func (git Git) probe(ctx context.Context, dir string) (Git, error) {
+	out, err := git.run(ctx, dir, commandOptions{}, "--version")
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, exec.ErrNotFound) {
 		return Git{}, fmt.Errorf("%w: %w", ErrGitMissing, err)
 	}
@@ -217,6 +221,9 @@ func (r *Repo) runWith(ctx context.Context, opts commandOptions, args ...string)
 }
 
 func (g Git) run(ctx context.Context, dir string, opts commandOptions, args ...string) ([]byte, error) {
+	if err := g.validateExecutable(); err != nil {
+		return nil, err
+	}
 	cmd := exec.CommandContext(ctx, g.Path, append([]string{"-c", "core.quotepath=false"}, args...)...)
 	cmd.Dir = dir
 	cmd.Env = slices.Concat(g.Env, []string{

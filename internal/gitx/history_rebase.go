@@ -43,12 +43,7 @@ func (r *Repo) PlanRebase(ctx context.Context, base string) (RebasePlan, error) 
 		return p, err
 	}
 	p.Branch = strings.TrimPrefix(branch, localBranchPrefix)
-	v := strings.Split(r.git.Version, ".")
-	if len(v) >= 2 {
-		major, _ := strconv.Atoi(v[0])
-		minor, _ := strconv.Atoi(v[1])
-		p.SupportsUpdateRefs = major > 2 || major == 2 && minor >= 38
-	}
+	p.SupportsUpdateRefs = r.git.Capabilities().UpdateRefs
 	if p.Branch == "" {
 		p.Blocked = "detached"
 		return p, nil

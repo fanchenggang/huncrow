@@ -119,6 +119,9 @@ func (r *Repo) mergeShelfFile(ctx context.Context, f, now shelfFile) (shelfWrite
 		w.Conflict = true
 		return w, nil
 	}
+	if !r.git.Capabilities().MergeFileObjectID {
+		return w, errors.New("gitx: three-way unshelve requires Git 2.43 or newer")
+	}
 	base := f.Base.OID
 	if base == "" {
 		raw, err := r.run(ctx, "hash-object", "-w", "--stdin")
