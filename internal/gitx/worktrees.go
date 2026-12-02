@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,6 +27,41 @@ type WorktreeAddOptions struct {
 	CreateBranch             bool
 }
 
+var worktreePathSeparator = regexp.MustCompile(`[^a-zA-Z0-9_.-]+`)
+
+// DefaultWorktreePath suggests a repository-relative directory for a branch.
+func DefaultWorktreePath(branch string) string {
+	if branch == "" {
+		return ""
+	}
+	return ".worktrees/" + worktreePathSeparator.ReplaceAllString(branch, "-")
+}
+
+// WithBranch updates an automatically suggested directory while preserving
+// a manually edited destination. Its receiver is a value snapshot.
+func (o WorktreeAddOptions) WithBranch(branch string) WorktreeAddOptions {
+	if o.Path == "" || o.Path == DefaultWorktreePath(o.Branch) {
+		o.Path = DefaultWorktreePath(branch)
+	}
+	o.Branch = branch
+	return o
+}
+
+// RemoveBlockReason identifies protected rows before opening the confirmation.
+func (t Worktree) RemoveBlockReason() string {
+	switch {
+	case t.Main || t.Bare:
+		return "main-worktree"
+	case t.Current:
+		return "current-worktree"
+	case t.Locked:
+		return "worktree-locked"
+	default:
+		return ""
+	}
+}
+
+var ErrWorktreeDirty = errors.New("gitx: worktree has modified or untracked files")
 var ErrWorktreeChanged = errors.New("gitx: worktree changed since selection")
 var ErrWorktreeProtected = errors.New("gitx: worktree is main, current, bare or locked")
 
@@ -247,7 +283,7 @@ func (r *Repo) RemoveWorktree(ctx context.Context, selected Worktree, force bool
 			if !fsutil.EqualPath(tree.Path, selected.Path) {
 				continue
 			}
-			if tree.Main || tree.Current || tree.Bare || tree.Locked {
+			if tree.RemoveBlockReason() != "" {
 				return ErrWorktreeProtected
 			}
 			if tree.Head != selected.Head || tree.Branch != selected.Branch {
@@ -258,6 +294,12 @@ func (r *Repo) RemoveWorktree(ctx context.Context, selected Worktree, force bool
 				args = append(args, "--force")
 			}
 			_, err = r.run(ctx, append(args, "--", tree.Path)...)
+			if err != nil && !force {
+				output := strings.ToLower(stashStderr(err))
+				if strings.Contains(output, "contains modified or untracked files") || strings.Contains(output, "is dirty") {
+					return errors.Join(ErrWorktreeDirty, err)
+				}
+			}
 			return err
 		}
 		return fmt.Errorf("%w: %s", ErrWorktreeChanged, selected.Path)
