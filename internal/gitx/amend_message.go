@@ -66,7 +66,10 @@ func (r *Repo) AmendMessage(ctx context.Context, expectedHead, message string, a
 		if err = r.checkFileCommitOperation(status); err != nil {
 			return err
 		}
-		_, err = r.runWith(ctx, commandOptions{stdin: strings.NewReader(message)}, "commit", "--amend", "--only", "-F", "-")
-		return err
+		out, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(message)}, "commit", "--amend", "--only", "-F", "-")
+		if err != nil {
+			return r.commitFailure(ctx, out, err)
+		}
+		return nil
 	})
 }

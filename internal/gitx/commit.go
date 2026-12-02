@@ -31,8 +31,11 @@ func (r *Repo) Commit(ctx context.Context, msg string, options CommitOptions) er
 		args = append(args, "--allow-empty")
 	}
 	return r.write(ctx, func() error {
-		_, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(msg)}, args...)
-		return err
+		out, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(msg)}, args...)
+		if err != nil {
+			return r.commitFailure(ctx, out, err)
+		}
+		return nil
 	})
 }
 

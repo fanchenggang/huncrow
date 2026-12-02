@@ -129,8 +129,11 @@ func commitSelection(files []FileStatus, paths []string) ([]string, []string, er
 
 func (r *Repo) runCommitPaths(ctx context.Context, paths []string, args ...string) error {
 	cmd := append([]string{"--literal-pathspecs"}, args...)
-	_, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(strings.Join(paths, "\x00") + "\x00")},
+	out, err := r.runWith(ctx, commandOptions{stdin: strings.NewReader(strings.Join(paths, "\x00") + "\x00")},
 		append(cmd, "--pathspec-from-file=-", "--pathspec-file-nul")...)
+	if err != nil && args[0] == "commit" {
+		return r.commitFailure(ctx, out, err)
+	}
 	return err
 }
 
