@@ -7724,6 +7724,22 @@ func (msgs Messages) GitMergeChunkTheirs() string {
 	return Catalog.Format(msgs.locale, "gitMergeChunkTheirs", nil)
 }
 
+// GitMergeDraftDifferent says "Saved edits differ from the current result or no longer align with its chunks."
+// in the language the app shows.
+//
+// Git workbench action or field: Saved edits differ from the current result
+// or no longer align with its chunks..
+func GitMergeDraftDifferent() string { return In(i18n.Locale()).GitMergeDraftDifferent() }
+
+// GitMergeDraftDifferent says "Saved edits differ from the current result or no longer align with its chunks."
+// in the language of msgs.
+//
+// Git workbench action or field: Saved edits differ from the current result
+// or no longer align with its chunks..
+func (msgs Messages) GitMergeDraftDifferent() string {
+	return Catalog.Format(msgs.locale, "gitMergeDraftDifferent", nil)
+}
+
 // GitCommitMessage says "Commit message"
 // in the language the app shows.
 //

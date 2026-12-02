@@ -18,6 +18,7 @@ import (
 )
 
 type mergeWorkspace struct {
+	top                        map[*editor.State]int
 	file                       gitx.MergeFile
 	model                      gitx.MergeEditor
 	base, ours, theirs, result *editor.State
@@ -43,7 +44,7 @@ func (w *Workbench) openMergeFile(name string) {
 		m := &mergeWorkspace{file: f, index: -1}
 		res.merge = m
 		if f.Editable() {
-			m.model, err = gitx.NewMergeEditor(f)
+			m.model, err = r.OpenMergeEditor(ctx, f)
 			if err != nil {
 				return res, err
 			}
@@ -69,6 +70,7 @@ func (m *mergeWorkspace) initialize() {
 	m.theirs = m.editorState(m.file.Theirs.Text, locales.GitMergeTheirs(), true)
 	m.base = m.editorState(m.file.Base.Text, locales.GitMergeBase(), true)
 	m.result = m.editorState(m.model.Draft.Result, locales.GitMergeResult(), m.file.Resolved)
+	m.top = map[*editor.State]int{}
 	m.version = m.result.Buffer.Version()
 	m.navigate(m.index)
 }
@@ -189,6 +191,9 @@ func (w *Workbench) mergeWorkspaceView(c *ui.Context, p *theme.Palette, t *docTa
 			}
 		})
 	})
+	if m.model.DraftDiffers || m.model.DraftUnaligned {
+		ui.Text(c, locales.GitMergeDraftDifferent()).FontSize(theme.FontCaption).TextColor(p.Text2)
+	}
 	if f.DraftStale {
 		ui.Text(c, locales.GitMergeStale()).FontSize(theme.FontCaption).TextColor(p.Text2)
 	}
@@ -223,7 +228,19 @@ func (w *Workbench) mergeWorkspaceView(c *ui.Context, p *theme.Palette, t *docTa
 				ui.Text(c, st.Label).Padding(theme.Space4, theme.Space8).TextColor(p.Text2).FontSize(theme.FontCaption)
 				st.Theme = w.editorTheme(p)
 				st.Font = w.codeFont()
-				editor.View(c.Key(st.Label), st).Grow(1).MinHeight(0).MinWidth(0)
+				view := editor.View(c.Key(st.Label), st).Grow(1).MinHeight(0).MinWidth(0)
+				top, _ := st.VisibleLines()
+				prev, known := m.top[st]
+				m.top[st] = top
+				if known && prev != top && view.Hovered() {
+					names := map[*editor.State]string{m.ours: "ours", m.theirs: "theirs", m.result: "result", m.base: "base"}
+					from := m.model.LineRanges(names[st])
+					for _, other := range states {
+						if other != st {
+							other.ScrollTo(int(gitx.MapMergeLine(from, m.model.LineRanges(names[other]), float64(top))))
+						}
+					}
+				}
 			})
 		}
 	})

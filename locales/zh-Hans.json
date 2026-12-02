@@ -541,6 +541,7 @@
   "gitMergeRedo": "重做合并编辑",
   "gitMergeChunkOurs": "用我方替换当前块",
   "gitMergeChunkTheirs": "用对方替换当前块",
+  "gitMergeDraftDifferent": "保存的编辑与当前结果不同，或已无法与变更块对齐。",
   "gitCommitMessage": "提交信息",
   "gitCommitFiles": "提交 {count} 个文件",
   "gitCommitAll": "全部提交（{count} 个文件）",
