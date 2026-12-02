@@ -13,44 +13,47 @@ import (
 // CommitFiles commits the working-tree contents of the selected repository-relative
 // paths, including both sides of staged renames. Other index entries are preserved.
 func (r *Repo) CommitFiles(ctx context.Context, paths []string, msg string, options CommitOptions) error {
+	return r.write(ctx, func() error { return r.commitFiles(ctx, paths, msg, options) })
+}
+
+// commitFiles requires the writer; history operations may combine it with rebase.
+func (r *Repo) commitFiles(ctx context.Context, paths []string, msg string, options CommitOptions) error {
 	if len(paths) == 0 || options.All {
 		return errors.New("gitx: a file commit requires an explicit selection")
 	}
-	return r.write(ctx, func() error {
-		status, err := r.commitFileStatus(ctx)
-		if err != nil {
+	status, err := r.commitFileStatus(ctx)
+	if err != nil {
+		return err
+	}
+	if err := r.checkFileCommitOperation(status); err != nil {
+		return err
+	}
+	selected, untracked, err := commitSelection(status.Files, paths)
+	if err != nil {
+		return err
+	}
+	if len(untracked) > 0 {
+		if err := r.runCommitPaths(ctx, untracked, "add", "--intent-to-add"); err != nil {
 			return err
 		}
-		if err := r.checkFileCommitOperation(status); err != nil {
-			return err
-		}
-		selected, untracked, err := commitSelection(status.Files, paths)
-		if err != nil {
-			return err
-		}
-		if len(untracked) > 0 {
-			if err := r.runCommitPaths(ctx, untracked, "add", "--intent-to-add"); err != nil {
-				return err
-			}
-		}
-		args := []string{"commit", "--only", "-m", msg}
-		if options.Amend {
-			args = append(args, "--amend")
-		}
-		if options.Signoff {
-			args = append(args, "--signoff")
-		}
-		if options.AllowEmpty {
-			args = append(args, "--allow-empty")
-		}
-		err = r.runCommitPaths(ctx, selected, args...)
-		if err == nil || len(untracked) == 0 {
-			return err
-		}
-		restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
-		defer cancel()
-		return errors.Join(err, r.removeCommitIntents(restoreCtx, untracked))
-	})
+	}
+	args := []string{"commit", "--only", "-m", msg}
+	if options.Amend {
+		args = append(args, "--amend")
+	}
+	if options.Signoff {
+		args = append(args, "--signoff")
+	}
+	if options.AllowEmpty {
+		args = append(args, "--allow-empty")
+	}
+	err = r.runCommitPaths(ctx, selected, args...)
+	if err == nil || len(untracked) == 0 {
+		return err
+	}
+	restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	return errors.Join(err, r.removeCommitIntents(restoreCtx, untracked))
 }
 
 func (r *Repo) commitFileStatus(ctx context.Context) (Status, error) {
