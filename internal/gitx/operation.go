@@ -188,8 +188,9 @@ func (r *Repo) ControlOperation(ctx context.Context, expected OperationState, ac
 
 // CommitMerge records the completed merge using a user-supplied message.
 func (r *Repo) CommitMerge(ctx context.Context, expected OperationState, message string) error {
-	if strings.TrimSpace(message) == "" {
-		return errors.New("gitx: empty merge message")
+	message, err := workbenchMessage(message)
+	if err != nil {
+		return err
 	}
 	return r.finishOperation(ctx, expected, "commit", message)
 }

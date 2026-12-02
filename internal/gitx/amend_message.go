@@ -45,6 +45,10 @@ func (r *Repo) PreviewAmend(ctx context.Context) (AmendPreview, error) {
 
 // AmendMessage changes only the supplied HEAD's message. A published HEAD requires confirmation.
 func (r *Repo) AmendMessage(ctx context.Context, expectedHead, message string, allowPushed bool) error {
+	message, err := workbenchMessage(message)
+	if err != nil {
+		return err
+	}
 	return r.write(ctx, func() error {
 		p, err := r.PreviewAmend(ctx)
 		if err != nil {

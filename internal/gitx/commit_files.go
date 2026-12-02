@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 
 	"strings"
 	"time"
@@ -20,6 +21,10 @@ func (r *Repo) commitFiles(ctx context.Context, paths []string, msg string, opti
 	if len(paths) == 0 || options.All {
 		return errors.New("gitx: a file commit requires an explicit selection")
 	}
+	msg, err := workbenchMessage(msg)
+	if err != nil {
+		return err
+	}
 	status, err := r.commitFileStatus(ctx)
 	if err != nil {
 		return err
@@ -31,12 +36,17 @@ func (r *Repo) commitFiles(ctx context.Context, paths []string, msg string, opti
 	if err != nil {
 		return err
 	}
+	messageFile, err := storeCommitMessage(msg)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(messageFile)
 	if len(untracked) > 0 {
 		if err := r.runCommitPaths(ctx, untracked, "add", "--intent-to-add"); err != nil {
 			return err
 		}
 	}
-	args := []string{"commit", "--only", "-m", msg}
+	args := []string{"commit", "--only", "-F", messageFile}
 	if options.Amend {
 		args = append(args, "--amend")
 	}
