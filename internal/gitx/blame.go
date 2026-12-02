@@ -3,6 +3,7 @@ package gitx
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -38,6 +39,14 @@ type BlamePage struct {
 	Binary, TooLarge        bool
 	Unavailable             string
 	TerminalArgs            []string // Suggested argv when TooLarge prevents native display.
+	path                    string
+	snapshot                blameSnapshot
+}
+
+type blameSnapshot struct {
+	base    string
+	content [sha256.Size]byte
+	shallow [sha256.Size]byte
 }
 
 const blameMaxBytes = 8 << 20
@@ -46,7 +55,21 @@ const blameMaxLines = 2000
 // Blame annotates lines starting at start (1-based). Zero start or limit selects
 // the default. An empty revision includes uncommitted working-tree changes.
 func (r *Repo) Blame(ctx context.Context, name, rev string, start, limit int) (BlamePage, error) {
-	page := BlamePage{}
+	return r.blamePage(ctx, name, rev, start, limit, nil)
+}
+
+// ContinueBlame reads the next page for the same file and repository. If the
+// working text, HEAD, or shallow history changed, Start is 1 and the caller
+// must replace the displayed rows. Historical views remain pinned to Revision.
+func (r *Repo) ContinueBlame(ctx context.Context, previous BlamePage, limit int) (BlamePage, error) {
+	if previous.Next == 0 {
+		return BlamePage{}, errors.New("gitx: no next blame page")
+	}
+	return r.blamePage(ctx, previous.path, previous.Revision, previous.Next, limit, &previous.snapshot)
+}
+
+func (r *Repo) blamePage(ctx context.Context, name, rev string, start, limit int, previous *blameSnapshot) (BlamePage, error) {
+	page := BlamePage{path: name}
 	if err := r.validateHistoryPath(name); err != nil {
 		return page, err
 	}
@@ -60,9 +83,15 @@ func (r *Repo) Blame(ctx context.Context, name, rev string, start, limit int) (B
 	var err error
 	if rev != "" {
 		page.Revision, err = r.resolveRevision(ctx, rev, "^{commit}")
-		if err != nil {
-			return page, err
+		page.snapshot.base = page.Revision
+	} else {
+		page.snapshot.base, err = r.head(ctx)
+		if errors.Is(err, ErrNoCommits) {
+			err = nil
 		}
+	}
+	if err != nil {
+		return page, err
 	}
 	data, err := r.blameContent(ctx, name, &page)
 	if err == nil && page.TooLarge {
@@ -72,8 +101,24 @@ func (r *Repo) Blame(ctx context.Context, name, rev string, start, limit int) (B
 		}
 		page.TerminalArgs = append(page.TerminalArgs, "--", name)
 	}
+	if previous != nil && (page.Unavailable != "" || page.TooLarge) {
+		page.Start = 1
+	}
 	if err != nil || page.Unavailable != "" || page.TooLarge {
 		return page, err
+	}
+	// --root removes ordinary root boundaries. A shallow edge is still
+	// incomplete history and is marked explicitly in the shared shallow file.
+	shallow, err := os.ReadFile(filepath.Join(r.commonDir, "shallow"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return page, err
+	}
+	page.snapshot.shallow = sha256.Sum256(shallow)
+	if rev == "" {
+		page.snapshot.content = sha256.Sum256(data)
+	}
+	if previous != nil && *previous != page.snapshot {
+		page.Start = 1
 	}
 	if bytes.IndexByte(data, 0) >= 0 {
 		page.Binary = true
@@ -112,11 +157,15 @@ func (r *Repo) Blame(ctx context.Context, name, rev string, start, limit int) (B
 	if page.Start+count <= page.TotalLines {
 		page.Next = page.Start + count
 	}
-	// --root removes ordinary root boundaries. A shallow edge is still
-	// incomplete history and is marked explicitly in the shared shallow file.
-	shallow, err := os.ReadFile(filepath.Join(r.commonDir, "shallow"))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return page, err
+	if rev == "" {
+		// Git resolves the implicit parent of --contents itself.
+		head, err := r.head(ctx)
+		if err != nil {
+			return page, err
+		}
+		if head != page.snapshot.base {
+			return page, errors.New("gitx: HEAD changed while reading blame")
+		}
 	}
 	for _, hash := range strings.Fields(string(shallow)) {
 		if commit, ok := page.Commits[hash]; ok {
@@ -128,7 +177,7 @@ func (r *Repo) Blame(ctx context.Context, name, rev string, start, limit int) (B
 }
 
 func (r *Repo) blameContent(ctx context.Context, name string, page *BlamePage) ([]byte, error) {
-	oid, err := r.blameBlob(ctx, name, page.Revision)
+	oid, err := r.blameBlob(ctx, name, page.snapshot.base)
 	if err != nil {
 		return nil, err
 	}
@@ -184,14 +233,7 @@ func (r *Repo) blameContent(ctx context.Context, name string, page *BlamePage) (
 
 func (r *Repo) blameBlob(ctx context.Context, name, rev string) (string, error) {
 	if rev == "" {
-		head, err := r.head(ctx)
-		if errors.Is(err, ErrNoCommits) {
-			return "", nil
-		}
-		if err != nil {
-			return "", err
-		}
-		rev = head
+		return "", nil
 	}
 	out, err := r.run(ctx, "--literal-pathspecs", "ls-tree", "-z", "--full-tree", rev, "--", name)
 	if err != nil {

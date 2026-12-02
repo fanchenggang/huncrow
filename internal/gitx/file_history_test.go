@@ -87,6 +87,59 @@ func TestBlameLimitsAndMissing(t *testing.T) {
 	}
 }
 
+func TestBlameContinuationUsesTheSameSnapshot(t *testing.T) {
+	repo := newTestRepo(t)
+	ctx := t.Context()
+	const name = "notes.txt"
+	const original = "one\ntwo\nthree\nfour\n"
+	putGitFile(t, repo, name, original)
+	repoGit(t, repo, "add", "--", name)
+	first := commitEmptyBranchTest(t, repo, "original")
+	working, err := repo.Blame(ctx, name, "", 1, 2)
+	if err != nil || working.Next != 3 {
+		t.Fatalf("first page: %+v, %v", working, err)
+	}
+	history, err := repo.Blame(ctx, name, "HEAD", 1, 2)
+	if err != nil || history.Revision != first {
+		t.Fatalf("historical first page: %+v, %v", history, err)
+	}
+	next, err := repo.ContinueBlame(ctx, working, 2)
+	if err != nil || next.Start != 3 || next.Next != 0 || next.Lines[0].Text != "three" {
+		t.Fatalf("unchanged: %+v, %v", next, err)
+	}
+	if _, err := repo.ContinueBlame(ctx, next, 2); err == nil {
+		t.Fatal("accepted continuation past last page")
+	}
+	// The size and line count stay constant, only the earlier page changes.
+	putGitFile(t, repo, name, "ONE\ntwo\nthree\nfour\n")
+	next, err = repo.ContinueBlame(ctx, working, 2)
+	if err != nil || next.Start != 1 || next.Lines[0].Text != "ONE" || !next.Commits[next.Lines[0].Hash].Uncommitted {
+		t.Fatalf("edited: %+v, %v", next, err)
+	}
+	repoGit(t, repo, "add", "--", name)
+	second := commitEmptyBranchTest(t, repo, "commit same working bytes")
+	next, err = repo.ContinueBlame(ctx, next, 2)
+	if err != nil || next.Start != 1 || next.Lines[0].Hash != second {
+		t.Fatalf("attribution changed: %+v, %v", next, err)
+	}
+	putGitFile(t, repo, name, "short\n")
+	next, err = repo.ContinueBlame(ctx, next, 2)
+	if err != nil || next.Start != 1 || next.TotalLines != 1 || next.Next != 0 {
+		t.Fatalf("shortened: %+v, %v", next, err)
+	}
+	next, err = repo.ContinueBlame(ctx, history, 2)
+	if err != nil || next.Start != 3 || next.Revision != first || next.Lines[0].Hash != first {
+		t.Fatalf("pinned revision: %+v, %v", next, err)
+	}
+	if err := os.Remove(filepath.Join(repo.Root(), name)); err != nil {
+		t.Fatal(err)
+	}
+	next, err = repo.ContinueBlame(ctx, working, 2)
+	if err != nil || next.Start != 1 || next.Unavailable != "missing" {
+		t.Fatalf("removed: %+v, %v", next, err)
+	}
+}
+
 func TestBlameShallowBoundary(t *testing.T) {
 	repo := newTestRepo(t)
 	putGitFile(t, repo, "file", "original\n")
