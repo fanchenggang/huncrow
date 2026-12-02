@@ -77,8 +77,12 @@ func (w *Workbench) gitGraphHeader(c *ui.Context, p *theme.Palette) {
 		})
 		toggle.OnClick(func() { g.graphCollapsed = !g.graphCollapsed })
 
+		IconButton{Icon: icons.Search, Label: locales.GitHistoryFilters(), On: historyFilterActive(g.historyFilter)}.
+			Build(c.Key("git-graph-filter")).OnClick(w.openHistoryFilters)
 		scopeLabel := locales.GitGraphScopeAll()
-		if g.historyScope == gitx.LogHead {
+		if len(g.historyFilter.Branches) != 0 {
+			scopeLabel = locales.GitHistoryBranches()
+		} else if g.historyScope == gitx.LogHead {
 			scopeLabel = locales.GitGraphScopeCurrent()
 		}
 		scopeBtn := ui.ButtonBase(c.Key("git-graph-scope")).Height(theme.IconButtonSmall).
@@ -123,15 +127,22 @@ func (w *Workbench) gitGraphPane(c *ui.Context, p *theme.Palette, fixedH float32
 			ui.Column(c).Grow(1).MinHeight(0).Center().Padding(theme.Space8).Children(func() {
 				ui.Text(c, locales.GitGraphLoading()).FontSize(theme.FontCaption).TextColor(p.Text3).SingleLine()
 			})
-		case g.historyErr != "" && len(g.history) == 0:
+		case g.historyErr != "" && len(g.history) == 0 && !g.historyMore:
 			ui.Column(c).Grow(1).MinHeight(0).Center().Padding(theme.Space8).Children(func() {
 				ui.Text(c, g.historyErr).FontSize(theme.FontCaption).TextColor(p.Deleted).TextAlign(ui.Center)
 			})
-		case len(g.history) == 0:
+		case len(g.history) == 0 && !g.historyMore:
 			ui.Column(c).Grow(1).MinHeight(0).Center().Padding(theme.Space8).Children(func() {
-				ui.Text(c, locales.GitNoCommits()).FontSize(theme.FontCaption).TextColor(p.Text3).SingleLine()
+				label := locales.GitNoCommits()
+				if historyFilterActive(g.historyFilter) {
+					label = locales.GitHistoryNoMatches()
+				}
+				ui.Text(c, label).FontSize(theme.FontCaption).TextColor(p.Text3).SingleLine()
 			})
 		default:
+			if g.historyErr != "" {
+				ui.Text(c, g.historyErr).FontSize(theme.FontCaption).TextColor(p.Deleted)
+			}
 			w.gitGraphList(c, p)
 		}
 	})
@@ -218,11 +229,10 @@ func (w *Workbench) activateGitGraphRow(row gitGraphRow) {
 func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 	c := row.Context
 	g := &w.git
-	if idx < 0 || idx >= len(g.history) || idx >= len(g.historyGraph) {
+	if idx < 0 || idx >= len(g.history) {
 		return
 	}
 	cm := g.history[idx]
-	gr := g.historyGraph[idx]
 	expanded := g.expandedHash == cm.Hash
 	hovered := row.Hovered()
 
@@ -239,13 +249,19 @@ func (w *Workbench) gitCommitRow(row ui.ListRow, p *theme.Palette, idx int) {
 		e.Background(p.Hover)
 	}
 
-	graphW := theme.GitGraphPadLeft + float32(gr.MaxLane+1)*theme.GitGraphLaneWidth
 	primaryRef, hasPrimaryRef := primaryCommitRef(cm.Refs)
 
 	e.Children(func() {
-		ui.Box(c).Width(graphW).Height(theme.GitGraphRowHeight).Shrink(0).Draw(func(pt *ui.Painter, rect ui.Rect) {
-			drawCommitGraph(pt, rect, gr, p, rowBg)
-		})
+		if idx < len(g.historyGraph) {
+			gr := g.historyGraph[idx]
+			graphW := theme.GitGraphPadLeft + float32(gr.MaxLane+1)*theme.GitGraphLaneWidth
+			ui.Box(c).Width(graphW).Height(theme.GitGraphRowHeight).Shrink(0).Draw(func(pt *ui.Painter, rect ui.Rect) {
+				drawCommitGraph(pt, rect, gr, p, rowBg)
+			})
+		} else {
+			ui.Text(c, cm.Short).Padding(0, theme.Space4).Font(theme.CodeFont).FontSize(theme.FontCaption).
+				TextColor(p.Text3).Shrink(0)
+		}
 		subj := ui.Text(c, cm.Subject).FontSize(theme.FontUI).TextColor(p.Text).SingleLine().MinWidth(0).Shrink(1).Grow(1)
 		if expanded || row.Selected() {
 			subj.TextColor(p.AccentText)

@@ -169,6 +169,13 @@ func (f LogFilter) logArgs(search bool) []string {
 
 var logHashQuery = regexp.MustCompile("^[a-fA-F0-9]{4,64}$")
 
+// ValidateQuery checks the query using the same matching rules as Log.
+func (f LogFilter) ValidateQuery() error {
+	f.Query = strings.TrimSpace(f.Query)
+	_, err := f.matcher()
+	return err
+}
+
 func (f LogFilter) matcher() (func(LogCommit, []byte) bool, error) {
 	if f.Query == "" {
 		return nil, nil

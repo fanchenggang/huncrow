@@ -198,6 +198,10 @@ type gitState struct {
 
 	// Commit history graph state.
 	historyScope    gitx.LogScope
+	historyFilter   gitx.LogFilter
+	historyCursor   *gitx.LogCursor
+	historyCancel   context.CancelFunc
+	filterDialog    historyFilterDialog
 	history         []gitx.LogCommit
 	historyGraph    []gitx.GraphRow
 	historyMore     bool
@@ -413,6 +417,7 @@ func (w *Workbench) closeRepo() {
 	g.trackedList.ScrollTo(0, ui.Start)
 	g.untrackedList.ScrollTo(0, ui.Start)
 	g.splitInit = false
+	g.historyFilter, g.filterDialog, g.historyCursor, g.historyCancel = gitx.LogFilter{}, historyFilterDialog{}, nil, nil
 	g.historyGen++
 	g.history, g.historyGraph, g.graphRows = nil, nil, nil
 	g.historyMore, g.historyLoaded, g.historyLoading, g.historyMoreBusy = false, false, false, false
@@ -571,21 +576,24 @@ func (w *Workbench) loadGitHistory(reset bool) {
 	g.historyGen++
 	hGen := g.historyGen
 	scope := g.historyScope
-	skip := 0
+	if g.historyCancel != nil {
+		g.historyCancel()
+	}
+	queryCtx, cancel := context.WithCancel(ctx)
+	g.historyCancel = cancel
+	opts := gitx.LogOptions{Scope: scope, Limit: gitHistoryPageSize, Filter: g.historyFilter}
 	if reset {
 		g.historyLoading = true
 		g.historyMoreBusy = false
 		g.historyErr = ""
+		g.historyCursor = nil
 	} else {
 		g.historyMoreBusy = true
-		skip = len(g.history)
+		opts.Cursor = g.historyCursor
 	}
 	go func() {
-		res, err := repo.Log(ctx, gitx.LogOptions{
-			Scope: scope,
-			Skip:  skip,
-			Limit: gitHistoryPageSize,
-		})
+		defer cancel()
+		res, err := repo.Log(queryCtx, opts)
 		w.update(func() {
 			g := &w.git
 			if gen != g.gen || hGen != g.historyGen {
@@ -601,6 +609,7 @@ func (w *Workbench) loadGitHistory(reset bool) {
 				w.logf(outputGit, true, locales.OutputGitCommandFailed("log", gitMessage(err)))
 				return
 			}
+			g.historyCancel = nil
 			g.historyErr = ""
 			g.historyLoaded = true
 			if reset {
@@ -618,7 +627,11 @@ func (w *Workbench) loadGitHistory(reset bool) {
 				}
 			}
 			g.historyMore = res.HasMore
-			g.historyGraph = gitx.BuildGraph(g.history)
+			g.historyCursor = res.Next
+			g.historyGraph = nil
+			if !historyRowsFiltered(opts.Filter) {
+				g.historyGraph = gitx.BuildGraph(g.history)
+			}
 			if g.expandedHash != "" && !slices.ContainsFunc(g.history, func(c gitx.LogCommit) bool {
 				return c.Hash == g.expandedHash
 			}) {
@@ -639,8 +652,8 @@ func (w *Workbench) toggleHistoryScope() {
 	} else {
 		g.historyScope = gitx.LogAll
 	}
-	g.historyList.ScrollTo(0, ui.Start)
-	w.loadGitHistory(true)
+	g.historyFilter.Branches = nil
+	w.reloadHistorySelection()
 }
 
 // locateHeadCommit scrolls the history graph to the current HEAD commit.

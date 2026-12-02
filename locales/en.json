@@ -1941,6 +1941,50 @@
   "@gitGroupGraph": {
     "description": "Section heading for the Git commit history graph."
   },
+  "gitHistoryFilters": "Filter Commit History",
+  "@gitHistoryFilters": {
+    "description": "Open the native commit history filter form."
+  },
+  "gitHistoryQuery": "Message, author or commit hash",
+  "@gitHistoryQuery": {
+    "description": "Search query for viewing commit history."
+  },
+  "gitHistoryBranchLines": "Branches (one per line)",
+  "@gitHistoryBranchLines": {
+    "description": "Enter the starting branches for the Git history walk."
+  },
+  "gitHistoryAuthorLines": "Authors (one per line)",
+  "@gitHistoryAuthorLines": {
+    "description": "Enter literal author names or emails for filtering Git history."
+  },
+  "gitHistoryDateOrder": "Order by date",
+  "@gitHistoryDateOrder": {
+    "description": "Preserve topology while prioritizing commit dates."
+  },
+  "gitHistoryFirstParent": "Follow first parent",
+  "@gitHistoryFirstParent": {
+    "description": "Traverse only the first parent at merges."
+  },
+  "gitHistoryNoMerges": "Hide merge commits",
+  "@gitHistoryNoMerges": {
+    "description": "Filter merge commits from the result list."
+  },
+  "gitHistoryBranches": "Branches",
+  "@gitHistoryBranches": {
+    "description": "Graph scope indicator while specific branches are selected."
+  },
+  "gitHistoryNoMatches": "No matching commits",
+  "@gitHistoryNoMatches": {
+    "description": "Shown after completing a filtered history query with no results."
+  },
+  "gitHistoryClear": "Clear history filters",
+  "@gitHistoryClear": {
+    "description": "Clear all history filter fields and reload history."
+  },
+  "gitHistoryApply": "Apply filters",
+  "@gitHistoryApply": {
+    "description": "Apply the native history search fields."
+  },
   "gitGraphScopeAll": "All",
   "@gitGraphScopeAll": {
     "description": "Short label for showing commits from all branches in the Git graph."

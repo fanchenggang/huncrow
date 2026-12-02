@@ -5764,6 +5764,160 @@ func (msgs Messages) GitGroupGraph() string {
 	return Catalog.Format(msgs.locale, "gitGroupGraph", nil)
 }
 
+// GitHistoryFilters says "Filter Commit History"
+// in the language the app shows.
+//
+// Open the native commit history filter form.
+func GitHistoryFilters() string { return In(i18n.Locale()).GitHistoryFilters() }
+
+// GitHistoryFilters says "Filter Commit History"
+// in the language of msgs.
+//
+// Open the native commit history filter form.
+func (msgs Messages) GitHistoryFilters() string {
+	return Catalog.Format(msgs.locale, "gitHistoryFilters", nil)
+}
+
+// GitHistoryQuery says "Message, author or commit hash"
+// in the language the app shows.
+//
+// Search query for viewing commit history.
+func GitHistoryQuery() string { return In(i18n.Locale()).GitHistoryQuery() }
+
+// GitHistoryQuery says "Message, author or commit hash"
+// in the language of msgs.
+//
+// Search query for viewing commit history.
+func (msgs Messages) GitHistoryQuery() string {
+	return Catalog.Format(msgs.locale, "gitHistoryQuery", nil)
+}
+
+// GitHistoryBranchLines says "Branches (one per line)"
+// in the language the app shows.
+//
+// Enter the starting branches for the Git history walk.
+func GitHistoryBranchLines() string { return In(i18n.Locale()).GitHistoryBranchLines() }
+
+// GitHistoryBranchLines says "Branches (one per line)"
+// in the language of msgs.
+//
+// Enter the starting branches for the Git history walk.
+func (msgs Messages) GitHistoryBranchLines() string {
+	return Catalog.Format(msgs.locale, "gitHistoryBranchLines", nil)
+}
+
+// GitHistoryAuthorLines says "Authors (one per line)"
+// in the language the app shows.
+//
+// Enter literal author names or emails for filtering Git history.
+func GitHistoryAuthorLines() string { return In(i18n.Locale()).GitHistoryAuthorLines() }
+
+// GitHistoryAuthorLines says "Authors (one per line)"
+// in the language of msgs.
+//
+// Enter literal author names or emails for filtering Git history.
+func (msgs Messages) GitHistoryAuthorLines() string {
+	return Catalog.Format(msgs.locale, "gitHistoryAuthorLines", nil)
+}
+
+// GitHistoryDateOrder says "Order by date"
+// in the language the app shows.
+//
+// Preserve topology while prioritizing commit dates.
+func GitHistoryDateOrder() string { return In(i18n.Locale()).GitHistoryDateOrder() }
+
+// GitHistoryDateOrder says "Order by date"
+// in the language of msgs.
+//
+// Preserve topology while prioritizing commit dates.
+func (msgs Messages) GitHistoryDateOrder() string {
+	return Catalog.Format(msgs.locale, "gitHistoryDateOrder", nil)
+}
+
+// GitHistoryFirstParent says "Follow first parent"
+// in the language the app shows.
+//
+// Traverse only the first parent at merges.
+func GitHistoryFirstParent() string { return In(i18n.Locale()).GitHistoryFirstParent() }
+
+// GitHistoryFirstParent says "Follow first parent"
+// in the language of msgs.
+//
+// Traverse only the first parent at merges.
+func (msgs Messages) GitHistoryFirstParent() string {
+	return Catalog.Format(msgs.locale, "gitHistoryFirstParent", nil)
+}
+
+// GitHistoryNoMerges says "Hide merge commits"
+// in the language the app shows.
+//
+// Filter merge commits from the result list.
+func GitHistoryNoMerges() string { return In(i18n.Locale()).GitHistoryNoMerges() }
+
+// GitHistoryNoMerges says "Hide merge commits"
+// in the language of msgs.
+//
+// Filter merge commits from the result list.
+func (msgs Messages) GitHistoryNoMerges() string {
+	return Catalog.Format(msgs.locale, "gitHistoryNoMerges", nil)
+}
+
+// GitHistoryBranches says "Branches"
+// in the language the app shows.
+//
+// Graph scope indicator while specific branches are selected.
+func GitHistoryBranches() string { return In(i18n.Locale()).GitHistoryBranches() }
+
+// GitHistoryBranches says "Branches"
+// in the language of msgs.
+//
+// Graph scope indicator while specific branches are selected.
+func (msgs Messages) GitHistoryBranches() string {
+	return Catalog.Format(msgs.locale, "gitHistoryBranches", nil)
+}
+
+// GitHistoryNoMatches says "No matching commits"
+// in the language the app shows.
+//
+// Shown after completing a filtered history query with no results.
+func GitHistoryNoMatches() string { return In(i18n.Locale()).GitHistoryNoMatches() }
+
+// GitHistoryNoMatches says "No matching commits"
+// in the language of msgs.
+//
+// Shown after completing a filtered history query with no results.
+func (msgs Messages) GitHistoryNoMatches() string {
+	return Catalog.Format(msgs.locale, "gitHistoryNoMatches", nil)
+}
+
+// GitHistoryClear says "Clear history filters"
+// in the language the app shows.
+//
+// Clear all history filter fields and reload history.
+func GitHistoryClear() string { return In(i18n.Locale()).GitHistoryClear() }
+
+// GitHistoryClear says "Clear history filters"
+// in the language of msgs.
+//
+// Clear all history filter fields and reload history.
+func (msgs Messages) GitHistoryClear() string {
+	return Catalog.Format(msgs.locale, "gitHistoryClear", nil)
+}
+
+// GitHistoryApply says "Apply filters"
+// in the language the app shows.
+//
+// Apply the native history search fields.
+func GitHistoryApply() string { return In(i18n.Locale()).GitHistoryApply() }
+
+// GitHistoryApply says "Apply filters"
+// in the language of msgs.
+//
+// Apply the native history search fields.
+func (msgs Messages) GitHistoryApply() string {
+	return Catalog.Format(msgs.locale, "gitHistoryApply", nil)
+}
+
 // GitGraphScopeAll says "All"
 // in the language the app shows.
 //
