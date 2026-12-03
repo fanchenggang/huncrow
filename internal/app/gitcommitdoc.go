@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/Licoy/huncrow/internal/fileicons"
 	"github.com/Licoy/huncrow/internal/gitx"
 	"github.com/Licoy/huncrow/internal/icons"
 	"github.com/Licoy/huncrow/internal/theme"
@@ -132,6 +133,10 @@ func (w *Workbench) commitArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		w.setActiveGroup(t.group)
 		w.openRevisionDiff(diffCommit, row.parent.Hash, detail.Hash, detail.Short, row.file.CommitFile)
 	}
+	openParent := func(parent gitx.CommitParent) {
+		t.preview = false
+		w.openCommitTab(gitx.LogCommit{Hash: parent.Hash, Short: parent.Short, Subject: parent.Subject})
+	}
 	listTheme(c, p).Children(func() {
 		list := ui.List(c.Key("commit-details-files"), &d.list, len(rows)+1).Grow(1).MinHeight(0).Padding(theme.Space8, theme.ScrollbarGutter, theme.Space8, theme.Space8).Label(locales.GitOpenCommitDetails())
 		if list.Focused() && list.Shortcut(0, ui.KeyEnter) && *selected > 0 && *selected <= len(rows) {
@@ -140,7 +145,7 @@ func (w *Workbench) commitArea(c *ui.Context, p *theme.Palette, t *docTab) {
 		list.Rows(func(item ui.ListRow) {
 			rc := item.Context
 			if item.Index == 0 {
-				w.commitMetadata(rc, p, detail)
+				w.commitMetadata(rc, p, detail, openParent)
 				label, icon := locales.GitDirectoryView(), icons.FolderOpen
 				if d.tree {
 					label, icon = locales.GitFlatView(), icons.Files
@@ -169,12 +174,16 @@ func (w *Workbench) commitArea(c *ui.Context, p *theme.Palette, t *docTab) {
 					}
 					ui.Image(rc, icon).Size(theme.IconSmall, theme.IconSmall)
 				}
+				if row.file != nil {
+					ui.Image(rc, fileicons.Lookup(path.Base(row.file.Path), false, false)).Size(theme.FileIconSize, theme.FileIconSize).Shrink(0)
+				} else if row.parent.Hash == "" {
+					ui.Image(rc, fileicons.Lookup(row.title, true, !d.folded[row.key])).Size(theme.FileIconSize, theme.FileIconSize).Shrink(0)
+				}
 				ui.Text(rc, row.title).Grow(1).MinWidth(0).SingleLine().Tooltip(row.title).TextColor(color).FontSize(theme.FontUI)
 				ui.Text(rc, row.note).SingleLine().FontSize(theme.FontCaption).TextColor(p.Text2)
 				if row.file == nil && row.depth == 0 && row.parent.Hash != "" {
 					IconButton{Icon: icons.Commit, Label: locales.GitOpenParent()}.Build(rc.Key("parent")).OnClick(func() {
-						t.preview = false
-						w.openCommitTab(gitx.LogCommit{Hash: row.parent.Hash, Short: row.parent.Short, Subject: row.parent.Subject})
+						openParent(row.parent)
 					})
 				}
 			})
@@ -205,18 +214,19 @@ func (d *commitDoc) visibleRows() []commitDetailRow {
 	for _, group := range d.detail.ParentGroups {
 		parent := group.Parent
 		base := "parent:" + parent.Hash
-		title := locales.GitRootCommit()
-		if parent.Hash != "" {
-			title = parent.Short + " · " + parent.Subject
-		}
-		rows = append(rows, commitDetailRow{key: base, title: title, note: strconv.Itoa(len(group.Files)), parent: parent})
-		if d.folded[base] {
-			continue
+		fileDepth := 0
+		if len(d.detail.ParentGroups) > 1 {
+			title := parent.Short + " · " + parent.Subject
+			rows = append(rows, commitDetailRow{key: base, title: title, note: strconv.Itoa(len(group.Files)), parent: parent})
+			if d.folded[base] {
+				continue
+			}
+			fileDepth = 1
 		}
 		seen := map[string]bool{}
 		for i := range group.Files {
 			f := &group.Files[i]
-			depth := 1
+			depth := fileDepth
 			name := f.Path
 			hidden := false
 			if d.tree {
@@ -251,7 +261,7 @@ func (d *commitDoc) visibleRows() []commitDetailRow {
 	return rows
 }
 
-func (w *Workbench) commitMetadata(c *ui.Context, p *theme.Palette, d *gitx.CommitDetail) {
+func (w *Workbench) commitMetadata(c *ui.Context, p *theme.Palette, d *gitx.CommitDetail, openParent func(gitx.CommitParent)) {
 	ui.Column(c).Padding(theme.Space8).Gap(theme.Space6).AlignItems(ui.Stretch).Children(func() {
 		ui.Text(c, d.Subject).FontSize(theme.FontTitle).FontWeight(theme.WeightSemibold).TextColor(p.Text).Role(ui.RoleHeading)
 		ui.Row(c).Gap(theme.Space6).Children(func() {
@@ -277,6 +287,16 @@ func (w *Workbench) commitMetadata(c *ui.Context, p *theme.Palette, d *gitx.Comm
 		}
 		if d.Body != "" {
 			ui.Text(c, d.Body).FontSize(theme.FontBody).TextColor(p.Text)
+		}
+		if len(d.ParentGroups) == 1 && d.ParentGroups[0].Parent.Hash != "" {
+			parent := d.ParentGroups[0].Parent
+			label := locales.GitOpenParent() + " · " + parent.Short
+			link := ui.ButtonBase(c.Key("commit-parent")).AlignSelf(ui.Start).Role(ui.RoleLink).Label(label).Tooltip(parent.Subject).Cursor(ui.CursorPointer)
+			if link.Hovered() {
+				link.Background(p.Hover)
+			}
+			link.Children(func() { ui.Text(c, label).FontSize(theme.FontCaption).TextColor(p.AccentText) })
+			link.OnClick(func() { openParent(parent) })
 		}
 		summary := locales.GitCommitNoFiles()
 		if len(d.Files) > 0 {
