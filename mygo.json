@@ -7,7 +7,7 @@
   "i18n": { "dir": "locales", "source": "en" },
   "updates": {
     "publicKey": "va3k4k4PSlYv6FjvWuUDcK+g5tKq9c3ET3re+UJePgg=",
-    "github": "Licoy/huncrow"
+    "github": "fanchenggang/huncrow"
   },
   "macos": {
     "minimumSystemVersion": "13.0"
