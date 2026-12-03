@@ -468,7 +468,7 @@ func (w *Workbench) diffLoaded(t *docTab, s diffSides, buf *editor.Buffer) {
 	if wasPatch && d.st != nil {
 		d.st = &editor.DiffState{Layout: d.st.Layout, Inline: d.st.Inline, ExpandUnchanged: d.st.ExpandUnchanged, ScrollPastEnd: true}
 	}
-	lang := editor.LanguageFor(d.file)
+	lang := languageFor(d.file)
 	if d.st == nil {
 		d.st = &editor.DiffState{Old: editor.NewBuffer(s.old), ScrollPastEnd: true}
 		d.st.Old.SetLanguage(lang)

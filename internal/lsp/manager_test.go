@@ -100,7 +100,6 @@ func TestManagerStartupSyncAndFeatures(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		t.Fatal(err)
 	}
-	testFile(t, filepath.Join(root, "marker"))
 	testFile(t, filepath.Join(module, "marker"))
 	gate := filepath.Join(root, "initialize")
 	m, transcript := fakeManager(t, root, fakeConfig{

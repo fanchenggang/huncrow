@@ -3,6 +3,7 @@ package fsutil
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -56,5 +57,59 @@ func testPreservesACLAndStream(t *testing.T, rooted bool) {
 		(currentControl != originalControl && currentControl != originalControl|windows.SE_DACL_AUTO_INHERITED) {
 		t.Fatalf("DACL after replacing file = %q (control %#x), want %q (control %#x with optional AI addition)",
 			currentSDDL, currentControl, originalSDDL, originalControl)
+	}
+}
+
+func TestSetWindowsSecurityDropsUnassignableIdentity(t *testing.T) {
+	const (
+		owner = windows.OWNER_SECURITY_INFORMATION
+		group = windows.GROUP_SECURITY_INFORMATION
+		dacl  = windows.DACL_SECURITY_INFORMATION
+	)
+	tests := []struct {
+		name   string
+		reject map[windows.SECURITY_INFORMATION]error
+		want   []windows.SECURITY_INFORMATION
+		err    error
+	}{
+		{name: "assignable", want: []windows.SECURITY_INFORMATION{owner | group | dacl}},
+		{
+			name:   "owner",
+			reject: map[windows.SECURITY_INFORMATION]error{owner: windows.ERROR_INVALID_OWNER},
+			want:   []windows.SECURITY_INFORMATION{owner | group | dacl, group | dacl},
+		},
+		{
+			name: "owner and group",
+			reject: map[windows.SECURITY_INFORMATION]error{
+				owner: windows.ERROR_INVALID_OWNER, group: windows.ERROR_INVALID_PRIMARY_GROUP,
+			},
+			want: []windows.SECURITY_INFORMATION{owner | group | dacl, group | dacl, dacl},
+		},
+		{
+			name:   "other error",
+			reject: map[windows.SECURITY_INFORMATION]error{dacl: windows.ERROR_ACCESS_DENIED},
+			want:   []windows.SECURITY_INFORMATION{owner | group | dacl},
+			err:    windows.ERROR_ACCESS_DENIED,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var calls []windows.SECURITY_INFORMATION
+			err := setWindowsSecurity(owner|group|dacl, func(flags windows.SECURITY_INFORMATION) error {
+				calls = append(calls, flags)
+				for _, flag := range []windows.SECURITY_INFORMATION{owner, group, dacl} {
+					if flags&flag != 0 && tt.reject[flag] != nil {
+						return tt.reject[flag]
+					}
+				}
+				return nil
+			})
+			if err != tt.err {
+				t.Fatalf("err = %v, want %v", err, tt.err)
+			}
+			if !slices.Equal(calls, tt.want) {
+				t.Fatalf("calls = %#x, want %#x", calls, tt.want)
+			}
+		})
 	}
 }

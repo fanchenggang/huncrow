@@ -211,7 +211,28 @@ func copyWindowsSecurity(stage, original windows.Handle) error {
 	if label != nil {
 		flags |= windows.LABEL_SECURITY_INFORMATION
 	}
-	return windows.SetSecurityInfo(stage, windows.SE_FILE_OBJECT, flags, owner, group, dacl, label)
+	return setWindowsSecurity(flags, func(flags windows.SECURITY_INFORMATION) error {
+		return windows.SetSecurityInfo(stage, windows.SE_FILE_OBJECT, flags, owner, group, dacl, label)
+	})
+}
+
+// setWindowsSecurity applies flags with set. A token may only assign itself or
+// an owner-capable group as owner, so a file created by another account or by
+// an elevated process (owned by Administrators) cannot pass its owner on to a
+// non-elevated replacement. When the owner or primary group is rejected, the
+// staged file keeps the current identity and still receives the DACL and label.
+func setWindowsSecurity(flags windows.SECURITY_INFORMATION, set func(windows.SECURITY_INFORMATION) error) error {
+	for {
+		err := set(flags)
+		switch {
+		case flags&windows.OWNER_SECURITY_INFORMATION != 0 && errors.Is(err, windows.ERROR_INVALID_OWNER):
+			flags &^= windows.OWNER_SECURITY_INFORMATION
+		case flags&windows.GROUP_SECURITY_INFORMATION != 0 && errors.Is(err, windows.ERROR_INVALID_PRIMARY_GROUP):
+			flags &^= windows.GROUP_SECURITY_INFORMATION
+		default:
+			return err
+		}
+	}
 }
 
 func windowsSecurityFlags(source, stage *windows.SECURITY_DESCRIPTOR) (windows.SECURITY_INFORMATION, error) {

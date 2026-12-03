@@ -254,6 +254,16 @@ func TestServerRoot(t *testing.T) {
 	nested := filepath.Join(root, "a")
 	testFile(t, filepath.Join(nested, "marker"))
 	if got := serverRoot(root, file, markers); got != nested {
-		t.Errorf("nearest marker root = %q, want %q", got, nested)
+		t.Errorf("marker root = %q, want %q", got, nested)
+	}
+	// A module below another (a Maven module under its reactor) is served by
+	// the server of the outer one.
+	testFile(t, filepath.Join(root, "a", "b", "marker"))
+	if got := serverRoot(root, file, markers); got != nested {
+		t.Errorf("multi-module root = %q, want outermost %q", got, nested)
+	}
+	testFile(t, filepath.Join(root, "marker"))
+	if got := serverRoot(root, file, markers); got != root {
+		t.Errorf("root with marker at workspace = %q, want %q", got, root)
 	}
 }

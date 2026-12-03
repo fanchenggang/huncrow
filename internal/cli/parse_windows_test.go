@@ -23,3 +23,15 @@ func TestParseWindowsDrives(t *testing.T) {
 		t.Fatalf("Parse() = %#v, %v, want %#v", req, err, want)
 	}
 }
+
+// Explorer's folder background menu passes "%V\." so that the drive root
+// does not end its argument with an escaped quote.
+func TestParseWindowsExplorerFolder(t *testing.T) {
+	wd := t.TempDir()
+	volume := filepath.VolumeName(wd)
+	req, err := Parse([]string{"--", wd + `\.`, volume + `\\.`}, wd)
+	want := Request{Folders: []string{wd, volume + `\`}}
+	if err != nil || !reflect.DeepEqual(req, want) {
+		t.Fatalf("Parse() = %#v, %v, want %#v", req, err, want)
+	}
+}

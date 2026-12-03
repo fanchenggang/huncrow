@@ -51,10 +51,12 @@ func makeWindowTestApp(opts Options) *windowTestApp {
 	return a
 }
 
-func (w *windowTestWindow) Position() (int, int) { return w.opts.X, w.opts.Y }
-func (w *windowTestWindow) Show()                {}
-func (w *windowTestWindow) IsMinimized() bool    { return w.min }
-func (w *windowTestWindow) Invalidate()          { w.redraws++ }
+func (w *windowTestWindow) Bounds() mygo.Rectangle {
+	return mygo.Rectangle{X: w.opts.X, Y: w.opts.Y, Width: w.opts.Width, Height: w.opts.Height}
+}
+func (w *windowTestWindow) Show()             {}
+func (w *windowTestWindow) IsMinimized() bool { return w.min }
+func (w *windowTestWindow) Invalidate()       { w.redraws++ }
 
 func (w *windowTestWindow) Restore() {
 	w.min = false
@@ -319,6 +321,137 @@ func TestWindowShutdownUnsubscribes(t *testing.T) {
 	if localeOff != 1 || updates.change != nil || w.ctx.Err() == nil || invalidations != 1 {
 		t.Fatal("a closed window should cancel its watchers, unregister listeners and ignore an already queued notification")
 	}
+}
+
+func TestAppPlaceNewWindow(t *testing.T) {
+	primary := mygo.Display{
+		Primary:  true,
+		Bounds:   mygo.Rectangle{X: 0, Y: 0, Width: 1920, Height: 1080},
+		WorkArea: mygo.Rectangle{X: 0, Y: 0, Width: 1920, Height: 1032},
+	}
+	left := mygo.Display{
+		Bounds:   mygo.Rectangle{X: -1920, Y: 0, Width: 1920, Height: 1080},
+		WorkArea: mygo.Rectangle{X: -1920, Y: 0, Width: 1920, Height: 1032},
+	}
+
+	t.Run("minimized active window centers second window instead of cascading off-screen", func(t *testing.T) {
+		a := makeWindowTestApp(Options{})
+		a.displays = func() []mygo.Display { return []mygo.Display{primary} }
+		a.Start(cli.Request{Files: []cli.Target{{Path: "/a.txt"}}})
+		w1 := a.created[0]
+		w1.min = true
+		w1.opts.X, w1.opts.Y, w1.opts.Width, w1.opts.Height = -32000, -32000, 160, 28
+
+		a.Open(cli.Request{Files: []cli.Target{{Path: "/b.txt"}}})
+		if len(a.created) != 2 {
+			t.Fatalf("created %d windows, want 2", len(a.created))
+		}
+		w2 := a.created[1]
+		if w2.opts.X != 0 || w2.opts.Y != 0 {
+			t.Fatalf("second window placed at (%d, %d), want centered (0, 0)", w2.opts.X, w2.opts.Y)
+		}
+	})
+
+	t.Run("minimized active falls back to older visible window", func(t *testing.T) {
+		a := makeWindowTestApp(Options{})
+		a.displays = func() []mygo.Display { return []mygo.Display{primary} }
+		a.Start(cli.Request{})
+		w1 := a.created[0]
+		w1.opts.X, w1.opts.Y = 100, 80
+
+		a.newWindow()
+		w2 := a.created[1]
+		w2.min = true
+		w2.opts.X, w2.opts.Y, w2.opts.Width, w2.opts.Height = -32000, -32000, 160, 28
+
+		a.newWindow()
+		w3 := a.created[2]
+		if w3.opts.X != 100+theme.WindowOffset || w3.opts.Y != 80+theme.WindowOffset {
+			t.Fatalf("third window placed at (%d, %d), want (%d, %d)",
+				w3.opts.X, w3.opts.Y, 100+theme.WindowOffset, 80+theme.WindowOffset)
+		}
+	})
+
+	t.Run("off-screen non-minimized window is skipped", func(t *testing.T) {
+		a := makeWindowTestApp(Options{})
+		a.displays = func() []mygo.Display { return []mygo.Display{primary} }
+		a.Start(cli.Request{})
+		w1 := a.created[0]
+		w1.opts.X, w1.opts.Y = -32000, -32000
+
+		a.newWindow()
+		w2 := a.created[1]
+		if w2.opts.X != 0 || w2.opts.Y != 0 {
+			t.Fatalf("second window placed at (%d, %d), want centered (0, 0)", w2.opts.X, w2.opts.Y)
+		}
+	})
+
+	t.Run("maximized windows border overhang cascades inside display work area", func(t *testing.T) {
+		a := makeWindowTestApp(Options{})
+		a.displays = func() []mygo.Display { return []mygo.Display{primary} }
+		a.Start(cli.Request{})
+		w1 := a.created[0]
+		w1.opts.X, w1.opts.Y, w1.opts.Width, w1.opts.Height = -8, -8, 1936, 1048
+
+		a.newWindow()
+		w2 := a.created[1]
+		wantX, wantY := -8+theme.WindowOffset, -8+theme.WindowOffset
+		if w2.opts.X != wantX || w2.opts.Y != wantY {
+			t.Fatalf("second window placed at (%d, %d), want (%d, %d)", w2.opts.X, w2.opts.Y, wantX, wantY)
+		}
+	})
+
+	t.Run("bottom-right cascade clamps into display work area", func(t *testing.T) {
+		a := makeWindowTestApp(Options{})
+		a.displays = func() []mygo.Display { return []mygo.Display{primary} }
+		a.Start(cli.Request{})
+		w1 := a.created[0]
+		w1.opts.X, w1.opts.Y = 700, 300
+
+		a.newWindow()
+		w2 := a.created[1]
+		wantX := primary.WorkArea.Width - theme.WindowWidth
+		wantY := primary.WorkArea.Height - theme.WindowHeight
+		if w2.opts.X != wantX || w2.opts.Y != wantY {
+			t.Fatalf("clamped window placed at (%d, %d), want (%d, %d)", w2.opts.X, w2.opts.Y, wantX, wantY)
+		}
+	})
+
+	t.Run("secondary negative-coordinate display keeps cascade on that display", func(t *testing.T) {
+		a := makeWindowTestApp(Options{})
+		a.displays = func() []mygo.Display { return []mygo.Display{primary, left} }
+		a.Start(cli.Request{})
+		w1 := a.created[0]
+		w1.opts.X, w1.opts.Y = -1800, 100
+
+		a.newWindow()
+		w2 := a.created[1]
+		wantX, wantY := -1800+theme.WindowOffset, 100+theme.WindowOffset
+		if w2.opts.X != wantX || w2.opts.Y != wantY {
+			t.Fatalf("secondary-display window placed at (%d, %d), want (%d, %d)", w2.opts.X, w2.opts.Y, wantX, wantY)
+		}
+	})
+
+	t.Run("high-dpi compact work area fits window height", func(t *testing.T) {
+		compact := mygo.Display{
+			Primary:  true,
+			Bounds:   mygo.Rectangle{X: 0, Y: 0, Width: 1280, Height: 720},
+			WorkArea: mygo.Rectangle{X: 0, Y: 0, Width: 1280, Height: 672},
+		}
+		a := makeWindowTestApp(Options{})
+		a.displays = func() []mygo.Display { return []mygo.Display{compact} }
+		a.Start(cli.Request{})
+		w1 := a.created[0]
+		w1.min = true
+		w1.opts.X, w1.opts.Y = -21333, -21333
+
+		a.newWindow()
+		w2 := a.created[1]
+		if w2.opts.X != 0 || w2.opts.Y != 0 || w2.opts.Width != 1280 || w2.opts.Height != 672 {
+			t.Fatalf("compact window opts = (%d,%d %dx%d), want (0,0 1280x672)",
+				w2.opts.X, w2.opts.Y, w2.opts.Width, w2.opts.Height)
+		}
+	})
 }
 
 func appTestFolder(t *testing.T) string {

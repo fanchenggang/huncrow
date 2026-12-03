@@ -19,6 +19,7 @@ type App struct {
 	makeWindow func(windowHost, Options, mygo.WindowOptions) *appWindow
 	activate   func()
 	quit       func()
+	displays   func() []mygo.Display
 
 	started  bool
 	pending  []cli.Request
@@ -38,7 +39,7 @@ type windowHost interface {
 }
 
 type windowSurface interface {
-	Position() (int, int)
+	Bounds() mygo.Rectangle
 	Show()
 	IsMinimized() bool
 	Restore()
@@ -73,10 +74,17 @@ type windowStartup struct {
 
 // NewApp creates the window manager without creating any native windows.
 func NewApp(opts Options) *App {
-	a := &App{opts: opts, makeWindow: makeWorkbenchWindow, activate: mygo.App.Focus, quit: mygo.App.Quit}
-	if runtime.GOOS == "linux" {
-		// The GTK application activation presents an arbitrary window.
-		// Window.Focus already presents the specific target.
+	a := &App{
+		opts:       opts,
+		makeWindow: makeWorkbenchWindow,
+		activate:   mygo.App.Focus,
+		quit:       mygo.App.Quit,
+		displays:   mygo.Screen.Displays,
+	}
+	if runtime.GOOS != "darwin" {
+		// On Linux (GTK) and Windows, App.Focus activates an arbitrary or
+		// topmost window rather than the requested target; Window.Focus
+		// already presents the specific window.
 		a.activate = func() {}
 	}
 	mygo.App.OnBeforeQuit(a.beforeQuit)
@@ -225,9 +233,8 @@ func (a *App) addWindow(startup windowStartup) *appWindow {
 	opts := windowOptions(a.opts.DevTools)
 	if startup.first {
 		opts.StateKey = "main"
-	} else if active := a.active(); active != nil {
-		x, y := active.win.Position()
-		opts.X, opts.Y = x+theme.WindowOffset, y+theme.WindowOffset
+	} else {
+		a.placeNewWindow(&opts)
 	}
 	w := a.makeWindow(a, a.opts, opts)
 	a.windows = append(a.windows, w)
@@ -251,6 +258,107 @@ func (a *App) addWindow(startup windowStartup) *appWindow {
 	w.wb.becameActive()
 	w.win.Show()
 	return w
+}
+
+// placeNewWindow cascades a secondary window from the most recently active
+// visible window, skipping minimized or off-screen windows (on Windows a
+// minimized window's bounds are parked around -32000,-32000) and clamping the
+// result into the target display's work area.
+func (a *App) placeNewWindow(opts *mygo.WindowOptions) {
+	var displays []mygo.Display
+	if a.displays != nil {
+		displays = a.displays()
+	}
+	for i := len(a.windows) - 1; i >= 0; i-- {
+		ref := a.windows[i]
+		if ref.win.IsMinimized() {
+			continue
+		}
+		b := ref.win.Bounds()
+		if len(displays) == 0 {
+			opts.X, opts.Y = b.X+theme.WindowOffset, b.Y+theme.WindowOffset
+			return
+		}
+		work, ok := displayWorkAreaFor(b, displays)
+		if !ok {
+			continue
+		}
+		fitWindowSize(opts, work)
+		maxX := work.X + max(0, work.Width-opts.Width)
+		maxY := work.Y + max(0, work.Height-opts.Height)
+		opts.X = min(max(b.X+theme.WindowOffset, work.X), maxX)
+		opts.Y = min(max(b.Y+theme.WindowOffset, work.Y), maxY)
+		return
+	}
+	if work, ok := primaryWorkArea(displays); ok {
+		fitWindowSize(opts, work)
+	}
+}
+
+func displayWorkArea(d mygo.Display) mygo.Rectangle {
+	if d.WorkArea.Width > 0 && d.WorkArea.Height > 0 {
+		return d.WorkArea
+	}
+	return d.Bounds
+}
+
+func displayBounds(d mygo.Display) mygo.Rectangle {
+	if d.Bounds.Width > 0 && d.Bounds.Height > 0 {
+		return d.Bounds
+	}
+	return d.WorkArea
+}
+
+func displayWorkAreaFor(b mygo.Rectangle, displays []mygo.Display) (mygo.Rectangle, bool) {
+	probe := b
+	probe.Width = max(probe.Width, 1)
+	probe.Height = max(probe.Height, 1)
+	var best mygo.Rectangle
+	var bestArea int64
+	for _, d := range displays {
+		bounds := displayBounds(d)
+		if area := rectOverlapArea(probe, bounds); area > bestArea {
+			work := displayWorkArea(d)
+			if work.Width > 0 && work.Height > 0 {
+				best, bestArea = work, area
+			}
+		}
+	}
+	return best, bestArea > 0
+}
+
+func primaryWorkArea(displays []mygo.Display) (mygo.Rectangle, bool) {
+	for _, d := range displays {
+		if d.Primary {
+			if work := displayWorkArea(d); work.Width > 0 && work.Height > 0 {
+				return work, true
+			}
+		}
+	}
+	for _, d := range displays {
+		if work := displayWorkArea(d); work.Width > 0 && work.Height > 0 {
+			return work, true
+		}
+	}
+	return mygo.Rectangle{}, false
+}
+
+func rectOverlapArea(a, b mygo.Rectangle) int64 {
+	w := min(a.X+a.Width, b.X+b.Width) - max(a.X, b.X)
+	h := min(a.Y+a.Height, b.Y+b.Height) - max(a.Y, b.Y)
+	if w <= 0 || h <= 0 {
+		return 0
+	}
+	return int64(w) * int64(h)
+}
+
+func fitWindowSize(opts *mygo.WindowOptions, work mygo.Rectangle) {
+	if work.Width > 0 && opts.Width > work.Width {
+		opts.Width = max(opts.MinWidth, work.Width)
+	}
+	if work.Height > 0 && opts.Height > work.Height {
+		opts.Height = max(opts.MinHeight, work.Height)
+	}
 }
 
 func windowOptions(devTools mygo.DevTools) mygo.WindowOptions {

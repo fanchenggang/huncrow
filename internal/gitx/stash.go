@@ -145,7 +145,8 @@ func (r *Repo) stashPush(ctx context.Context, o StashOptions) (string, error) {
 }
 
 func (r *Repo) stashPushError(ctx context.Context, o StashOptions, err error) error {
-	if !hasExitCode(err, 1) || !strings.Contains(stashStderr(err), "You do not have the initial commit yet") {
+	// Git 2.56 exits with 128 instead of 1 here.
+	if !hasExitCode(err, 1) && !hasExitCode(err, 128) || !strings.Contains(stashStderr(err), "You do not have the initial commit yet") {
 		return err
 	}
 	untracked := "--untracked-files=no"

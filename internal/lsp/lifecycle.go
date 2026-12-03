@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Licoy/huncrow/internal/shellenv"
@@ -200,6 +201,11 @@ func (m *Manager) serve(s *server, run *serverRun, executable, root string) (cra
 	}
 }
 
+// serverRoot returns the outermost directory from the workspace root down to
+// path's that holds one of markers, or root. A manager runs one server per spec
+// for the whole workspace, so the module of a multi-module build (a Maven
+// module's pom.xml below the reactor's, a Gradle subproject) must not become
+// the root of the server that also serves its siblings.
 func serverRoot(root, path string, markers []string) string {
 	dir := filepath.Dir(path)
 	rel, err := filepath.Rel(root, dir)
@@ -210,7 +216,13 @@ func serverRoot(root, path string, markers []string) string {
 	if err != nil {
 		return root
 	}
-	for ; rel != "."; dir, rel = filepath.Dir(dir), filepath.Dir(rel) {
+	dirs := []string{root}
+	if rel != "." {
+		for _, part := range strings.Split(rel, string(filepath.Separator)) {
+			dirs = append(dirs, filepath.Join(dirs[len(dirs)-1], part))
+		}
+	}
+	for _, dir := range dirs {
 		for _, marker := range markers {
 			if !filepath.IsLocal(marker) {
 				continue

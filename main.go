@@ -21,6 +21,7 @@ import (
 	"github.com/Licoy/huncrow/internal/langpack"
 	"github.com/Licoy/huncrow/internal/recovery"
 	"github.com/Licoy/huncrow/internal/settings"
+	"github.com/Licoy/huncrow/internal/userpath"
 	"github.com/Licoy/huncrow/internal/workspace"
 	"github.com/Licoy/huncrow/locales"
 )
@@ -29,6 +30,9 @@ import (
 var appConfig []byte
 
 func main() {
+	if code, ok := userpath.RunInstaller(os.Args[1:]); ok {
+		os.Exit(code)
+	}
 	if err := fonts.Register(); err != nil {
 		log.Fatal(err)
 	}

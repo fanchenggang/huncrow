@@ -17,6 +17,9 @@ func TestServerRootChecksSymlinkTargets(t *testing.T) {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
+		if dir == nested {
+			continue
+		}
 		if err := os.WriteFile(filepath.Join(dir, "go.mod"), nil, 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -26,8 +29,8 @@ func TestServerRootChecksSymlinkTargets(t *testing.T) {
 	makeRootSymlink(t, outside, externalLink)
 	makeRootSymlink(t, inside, internalLink)
 	markers := []string{"go.mod"}
-	if got := serverRoot(root, filepath.Join(externalLink, "unsaved.go"), markers); got != nested {
-		t.Errorf("root with external symlink = %q, want %q", got, nested)
+	if got := serverRoot(root, filepath.Join(externalLink, "unsaved.go"), markers); got != root {
+		t.Errorf("root with external symlink = %q, want %q", got, root)
 	}
 	if got := serverRoot(root, filepath.Join(internalLink, "unsaved.go"), markers); got != internalLink {
 		t.Errorf("root with internal symlink = %q, want %q", got, internalLink)

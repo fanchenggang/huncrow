@@ -282,7 +282,7 @@ func (w *Workbench) loaded(t *docTab, doc *document.Doc, err error, long bool, p
 		t.kind, t.st = kindBinary, nil
 		return
 	}
-	lang := editor.LanguageFor(t.path)
+	lang := languageForText(t.path, doc.Text)
 	if keep && t.langOverride {
 		lang = t.customLang
 	}
