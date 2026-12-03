@@ -591,6 +591,7 @@ func (w *Workbench) applyStatus(res statusResult) {
 	if (!g.historyLoaded && !g.historyLoading) || g.historyKey != key || dirty {
 		g.historyKey = key
 		w.loadGitHistory(true)
+		w.refreshGitWorkbenches()
 	}
 	w.refreshDiffs()
 }

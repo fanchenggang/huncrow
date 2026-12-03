@@ -1,4 +1,12 @@
 {
+  "gitDeskAuthor": "用户",
+  "gitWorkbench": "Git 工作台",
+  "gitDeskLog": "日志",
+  "gitDeskCommit": "提交",
+  "gitDeskBranches": "分支",
+  "gitDeskSearchRefs": "搜索分支",
+  "gitDeskResizeDetails": "调整提交详情大小",
+  "gitDeskSelectCommit": "选择提交以查看变更",
   "bannerRecoveredDraft": "已恢复未保存的草稿。",
   "draftRestoreFailed": "无法恢复编辑草稿：{error}",
   "draftWriteFailed": "无法写入编辑草稿：{error}",

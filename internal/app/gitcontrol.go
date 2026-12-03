@@ -97,7 +97,11 @@ func (w *Workbench) openConflictList() {
 	if r == nil {
 		return
 	}
-	w.showMutableReview("conflicts", locales.GitConflictTitle(), func(ctx context.Context) (res reviewResult, err error) {
+	w.showMutableReview("conflicts", locales.GitConflictTitle(), w.conflictsSource(r))
+}
+
+func (w *Workbench) conflictsSource(r *gitx.Repo) reviewSource {
+	return func(ctx context.Context) (res reviewResult, err error) {
 		op, err := r.OperationState(ctx)
 		if err != nil {
 			return res, err
@@ -114,7 +118,7 @@ func (w *Workbench) openConflictList() {
 			}
 		}
 		return res, nil
-	})
+	}
 }
 
 // Some Git commands exit nonzero after successfully handing conflicts to the user.

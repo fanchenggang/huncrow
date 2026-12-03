@@ -37,6 +37,8 @@ func (w *Workbench) rail(c *ui.Context, p *theme.Palette) {
 			}
 			b.Build(c.Key(v.key)).OnClick(func() { w.pickView(v.view) })
 		}
+		t := w.activeTab()
+		IconButton{Icon: icons.Repo, Label: locales.GitWorkbench(), Keys: w.shortcut("git.workbench"), Size: Regular, Quiet: true, On: t != nil && t.desk != nil, Disabled: w.git.repo == nil}.Build(c.Key("rail-git-workbench")).OnClick(w.openGitWorkbench)
 		ui.Spacer(c)
 		IconButton{
 			Icon: icons.Terminal, Label: locales.PanelTerminal(), Keys: w.shortcut("terminal.toggle"),

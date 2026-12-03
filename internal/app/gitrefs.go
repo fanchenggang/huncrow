@@ -25,7 +25,11 @@ type browserRef struct {
 
 func (w *Workbench) openRefBrowser() {
 	r := w.git.repo
-	w.showMutableReview("refs", locales.GitRefsTitle(), func(ctx context.Context) (res reviewResult, err error) {
+	w.showMutableReview("refs", locales.GitRefsTitle(), w.refsSource(r))
+}
+
+func (w *Workbench) refsSource(r *gitx.Repo) reviewSource {
+	return func(ctx context.Context) (res reviewResult, err error) {
 		branches, err := r.Branches(ctx)
 		if err != nil {
 			return res, err
@@ -95,7 +99,7 @@ func (w *Workbench) openRefBrowser() {
 		res.actions = w.refMenu(gitx.BranchQuickActions(opts), browserRef{}, op)
 		res.actions = append(res.actions, menuEntry{Icon: icons.KindField, Label: locales.GitRefNewTag(), Disabled: op.Kind != "", Do: func() { w.newTagForm("HEAD") }})
 		return res, nil
-	})
+	}
 }
 func (w *Workbench) refMenu(items []gitx.GitActionItem, ref browserRef, op gitx.OperationState) []menuEntry {
 	var entries []menuEntry
@@ -248,8 +252,19 @@ func (w *Workbench) refAction(id string, f browserRef, op gitx.OperationState) {
 	case "copyRef":
 		w.services.WriteClipboard(f.full)
 	case "showInLog":
+		if t := w.activeTab(); t != nil && t.desk != nil {
+			w.jumpDeskLog(t, f.hash)
+			return
+		}
 		w.locateLogSHA(f.hash)
 	case "filterLog":
+		if t := w.activeTab(); t != nil && t.desk != nil {
+			w.selectDeskPage(t, "log")
+			filter := t.desk.log.filter
+			filter.Branches = []string{f.full}
+			w.filterDeskLog(t, filter)
+			return
+		}
 		w.showView(viewGit)
 		filter := w.git.historyFilter
 		filter.Branches = []string{f.full}
@@ -259,6 +274,11 @@ func (w *Workbench) refAction(id string, f browserRef, op gitx.OperationState) {
 	case "compareWithWorktree":
 		w.openComparison(f.full, "")
 	case "commit":
+		if t := w.activeTab(); t != nil && t.desk != nil {
+			w.selectDeskPage(t, "commit")
+			t.desk.msgInput.Focus()
+			return
+		}
 		w.showView(viewGit)
 		w.git.focusMsg = true
 	case "continue", "abort":

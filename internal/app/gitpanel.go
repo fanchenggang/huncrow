@@ -652,6 +652,10 @@ func (w *Workbench) selectionBox(c *ui.Context, p *theme.Palette, f gitx.FileSta
 
 // commitBox is the commit message and the commit button with its options menu.
 func (w *Workbench) commitBox(c *ui.Context, p *theme.Palette) {
+	w.commitBoxWithInput(c, p, &w.git.msgInput)
+}
+
+func (w *Workbench) commitBoxWithInput(c *ui.Context, p *theme.Palette, input *ui.Handle) {
 	g := &w.git
 	ui.Column(c).Shrink(0).Padding(theme.Space10).Gap(theme.Space8).AlignItems(ui.Stretch).
 		BorderWidth(theme.Hairline, 0, 0, 0).BorderColor(p.Line).Children(func() {
@@ -662,7 +666,7 @@ func (w *Workbench) commitBox(c *ui.Context, p *theme.Palette) {
 			if s := w.shortcut("git.commit"); !s.IsZero() {
 				keys = s.Text
 			}
-			in := ui.TextAreaBase(c.Key("commit-msg"), &g.msg).Bind(&g.msgInput).Grow(1).
+			in := ui.TextAreaBase(c.Key("commit-msg"), &g.msg).Bind(input).Grow(1).
 				Padding(0, theme.ScrollbarGutter, 0, 0).
 				FontSize(theme.FontUI).TextColor(p.Text).Placeholder(locales.GitCommitPlaceholder(keys)).
 				PlaceholderColor(p.Text3).Label(locales.GitCommitMessage())
@@ -680,7 +684,7 @@ func (w *Workbench) commitBox(c *ui.Context, p *theme.Palette) {
 		})
 		if g.focusMsg {
 			g.focusMsg = false
-			g.msgInput.Focus()
+			input.Focus(c)
 		}
 		w.commitRow(c, p, commitSelection)
 		w.commitRow(c, p, commitIndex)

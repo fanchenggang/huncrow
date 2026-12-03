@@ -79,8 +79,17 @@ func (w *Workbench) commitContextMenuEntries(cm gitx.LogCommit) []menuEntry {
 			}
 		}
 	}
-	st := gitx.CommitActions(g.history, cm, gitx.CommitActionOptions{Writable: !g.busy, Operation: g.operation, HeadSHA: g.status.Head, Selection: ids, CheckedCount: len(g.selectedFiles), InteractiveRebase: true})
-	entries := []menuEntry{{Icon: icons.Commit, Label: locales.GitOpenCommitDetails(), Do: func() { w.openCommitTab(cm) }}, {Icon: icons.Files, Label: locales.GitSidebarCommitFiles(), Checked: g.expandedHash == cm.Hash, Do: func() { w.toggleCommitExpand(cm.Hash) }}, {Icon: icons.Diff, Label: locales.GitCompareRefs(), Do: func() { w.compareForm(cm.Hash, "HEAD") }}}
+	return w.logCommitMenu(cm, g.history, ids, true)
+}
+
+func (w *Workbench) logCommitMenu(cm gitx.LogCommit, history []gitx.LogCommit, ids []string, sidebar bool) []menuEntry {
+	g := &w.git
+	st := gitx.CommitActions(history, cm, gitx.CommitActionOptions{Writable: !g.busy, Operation: g.operation, HeadSHA: g.status.Head, Selection: ids, CheckedCount: len(g.selectedFiles), InteractiveRebase: true})
+	entries := []menuEntry{{Icon: icons.Commit, Label: locales.GitOpenCommitDetails(), Do: func() { w.openCommitTab(cm) }}}
+	if sidebar {
+		entries = append(entries, menuEntry{Icon: icons.Files, Label: locales.GitSidebarCommitFiles(), Checked: g.expandedHash == cm.Hash, Do: func() { w.toggleCommitExpand(cm.Hash) }})
+	}
+	entries = append(entries, menuEntry{Icon: icons.Diff, Label: locales.GitCompareRefs(), Do: func() { w.compareForm(cm.Hash, "HEAD") }})
 	section := 0
 	for _, item := range st.Items {
 		if item.Section != section {
@@ -104,7 +113,19 @@ func (w *Workbench) commitContextMenuEntries(cm gitx.LogCommit) []menuEntry {
 		if item.ID == "reword" {
 			shortcut = w.shortcut("git.logReword").Text
 		}
-		entries = append(entries, menuEntry{Icon: icon, Shortcut: shortcut, Label: historyActionName(item.ID), Disabled: item.DisabledReason != "", Note: historyReason(item.DisabledReason), Danger: item.Danger, Do: func() { w.historyAction(item.ID, cm, st, ids) }})
+		entries = append(entries, menuEntry{Icon: icon, Shortcut: shortcut, Label: historyActionName(item.ID), Disabled: item.DisabledReason != "", Note: historyReason(item.DisabledReason), Danger: item.Danger, Do: func() {
+			if t := w.activeTab(); !sidebar && t != nil && t.desk != nil {
+				switch item.ID {
+				case "goParent":
+					w.jumpDeskLog(t, st.LoadedParent)
+					return
+				case "goChild":
+					w.jumpDeskLog(t, st.LoadedChild)
+					return
+				}
+			}
+			w.historyAction(item.ID, cm, st, ids)
+		}})
 	}
 	return entries
 }
@@ -350,6 +371,9 @@ func (w *Workbench) runLogItem(id string) {
 }
 
 func (w *Workbench) gitCommandUnavailable(id string) bool {
+	if id == "git.workbench" {
+		return w.git.repo == nil
+	}
 	if strings.HasPrefix(id, "git.rebase") {
 		return w.activeRebase() == nil
 	}

@@ -36,6 +36,118 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// GitDeskAuthor says "Author"
+// in the language the app shows.
+//
+// Author filter in the workbench log toolbar.
+func GitDeskAuthor() string { return In(i18n.Locale()).GitDeskAuthor() }
+
+// GitDeskAuthor says "Author"
+// in the language of msgs.
+//
+// Author filter in the workbench log toolbar.
+func (msgs Messages) GitDeskAuthor() string {
+	return Catalog.Format(msgs.locale, "gitDeskAuthor", nil)
+}
+
+// GitWorkbench says "Git Workbench"
+// in the language the app shows.
+//
+// Native Git workbench label: Git Workbench
+func GitWorkbench() string { return In(i18n.Locale()).GitWorkbench() }
+
+// GitWorkbench says "Git Workbench"
+// in the language of msgs.
+//
+// Native Git workbench label: Git Workbench
+func (msgs Messages) GitWorkbench() string {
+	return Catalog.Format(msgs.locale, "gitWorkbench", nil)
+}
+
+// GitDeskLog says "Log"
+// in the language the app shows.
+//
+// Native Git workbench label: Log
+func GitDeskLog() string { return In(i18n.Locale()).GitDeskLog() }
+
+// GitDeskLog says "Log"
+// in the language of msgs.
+//
+// Native Git workbench label: Log
+func (msgs Messages) GitDeskLog() string {
+	return Catalog.Format(msgs.locale, "gitDeskLog", nil)
+}
+
+// GitDeskCommit says "Commit"
+// in the language the app shows.
+//
+// Native Git workbench label: Commit
+func GitDeskCommit() string { return In(i18n.Locale()).GitDeskCommit() }
+
+// GitDeskCommit says "Commit"
+// in the language of msgs.
+//
+// Native Git workbench label: Commit
+func (msgs Messages) GitDeskCommit() string {
+	return Catalog.Format(msgs.locale, "gitDeskCommit", nil)
+}
+
+// GitDeskBranches says "Branches"
+// in the language the app shows.
+//
+// Native Git workbench label: Branches
+func GitDeskBranches() string { return In(i18n.Locale()).GitDeskBranches() }
+
+// GitDeskBranches says "Branches"
+// in the language of msgs.
+//
+// Native Git workbench label: Branches
+func (msgs Messages) GitDeskBranches() string {
+	return Catalog.Format(msgs.locale, "gitDeskBranches", nil)
+}
+
+// GitDeskSearchRefs says "Search branches"
+// in the language the app shows.
+//
+// Native Git workbench label: Search branches
+func GitDeskSearchRefs() string { return In(i18n.Locale()).GitDeskSearchRefs() }
+
+// GitDeskSearchRefs says "Search branches"
+// in the language of msgs.
+//
+// Native Git workbench label: Search branches
+func (msgs Messages) GitDeskSearchRefs() string {
+	return Catalog.Format(msgs.locale, "gitDeskSearchRefs", nil)
+}
+
+// GitDeskResizeDetails says "Resize commit details"
+// in the language the app shows.
+//
+// Native Git workbench label: Resize commit details
+func GitDeskResizeDetails() string { return In(i18n.Locale()).GitDeskResizeDetails() }
+
+// GitDeskResizeDetails says "Resize commit details"
+// in the language of msgs.
+//
+// Native Git workbench label: Resize commit details
+func (msgs Messages) GitDeskResizeDetails() string {
+	return Catalog.Format(msgs.locale, "gitDeskResizeDetails", nil)
+}
+
+// GitDeskSelectCommit says "Select a commit to see its changes"
+// in the language the app shows.
+//
+// Native Git workbench label: Select a commit to see its changes
+func GitDeskSelectCommit() string { return In(i18n.Locale()).GitDeskSelectCommit() }
+
+// GitDeskSelectCommit says "Select a commit to see its changes"
+// in the language of msgs.
+//
+// Native Git workbench label: Select a commit to see its changes
+func (msgs Messages) GitDeskSelectCommit() string {
+	return Catalog.Format(msgs.locale, "gitDeskSelectCommit", nil)
+}
+
 // BannerRecoveredDraft says "Recovered unsaved draft."
 // in the language the app shows.
 //

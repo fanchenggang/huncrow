@@ -37,6 +37,7 @@ func (w *Workbench) commands() map[string]func() {
 		"git.openLogFromWorkspace": w.showGitLog,
 		"git.diffBack":             w.leaveReadOnlyDiff,
 		"git.openLog":              w.showGitLog,
+		"git.workbench":            w.openGitWorkbench,
 		"view.git":                 func() { w.showView(viewGit) },
 		"panel.left":               func() { w.leftOpen = !w.leftOpen },
 		"panel.bottom": func() {

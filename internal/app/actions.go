@@ -44,6 +44,7 @@ var actionNames = map[string]func() string{
 	"git.rebase.fixup":          locales.GitPlanFixup,
 	"git.rebase.drop":           locales.GitPlanDrop,
 	"git.openLog":               locales.GitOpenLog,
+	"git.workbench":             locales.GitWorkbench,
 	"view.git":                  locales.ActionViewGit,
 	"panel.left":                locales.ActionPanelLeft,
 	"panel.bottom":              locales.ActionPanelBottom,

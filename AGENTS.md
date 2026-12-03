@@ -10,6 +10,11 @@
 - 禁止提交密钥、证书、令牌、本地配置；`.docs/` 永远不进入 git。
 - 修改 MyGo 相关代码前，先阅读 `.agents/skills/mygo-maintenance/SKILL.md`，并以固定版本的源码为准确认 API（`go list -m -f '{{.Dir}}' github.com/egoist/mygo`）。
 
+## 上游同步
+
+- Huncrow 上游功能跟随原入口维护，包括原生 Git 侧栏及其快捷键。
+- `PGshen/dsh-idea-gittool` 的功能和交互在独立的「Git 工作台」中适配，使用原生 MyGo UI。两套上游分别比对和验收，共用仓库探测、Git 执行与写操作保护。
+
 ## 分层
 
 - UI 层：`main.go`、`internal/app`、`internal/theme`、`internal/icons`、`internal/fileicons`、`internal/fonts`、`locales`。

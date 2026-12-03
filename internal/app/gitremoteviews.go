@@ -13,7 +13,11 @@ import (
 
 func (w *Workbench) openWorktrees() {
 	r := w.git.repo
-	w.showMutableReview("worktrees", locales.GitWorktreePage(), func(ctx context.Context) (res reviewResult, err error) {
+	w.showMutableReview("worktrees", locales.GitWorktreePage(), w.worktreesSource(r))
+}
+
+func (w *Workbench) worktreesSource(r *gitx.Repo) reviewSource {
+	return func(ctx context.Context) (res reviewResult, err error) {
 		trees, err := r.Worktrees(ctx)
 		if err != nil {
 			return res, err
@@ -53,7 +57,7 @@ func (w *Workbench) openWorktrees() {
 			res.rows = append(res.rows, row)
 		}
 		return res, nil
-	})
+	}
 }
 func worktreeReason(id string) string {
 	switch id {

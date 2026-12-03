@@ -74,6 +74,7 @@ func storedDocumentAccess(external bool) documentAccess {
 
 // docTab is a tab of the editor: a file and what shows it.
 type docTab struct {
+	desk   *gitDesk
 	id     int
 	group  int // 0 = left/primary, 1 = right/secondary
 	path   string
@@ -231,6 +232,9 @@ func (t *docTab) name() string {
 	case kindDiff:
 		return diffTabName(t.diff)
 	case kindGitReview:
+		if t.desk != nil {
+			return locales.GitWorkbench()
+		}
 		return t.review.title
 	case kindCommit:
 		return locales.GitCommitTab(t.commit.commit.Short)

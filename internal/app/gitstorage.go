@@ -243,7 +243,11 @@ func (w *Workbench) stashForm(paths []string) {
 }
 func (w *Workbench) openStashes() {
 	r := w.git.repo
-	w.showMutableReview("stashes", locales.GitStashes(), func(ctx context.Context) (res reviewResult, err error) {
+	w.showMutableReview("stashes", locales.GitStashes(), w.stashesSource(r))
+}
+
+func (w *Workbench) stashesSource(r *gitx.Repo) reviewSource {
+	return func(ctx context.Context) (res reviewResult, err error) {
 		entries, err := r.Stashes(ctx)
 		if err != nil {
 			return res, err
@@ -289,7 +293,7 @@ func (w *Workbench) openStashes() {
 			res.rows = append(res.rows, reviewRow{title: s.Message, note: note, open: show, menu: menu})
 		}
 		return res, nil
-	})
+	}
 }
 func (w *Workbench) openStashDetails(s gitx.Stash) {
 	r := w.git.repo

@@ -803,7 +803,11 @@ func (w *Workbench) editorAreaFor(c *ui.Context, p *theme.Palette, gi int) {
 	case kindSettings:
 		w.settingsView(c, p)
 	case kindGitReview:
-		w.gitReviewArea(c, p, t)
+		if t.desk != nil {
+			w.gitWorkbenchArea(c, p, t)
+		} else {
+			w.gitReviewArea(c, p, t)
+		}
 	case kindCommit:
 		w.commitArea(c, p, t)
 	case kindDiff:

@@ -362,7 +362,11 @@ func (w *Workbench) populatePeerTab(dst, src *docTab) {
 	case kindGitReview:
 		dst.kind = kindGitReview
 		dst.review = &gitReview{repo: src.review.repo, title: src.review.title, source: src.review.source}
-		w.loadGitReview(dst, dst.review.source, true)
+		if src.desk != nil {
+			w.initGitWorkbench(dst)
+		} else {
+			w.loadGitReview(dst, dst.review.source, true)
+		}
 	case kindCommit:
 		dst.kind = kindCommit
 		dst.commit = &commitDoc{repo: src.commit.repo, commit: src.commit.commit, detail: src.commit.detail}
@@ -622,7 +626,9 @@ func (w *Workbench) editorGroupPane(c *ui.Context, p *theme.Palette, gi int, wid
 			ui.Box(c).Height(theme.Space2).Shrink(0).Background(barColor)
 		}
 		w.tabBarFor(c, p, gi)
-		w.pathBarFor(c, p, gi)
+		if t := w.activeTabIn(gi); t == nil || t.desk == nil {
+			w.pathBarFor(c, p, gi)
+		}
 		if !maxed {
 			area := ui.Column(c.Key("editor-pane-" + gs)).Grow(1).MinHeight(0).AlignItems(ui.Stretch).
 				Children(func() { w.editorAreaFor(c, p, gi) })

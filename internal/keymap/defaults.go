@@ -47,6 +47,7 @@ var actionDefaults = [...]struct {
 	{"view.files", platformKeys{{"mod+shift+e"}, {"ctrl+shift+e"}}, platformKeys{{"mod+1"}, {"alt+1"}}, "", true},
 	{"view.search", platformKeys{{"mod+shift+f"}, {"ctrl+shift+f"}}, platformKeys{{"mod+shift+f"}, {"ctrl+shift+f"}}, "", true},
 	{"git.openLog", platformKeys{{"ctrl+shift+g"}, {"ctrl+shift+g"}}, platformKeys{{"ctrl+shift+g"}, {"ctrl+shift+g"}}, "", true},
+	{"git.workbench", platformKeys{}, platformKeys{}, "", true},
 	{"view.git", platformKeys{}, platformKeys{{"mod+0"}, {"alt+0"}}, "", true},
 	{"panel.left", platformKeys{{"mod+b"}, {"ctrl+b"}}, platformKeys{}, "", true},
 	{"panel.bottom", platformKeys{{"mod+j"}, {"ctrl+j"}}, platformKeys{}, "", true},

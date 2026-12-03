@@ -390,6 +390,14 @@ const (
 	GitGraphInnerRadius float32 = 1.8
 	GitGraphHaloExtra   float32 = 1.6
 	GitGraphCornerRatio float32 = 0.65
+	GitDeskWide         float32 = 820
+	GitDeskShowRefs     float32 = 610
+	GitDeskRefWidth     float32 = 202
+	GitDeskRefMin       float32 = 132
+	GitDeskRefShare     float32 = 0.28
+	GitDeskDetailWidth  float32 = 300
+	GitDeskDetailHeight float32 = 180
+	GitDeskDetailShare  float32 = 0.40
 	GitGraphMin         float32 = 96
 	GitRefMaxWidth      float32 = 84
 	GitRefHeight        float32 = 16
